@@ -1,0 +1,572 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  listRegistrations,
+  listTournaments,
+} from "@/lib/core-api";
+import { listAdminUsers } from "@/lib/admin-api";
+import {
+  createMatch,
+  deleteMatch,
+  listMatchesAuth,
+  setMatchStatus,
+  updateMatch,
+  type AuthMatch,
+  type MatchStatus,
+} from "@/lib/match-api";
+import { StatusBadge } from "@/components/public/TournamentCard";
+import { EmptyState } from "@/components/public/EmptyState";
+import {
+  formatDate,
+  statusLabel,
+} from "@/components/public/public-utils";
+import { useLanguage } from "@/components/language/LanguageProvider";
+import { ConfirmDialog, PageTitle, QueryState, errorMessage } from "../shared";
+import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
+
+/**
+ * Admin Match Management (Phase 9) — fixture create/edit, restricted
+ * status actions and delete.
+ *
+ * Fixtures are built ONLY from a tournament's approved registrations:
+ * the Team A / Team B selects are populated from the admin
+ * registrations read (status=approved) for the chosen tournament, and
+ * the server re-checks the same rule (409 TEAM_NOT_REGISTERED).
+ * Status buttons mirror the server's transition map (scheduled ->
+ * postponed/cancelled, postponed -> scheduled, live ->
+ * postponed/cancelled); going live happens only from the scorer
+ * console, completion only via result verification.
+ */
+
+const STATUS_FILTERS = [
+  "scheduled",
+  "live",
+  "completed",
+  "postponed",
+  "cancelled",
+] as const;
+
+const TRANSITIONS: Record<string, { to: MatchStatus; labelKey: "postpone" | "cancelMatch" | "reschedule" }[]> = {
+  scheduled: [
+    { to: "postponed", labelKey: "postpone" },
+    { to: "cancelled", labelKey: "cancelMatch" },
+  ],
+  postponed: [{ to: "scheduled", labelKey: "reschedule" }],
+  live: [
+    { to: "postponed", labelKey: "postpone" },
+    { to: "cancelled", labelKey: "cancelMatch" },
+  ],
+};
+
+export default function AdminMatchesClient() {
+  const { t } = useLanguage();
+  const [tournamentFilter, setTournamentFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [dateFilter, setDateFilter] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback>(null);
+
+  const { data: tournamentsData } = useQuery({
+    queryKey: ["tournaments", {}],
+    queryFn: () => listTournaments({}),
+  });
+  const tournaments = tournamentsData?.tournaments ?? [];
+
+  const { data, isPending, error } = useQuery({
+    queryKey: [
+      "matches",
+      { tournamentFilter, statusFilter, dateFilter },
+    ],
+    queryFn: () =>
+      listMatchesAuth({
+        tournamentId: tournamentFilter || undefined,
+        status: statusFilter || undefined,
+        date: dateFilter || undefined,
+      }),
+  });
+  const matches = data?.matches ?? [];
+
+  return (
+    <>
+      <PageTitle>{t("matchManagement")}</PageTitle>
+      <div className="mt-4">
+        <FeedbackBanner feedback={feedback} />
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-end gap-3">
+        <label className="flex min-w-44 flex-col gap-1 text-sm font-medium">
+          {t("tournament")}
+          <select
+            value={tournamentFilter}
+            onChange={(e) => setTournamentFilter(e.target.value)}
+            className={inputClass}
+          >
+            <option value="">{t("all")}</option>
+            {tournaments.map((tn) => (
+              <option key={tn.id} value={tn.id}>
+                {tn.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex min-w-36 flex-col gap-1 text-sm font-medium">
+          {t("status")}
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className={inputClass}
+          >
+            <option value="">{t("allStatuses")}</option>
+            {STATUS_FILTERS.map((s) => (
+              <option key={s} value={s}>
+                {statusLabel(t, s)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex min-w-40 flex-col gap-1 text-sm font-medium">
+          {t("date")}
+          <input
+            type="date"
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => setCreating((v) => !v)}
+          className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
+        >
+          {t("createMatch")}
+        </button>
+      </div>
+
+      {creating && (
+        <MatchForm
+          key="create"
+          onDone={(fb) => {
+            setCreating(false);
+            setFeedback(fb);
+          }}
+        />
+      )}
+
+      <QueryState isPending={isPending} error={error}>
+        {matches.length ? (
+          <div className="mt-6 space-y-3">
+            {matches.map((match) => (
+              <MatchRow
+                key={match.id}
+                match={match}
+                onFeedback={setFeedback}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-6">
+            <EmptyState message={t("noMatches")} />
+          </div>
+        )}
+      </QueryState>
+    </>
+  );
+}
+
+function MatchRow({
+  match,
+  onFeedback,
+}: {
+  match: AuthMatch;
+  onFeedback: (fb: Feedback) => void;
+}) {
+  const { t, lang } = useLanguage();
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ["matches"] });
+
+  const statusMutation = useMutation({
+    mutationFn: (status: MatchStatus) => setMatchStatus(match.id, status),
+    onSuccess: () => {
+      onFeedback({ kind: "ok", text: t("statusUpdated") });
+      invalidate();
+    },
+    onError: (err) =>
+      onFeedback({ kind: "error", text: errorMessage(t, err) }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteMatch(match.id),
+    onSuccess: () => {
+      setConfirmDelete(false);
+      onFeedback({ kind: "ok", text: t("matchDeleted") });
+      invalidate();
+    },
+    onError: (err) => {
+      setConfirmDelete(false);
+      onFeedback({ kind: "error", text: errorMessage(t, err) });
+    },
+  });
+
+  const transitions = TRANSITIONS[match.status ?? ""] ?? [];
+
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4 shadow sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {match.tournamentName ?? ""}
+          {match.round ? ` · ${match.round}` : ""}
+          {match.matchNumber ? ` · #${match.matchNumber}` : ""}
+        </p>
+        <div className="flex items-center gap-2">
+          <StatusBadge status={match.status} />
+          <span className="rounded-full bg-card-elevated px-2.5 py-1 text-[11px] font-semibold">
+            {t("resultStatus")}: {statusLabel(t, match.resultStatus)}
+          </span>
+        </div>
+      </div>
+
+      <p className="mt-2 text-base font-bold">
+        {match.teamA?.name ?? "—"} <span className="text-crimson-500">VS</span>{" "}
+        {match.teamB?.name ?? "—"}
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {formatDate(match.date, lang)}
+        {match.time ? ` · ${match.time}` : ""}
+        {match.venue ? ` · ${match.venue}` : ""}
+        {match.assignedModeratorName
+          ? ` · ${t("assignedModerator")}: ${match.assignedModeratorName}`
+          : ""}
+      </p>
+      <p className="mt-1 text-sm">
+        <span className="font-medium text-muted-foreground">{t("scorer")}: </span>
+        {match.scorer
+          ? match.scorer.scorerName ?? "—"
+          : match.scorerStale
+            ? t("lockStale")
+            : t("noScorer")}
+      </p>
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        {(match.status === "scheduled" || match.status === "live") && (
+          <Link
+            href={`/moderator/live/${match.id}`}
+            className="rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-navy-950 transition hover:bg-gold-500"
+          >
+            {t("liveConsole")}
+          </Link>
+        )}
+        <button
+          type="button"
+          onClick={() => setEditing((v) => !v)}
+          className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+        >
+          {t("editMatch")}
+        </button>
+        {transitions.map((tr) => (
+          <button
+            key={tr.to}
+            type="button"
+            disabled={statusMutation.isPending}
+            onClick={() => statusMutation.mutate(tr.to)}
+            className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400 disabled:opacity-60"
+          >
+            {t(tr.labelKey)}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setConfirmDelete(true)}
+          className="rounded-full border border-status-red/50 px-4 py-2 text-sm font-semibold text-status-red transition hover:bg-status-red/10"
+        >
+          {t("deleteMatch")}
+        </button>
+      </div>
+
+      {editing && (
+        <MatchForm
+          key={match.id}
+          initial={match}
+          onDone={(fb) => {
+            setEditing(false);
+            onFeedback(fb);
+          }}
+        />
+      )}
+
+      <ConfirmDialog
+        open={confirmDelete}
+        message={t("deleteMatchConfirm")}
+        busy={deleteMutation.isPending}
+        onConfirm={() => deleteMutation.mutate()}
+        onCancel={() => setConfirmDelete(false)}
+      />
+    </div>
+  );
+}
+
+/**
+ * Create/edit fixture form. Team selects come from the chosen
+ * tournament's APPROVED registrations only.
+ */
+function MatchForm({
+  initial,
+  onDone,
+}: {
+  initial?: AuthMatch;
+  onDone: (fb: Feedback) => void;
+}) {
+  const { t } = useLanguage();
+  const queryClient = useQueryClient();
+  const editing = Boolean(initial);
+  const fixtureFrozen =
+    initial?.status === "live" || initial?.status === "completed";
+
+  const [tournamentId, setTournamentId] = useState(initial?.tournamentId ?? "");
+  const [teamAId, setTeamAId] = useState(initial?.teamA?.id ?? "");
+  const [teamBId, setTeamBId] = useState(initial?.teamB?.id ?? "");
+  const [date, setDate] = useState(initial?.date ?? "");
+  const [time, setTime] = useState(initial?.time ?? "");
+  const [venue, setVenue] = useState(initial?.venue ?? "");
+  const [round, setRound] = useState(initial?.round ?? "");
+  const [matchNumber, setMatchNumber] = useState(
+    initial?.matchNumber != null ? String(initial.matchNumber) : ""
+  );
+  const [format, setFormat] = useState(initial?.format ?? "");
+  const [moderatorId, setModeratorId] = useState(
+    initial?.assignedModeratorId ?? ""
+  );
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const { data: tournamentsData } = useQuery({
+    queryKey: ["tournaments", {}],
+    queryFn: () => listTournaments({}),
+  });
+  const tournaments = tournamentsData?.tournaments ?? [];
+
+  const { data: regsData } = useQuery({
+    queryKey: ["registrations", { status: "approved", tournamentId }],
+    queryFn: () =>
+      listRegistrations({ status: "approved", tournamentId }),
+    enabled: Boolean(tournamentId),
+  });
+  const teamOptions = Array.from(
+    new Map(
+      (regsData?.registrations ?? [])
+        .filter((r) => r.teamId)
+        .map((r) => [r.teamId as string, r.teamName ?? r.teamId ?? ""])
+    ).entries()
+  ).map(([id, name]) => ({ id, name }));
+
+  const { data: moderatorsData } = useQuery({
+    queryKey: ["admin-users", { role: "moderator" }],
+    queryFn: () => listAdminUsers({ role: "moderator", limit: 100 }),
+  });
+  const moderators = moderatorsData?.users ?? [];
+
+  const mutation = useMutation({
+    mutationFn: async () => {
+      const payload = {
+        date,
+        time: time || undefined,
+        venue: venue || undefined,
+        round: round || undefined,
+        matchNumber: matchNumber ? Number(matchNumber) : undefined,
+        format: format || undefined,
+        assignedModeratorId: moderatorId || null,
+      };
+      if (initial) {
+        return updateMatch(initial.id, {
+          ...payload,
+          ...(fixtureFrozen
+            ? {}
+            : { tournamentId, teamAId, teamBId }),
+        });
+      }
+      return createMatch({ tournamentId, teamAId, teamBId, ...payload });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["matches"] });
+      onDone({
+        kind: "ok",
+        text: editing ? t("matchUpdated") : t("matchCreated"),
+      });
+    },
+    onError: (err) =>
+      onDone({ kind: "error", text: errorMessage(t, err) }),
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fixtureFrozen && teamAId && teamAId === teamBId) {
+      setLocalError(t("errSameTeam"));
+      return;
+    }
+    setLocalError(null);
+    mutation.mutate();
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="mt-5 space-y-4 rounded-2xl border border-border bg-card p-5 shadow"
+    >
+      <h2 className="text-lg font-bold">
+        {editing ? t("editMatch") : t("createMatch")}
+      </h2>
+      {!fixtureFrozen && (
+        <p className="text-sm text-muted-foreground">{t("approvedTeamsOnly")}</p>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {t("tournament")}
+          <select
+            required
+            disabled={fixtureFrozen}
+            value={tournamentId}
+            onChange={(e) => {
+              setTournamentId(e.target.value);
+              setTeamAId("");
+              setTeamBId("");
+            }}
+            className={inputClass}
+          >
+            <option value="">{t("selectTournament")}</option>
+            {tournaments.map((tn) => (
+              <option key={tn.id} value={tn.id}>
+                {tn.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {t("assignedModerator")}
+          <select
+            value={moderatorId}
+            onChange={(e) => setModeratorId(e.target.value)}
+            className={inputClass}
+          >
+            <option value="">{t("none")}</option>
+            {moderators.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name ?? u.email ?? u.id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {t("teamA")}
+          <select
+            required
+            disabled={fixtureFrozen || !tournamentId}
+            value={teamAId}
+            onChange={(e) => setTeamAId(e.target.value)}
+            className={inputClass}
+          >
+            <option value="">{t("selectTeam")}</option>
+            {teamOptions.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {t("teamB")}
+          <select
+            required
+            disabled={fixtureFrozen || !tournamentId}
+            value={teamBId}
+            onChange={(e) => setTeamBId(e.target.value)}
+            className={inputClass}
+          >
+            <option value="">{t("selectTeam")}</option>
+            {teamOptions.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {t("date")}
+          <input
+            type="date"
+            required
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {t("time")}
+          <input
+            type="time"
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {t("venue")}
+          <input
+            type="text"
+            value={venue}
+            onChange={(e) => setVenue(e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {t("round")}
+          <input
+            type="text"
+            value={round}
+            onChange={(e) => setRound(e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {t("matchNumber")}
+          <input
+            type="number"
+            min={0}
+            value={matchNumber}
+            onChange={(e) => setMatchNumber(e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {t("format")}
+          <input
+            type="text"
+            value={format}
+            onChange={(e) => setFormat(e.target.value)}
+            className={inputClass}
+          />
+        </label>
+      </div>
+      {localError && (
+        <p className="text-sm font-medium text-status-red">{localError}</p>
+      )}
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={mutation.isPending}
+          className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+        >
+          {t("save")}
+        </button>
+      </div>
+    </form>
+  );
+}
