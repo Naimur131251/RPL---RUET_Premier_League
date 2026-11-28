@@ -1,26 +1,64 @@
 @import "tailwindcss";
 
+/* Tailwind v4: dark mode driven by the `.dark` class on <html> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  RPL design tokens.
+  Dark is the DEFAULT theme (approved plan, Section 8), so the base
+  `:root` values below are the dark surfaces; `html.light` overrides
+  them with the light surfaces.
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0a1931;
+  --card: #0f2547;
+  --card-elevated: #143058;
+  --foreground: #f8fafc;
+  --muted-foreground: #b6c2d6;
+  --border: #1e3a5f;
+}
+
+html.light {
+  --background: #f8fafc;
+  --card: #ffffff;
+  --card-elevated: #ffffff;
+  --foreground: #0a1931;
+  --muted-foreground: #51617a;
+  --border: #dbe4ef;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-card: var(--card);
+  --color-card-elevated: var(--card-elevated);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  /* Brand palette (same in both themes) */
+  --color-navy-950: #0a1931;
+  --color-navy-900: #0f2547;
+  --color-crimson-600: #d91e2a;
+  --color-crimson-500: #e11d48;
+  --color-gold-400: #facc15;
+  --color-gold-500: #eab308;
+
+  /* Status palette (same in both themes) */
+  --color-status-green: #16a34a;
+  --color-status-amber: #f59e0b;
+  --color-status-red: #dc2626;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
 }
