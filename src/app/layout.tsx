@@ -10,7 +10,7 @@ import {
   languageInitScript,
 } from "@/components/language/LanguageProvider";
 import PreferencesSync from "@/components/settings/PreferencesSync";
-// import PwaRegister from "@/components/PwaRegister";
+import PwaRegister from "@/components/PwaRegister";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -74,7 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <PreferencesSync />
             {/* Phase 11: register the service worker (production
                 only). Renders nothing. */}
-            {/*<PwaRegister />*/}
+            <PwaRegister />
             {children}
           </LanguageProvider>
         </ThemeProvider>
