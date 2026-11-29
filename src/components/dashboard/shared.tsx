@@ -44,15 +44,12 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   PLAYER_IN_OTHER_TEAM: "errPlayerInOtherTeam",
   ALREADY_IN_TEAM: "errAlreadyInTeam",
   PLAYER_NOT_ACTIVE: "errPlayerNotActive",
-  ALREADY_REGISTERED: "errAlreadyRegistered",
-  REGISTRATION_NOT_OPEN: "errRegistrationNotOpen",
-  DEADLINE_PASSED: "errDeadlinePassed",
+  // Modification Round 3 (tournament applications).
+  APPLICATIONS_CLOSED: "errApplicationsClosed",
+  ALREADY_APPLIED: "errAlreadyApplied",
   TEAM_NOT_APPROVED: "errTeamNotApproved",
-  TOURNAMENT_FULL: "errTournamentFull",
   NO_TEAM: "errNoTeam",
   TEAM_REQUIRED: "errNoTeam",
-  CANNOT_CANCEL: "errCannotCancel",
-  CORRECTION_NOT_REQUESTED: "errCorrectionNotRequested",
   // Phase 8 (admin) codes.
   LAST_ADMIN: "errLastAdmin",
   CANNOT_MODIFY_SELF: "errCannotModifySelf",
@@ -66,7 +63,7 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   LOCK_EXPIRED: "errLockExpired",
   MATCH_NOT_LIVE: "errMatchNotLive",
   MATCH_NOT_SCORABLE: "errMatchNotScorable",
-  TEAM_NOT_REGISTERED: "errTeamNotRegistered",
+  TEAM_NOT_APPROVED_FOR_TOURNAMENT: "errTeamNotApprovedForTournament",
   RESULT_EXISTS: "errResultExists",
   MATCH_HAS_RESULT: "errMatchHasResult",
   MATCH_ALREADY_STARTED: "errMatchAlreadyStarted",
@@ -81,6 +78,12 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   STATUS_UNCHANGED: "errStatusUnchanged",
   CAPTAIN_NOT_FOUND: "errCaptainNotFound",
   TOURNAMENT_NOT_FOUND: "errTournamentNotFound",
+  // Modification Round 2 (captain team creation + squad requests).
+  CAPTAIN_HAS_TEAM: "errCaptainHasTeam",
+  PLAYER_REQUEST_PENDING: "errPlayerRequestPending",
+  ALREADY_REQUESTED: "errAlreadyRequested",
+  REQUEST_NOT_PENDING: "errRequestNotPending",
+  SQUAD_APPROVAL_REQUIRED: "errSquadApprovalRequired",
   NOT_FOUND: "notFoundText",
   VALIDATION_ERROR: "errValidation",
   FORBIDDEN: "errForbidden",
@@ -157,6 +160,26 @@ export function StatCard({
       </p>
       <p className="mt-1.5 text-2xl font-extrabold text-gold-500">{value}</p>
     </div>
+  );
+}
+
+/**
+ * Round 3: match kind badge — tournament matches are gold, normal
+ * (standalone) matches are muted. Shown on admin/moderator match rows.
+ */
+export function MatchKindBadge({ kind }: { kind: string | null | undefined }) {
+  const { t } = useLanguage();
+  const isTournament = kind === "tournament";
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${
+        isTournament
+          ? "bg-gold-500/15 text-gold-500"
+          : "bg-muted text-muted-foreground"
+      }`}
+    >
+      {t(isTournament ? "matchKindTournament" : "matchKindNormal")}
+    </span>
   );
 }
 

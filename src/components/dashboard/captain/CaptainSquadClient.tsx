@@ -7,14 +7,18 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
-  addPlayerToTeam,
+  cancelSquadRequest,
+  createSquadRequest,
   getCaptainDashboard,
   getTeam,
   listPlayers,
+  listSquadRequests,
   removePlayerFromTeam,
   type Player,
+  type SquadRequest,
   type SquadUser,
 } from "@/lib/core-api";
+import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import { TableSkeleton } from "@/components/public/LoadingSkeleton";
 import { useLanguage } from "@/components/language/LanguageProvider";
@@ -27,20 +31,27 @@ import {
 } from "../shared";
 
 /**
- * Captain "Team Squad" (Phase 7).
+ * Captain "Team Squad" (Phase 7 + Modification Round 2).
  *
- * UI choice (reported in the README): the player picker searches ALL
- * players, not only free ones, so the captain can SEE who is taken:
- *  - free player        -> badge "free" + working Add button
- *  - player in a team   -> badge with that team's name + Add DISABLED
- *    with the reason ("only an admin can switch") — the button is
- *    never offered, so the common path cannot even attempt it
- *  - player already in  -> badge "already in your team"
+ * Round 2 changed ADDING from instant to request-based: clicking
+ * "Send request" on a free player creates a squad REQUEST; the
+ * player appears in the Pending section below — greyed/disabled,
+ * NOT a squad member — until an admin approves it from
+ * /admin/approvals. On approval the player simply shows up in the
+ * roster as a normal member on the next refetch. The captain can
+ * cancel a pending request; removing a CONFIRMED member works
+ * exactly as before.
+ *
+ * The picker still searches ALL players so the captain can SEE who
+ * is taken:
+ *  - free player          -> badge "free" + Send request button
+ *  - free, already asked  -> Pending badge + button disabled
+ *  - player in a team     -> badge with that team's name + disabled
+ *  - player already in    -> badge "already in your team"
  *    the captain's team
- * The server rule is still the real boundary: if an add is attempted
- * for a taken player (stale list, direct API call), Express answers
- * 409 PLAYER_IN_OTHER_TEAM and that error is surfaced here as the
- * dedicated Bangla message (errPlayerInOtherTeam).
+ * The server is the real boundary (409 PLAYER_IN_OTHER_TEAM /
+ * PLAYER_REQUEST_PENDING / ALREADY_REQUESTED), surfaced here via
+ * the shared error mapping.
  */
 export default function CaptainSquadClient() {
   const { t } = useLanguage();
@@ -49,17 +60,31 @@ export default function CaptainSquadClient() {
     queryFn: getCaptainDashboard,
   });
 
+  const team = data?.team ?? null;
+  const teamApproved =
+    team !== null && ["approved", "active"].includes(team.status ?? "");
+
   return (
     <>
       <PageTitle>{t("teamSquad")}</PageTitle>
       <QueryState isPending={isPending} error={error}>
         {data &&
-          (data.team === null ? (
+          (team === null ? (
             <div className="mt-6">
               <EmptyState message={t("noTeamAssignedText")} />
             </div>
+          ) : !teamApproved ? (
+            <div className="mt-6">
+              <EmptyState
+                message={
+                  team.status === "pending"
+                    ? t("teamPendingApprovalText")
+                    : t("teamNotApprovedSquadText")
+                }
+              />
+            </div>
           ) : (
-            <SquadManager teamId={data.team.id} />
+            <SquadManager teamId={team.id} />
           ))}
       </QueryState>
     </>
@@ -83,17 +108,34 @@ function SquadManager({ teamId }: { teamId: string }) {
     queryKey: ["players", search],
     queryFn: () => listPlayers({ q: search || undefined }),
   });
+  const requestsQuery = useQuery({
+    queryKey: ["squad-requests", teamId],
+    queryFn: () => listSquadRequests(teamId),
+  });
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["team", teamId] });
     void queryClient.invalidateQueries({ queryKey: ["players"] });
+    void queryClient.invalidateQueries({
+      queryKey: ["squad-requests", teamId],
+    });
     void queryClient.invalidateQueries({ queryKey: ["captain-dashboard"] });
   };
 
-  const addMutation = useMutation({
-    mutationFn: (playerId: string) => addPlayerToTeam(teamId, playerId),
+  const requestMutation = useMutation({
+    mutationFn: (playerId: string) => createSquadRequest(teamId, playerId),
     onSuccess: () => {
-      setFeedback({ kind: "ok", text: t("playerAdded") });
+      setFeedback({ kind: "ok", text: t("squadRequestSent") });
+      invalidate();
+    },
+    onError: (err) => setFeedback({ kind: "error", text: errorMessage(t, err) }),
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: (requestId: string) =>
+      cancelSquadRequest(teamId, requestId),
+    onSuccess: () => {
+      setFeedback({ kind: "ok", text: t("squadRequestCancelled") });
       invalidate();
     },
     onError: (err) => setFeedback({ kind: "error", text: errorMessage(t, err) }),
@@ -114,14 +156,28 @@ function SquadManager({ teamId }: { teamId: string }) {
 
   const squad = squadQuery.data?.squad ?? [];
   const allPlayers = playersQuery.data?.players ?? [];
+  const pendingRequests = (requestsQuery.data?.requests ?? []).filter(
+    (r) => r.status === "pending"
+  );
+  const requestedPlayerIds = new Set(
+    pendingRequests
+      .map((r) => r.playerId)
+      .filter((id): id is string => id !== null)
+  );
   // Without a search term the picker lists free players; while
   // searching it shows every match so taken players are visible too.
   const pickerPlayers = search
     ? allPlayers
     : allPlayers.filter((p) => !p.teamId);
 
-  const relation = (p: Player): "free" | "own" | "other" =>
-    !p.teamId ? "free" : p.teamId === teamId ? "own" : "other";
+  const relation = (p: Player): "free" | "requested" | "own" | "other" =>
+    !p.teamId
+      ? requestedPlayerIds.has(p.id)
+        ? "requested"
+        : "free"
+      : p.teamId === teamId
+        ? "own"
+        : "other";
 
   return (
     <>
@@ -170,6 +226,25 @@ function SquadManager({ teamId }: { teamId: string }) {
         )}
       </Section>
 
+      <Section title={`${t("pendingRequestsTitle")} (${pendingRequests.length})`}>
+        {requestsQuery.isPending ? (
+          <TableSkeleton rows={2} />
+        ) : pendingRequests.length ? (
+          <div className="space-y-2">
+            {pendingRequests.map((request) => (
+              <PendingRequestRow
+                key={request.id}
+                request={request}
+                busy={cancelMutation.isPending}
+                onCancel={() => cancelMutation.mutate(request.id)}
+              />
+            ))}
+          </div>
+        ) : (
+          <EmptyState message={t("emptyPendingRequests")} />
+        )}
+      </Section>
+
       <Section title={t("addPlayer")}>
         <input
           type="search"
@@ -200,7 +275,9 @@ function SquadManager({ teamId }: { teamId: string }) {
               return (
                 <div
                   key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3"
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 ${
+                    rel === "requested" ? "opacity-60" : ""
+                  }`}
                 >
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{p.name}</p>
@@ -215,14 +292,26 @@ function SquadManager({ teamId }: { teamId: string }) {
                       </span>
                       <button
                         type="button"
-                        disabled={addMutation.isPending}
+                        disabled={requestMutation.isPending}
                         onClick={() => {
                           setFeedback(null);
-                          addMutation.mutate(p.id);
+                          requestMutation.mutate(p.id);
                         }}
                         className="rounded-full bg-crimson-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
                       >
-                        {t("add")}
+                        {t("requestAdd")}
+                      </button>
+                    </span>
+                  )}
+                  {rel === "requested" && (
+                    <span className="flex items-center gap-2">
+                      <StatusBadge status="pending" />
+                      <button
+                        type="button"
+                        disabled
+                        className="cursor-not-allowed rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold opacity-50"
+                      >
+                        {t("requested")}
                       </button>
                     </span>
                   )}
@@ -242,7 +331,7 @@ function SquadManager({ teamId }: { teamId: string }) {
                         title={t("onlyAdminCanSwitch")}
                         className="cursor-not-allowed rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold opacity-50"
                       >
-                        {t("add")}
+                        {t("requestAdd")}
                       </button>
                     </span>
                   )}
@@ -254,7 +343,7 @@ function SquadManager({ teamId }: { teamId: string }) {
           )}
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          {t("onlyAdminCanSwitch")} — {t("errPlayerInOtherTeam")}
+          {t("squadApprovalNote")}
         </p>
       </Section>
 
@@ -268,5 +357,57 @@ function SquadManager({ teamId }: { teamId: string }) {
         }
       />
     </>
+  );
+}
+
+/**
+ * One pending request — deliberately greyed/disabled looking: the
+ * player is NOT in the squad yet, only waiting on an admin.
+ */
+function PendingRequestRow({
+  request,
+  busy,
+  onCancel,
+}: {
+  request: SquadRequest;
+  busy: boolean;
+  onCancel: () => void;
+}) {
+  const { t } = useLanguage();
+  const player = request.player;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-card px-4 py-3 opacity-70">
+      <div className="flex min-w-0 items-center gap-3">
+        {player?.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={player.image}
+            alt={player.name ?? ""}
+            className="h-9 w-9 rounded-full object-cover grayscale"
+          />
+        ) : (
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-card-elevated text-xs font-bold text-muted-foreground">
+            {(player?.name ?? "?").slice(0, 2).toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{player?.name ?? "—"}</p>
+          <p className="text-xs text-muted-foreground">
+            {player?.position ?? "—"}
+          </p>
+        </div>
+      </div>
+      <span className="flex items-center gap-2">
+        <StatusBadge status={request.status} />
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onCancel}
+          className="rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold transition hover:border-status-red hover:text-status-red disabled:opacity-60"
+        >
+          {t("cancelRequest")}
+        </button>
+      </span>
+    </div>
   );
 }

@@ -20,6 +20,7 @@ import {
   Trash2,
   Trophy,
   UserCog,
+  UserPlus,
   XCircle,
   type LucideIcon,
 } from "lucide-react";
@@ -51,7 +52,7 @@ import { errorMessage, isDbNotConfigured } from "./shared";
  * The server stores STRUCTURED notifications ({ type, data }); the
  * text is rendered HERE from bn/en dictionary templates keyed by
  * type, substituting data values into {placeholders}. Two value
- * kinds are translated before substitution: registration decisions
+ * kinds are translated before substitution: application decisions
  * and report statuses arrive as enums and are mapped through the
  * status_* dictionary keys, and role_changed's role list is mapped
  * through lib/roles' roleLabel. The one content exception is type
@@ -66,9 +67,8 @@ import { errorMessage, isDbNotConfigured } from "./shared";
 const PAGE_SIZE = 20;
 
 const TYPE_ICONS: Record<string, LucideIcon> = {
-  registration_submitted: ClipboardList,
-  registration_decision: ClipboardList,
-  registration_cancelled: XCircle,
+  application_submitted: ClipboardList,
+  application_decision: ClipboardList,
   announcement: Megaphone,
   match_scheduled: CalendarDays,
   match_live: Radio,
@@ -80,12 +80,15 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
   team_joined: Shield,
   team_switched: Shield,
   team_removed: Shield,
+  team_created: Shield,
+  team_decision: Shield,
+  squad_request_submitted: UserPlus,
+  squad_request_decision: UserPlus,
 };
 
 const TYPE_TITLE_KEYS: Record<string, MessageKey> = {
-  registration_submitted: "notifRegistrationSubmittedTitle",
-  registration_decision: "notifRegistrationDecisionTitle",
-  registration_cancelled: "notifRegistrationCancelledTitle",
+  application_submitted: "notifApplicationSubmittedTitle",
+  application_decision: "notifApplicationDecisionTitle",
   announcement: "notifAnnouncementTitle",
   match_scheduled: "notifMatchScheduledTitle",
   match_live: "notifMatchLiveTitle",
@@ -97,12 +100,15 @@ const TYPE_TITLE_KEYS: Record<string, MessageKey> = {
   team_joined: "notifTeamJoinedTitle",
   team_switched: "notifTeamSwitchedTitle",
   team_removed: "notifTeamRemovedTitle",
+  team_created: "notifTeamCreatedTitle",
+  team_decision: "notifTeamDecisionTitle",
+  squad_request_submitted: "notifSquadRequestSubmittedTitle",
+  squad_request_decision: "notifSquadRequestDecisionTitle",
 };
 
 const TYPE_BODY_KEYS: Record<string, MessageKey> = {
-  registration_submitted: "notifRegistrationSubmittedBody",
-  registration_decision: "notifRegistrationDecisionBody",
-  registration_cancelled: "notifRegistrationCancelledBody",
+  application_submitted: "notifApplicationSubmittedBody",
+  application_decision: "notifApplicationDecisionBody",
   announcement: "notifAnnouncementBody",
   match_scheduled: "notifMatchScheduledBody",
   match_live: "notifMatchLiveBody",
@@ -114,13 +120,16 @@ const TYPE_BODY_KEYS: Record<string, MessageKey> = {
   team_joined: "notifTeamJoinedBody",
   team_switched: "notifTeamSwitchedBody",
   team_removed: "notifTeamRemovedBody",
+  team_created: "notifTeamCreatedBody",
+  team_decision: "notifTeamDecisionBody",
+  squad_request_submitted: "notifSquadRequestSubmittedBody",
+  squad_request_decision: "notifSquadRequestDecisionBody",
 };
 
 /** Enum values that must be localized before template substitution. */
 const STATUS_KEYS: Record<string, MessageKey> = {
   approved: "status_approved",
   rejected: "status_rejected",
-  correction_requested: "status_correction_requested",
   pending: "status_pending",
   in_review: "status_in_review",
   resolved: "status_resolved",
@@ -192,7 +201,16 @@ export default function NotificationList() {
       ...n.data,
     };
     // Localize enum values before substitution.
-    if (n.type === "registration_decision" && typeof data.decision === "string") {
+    const rawDecision =
+      typeof data.decision === "string" ? data.decision : null;
+    if (n.type === "application_decision" && rawDecision) {
+      const key = STATUS_KEYS[rawDecision];
+      if (key) data.decision = t(key);
+    }
+    if (
+      (n.type === "team_decision" || n.type === "squad_request_decision") &&
+      typeof data.decision === "string"
+    ) {
       const key = STATUS_KEYS[data.decision];
       if (key) data.decision = t(key);
     }
@@ -207,7 +225,12 @@ export default function NotificationList() {
         .join(", ");
     }
     const titleKey = TYPE_TITLE_KEYS[n.type];
-    const bodyKey = TYPE_BODY_KEYS[n.type];
+    // Round 3: an APPROVED application gets its own body — it tells
+    // the captain he is in and should wait for fixtures.
+    const bodyKey =
+      n.type === "application_decision" && rawDecision === "approved"
+        ? "notifApplicationDecisionApprovedBody"
+        : TYPE_BODY_KEYS[n.type];
     // Announcement: the title is content (the announcement's own
     // title), not a template. Everything else renders from templates.
     const title =

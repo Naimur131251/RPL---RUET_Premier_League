@@ -17,9 +17,8 @@ import { CoreApiError } from "./core-api";
 // --- types (mirror the server shapes in server/index.js) ----------------------
 
 export type NotificationType =
-  | "registration_submitted"
-  | "registration_decision"
-  | "registration_cancelled"
+  | "application_submitted"
+  | "application_decision"
   | "announcement"
   | "match_scheduled"
   | "match_live"

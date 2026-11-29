@@ -52,19 +52,24 @@ export default function AdminDashboardClient() {
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 {[
                   {
-                    href: "/admin/registrations",
-                    label: t("pendingRegistrations"),
-                    value: data.attention.pendingRegistrations,
-                  },
-                  {
-                    href: "/admin/registrations",
-                    label: t("correctionRequested"),
-                    value: data.attention.correctionRequested,
+                    href: "/admin/tournaments",
+                    label: t("pendingApplications"),
+                    value: data.attention.pendingApplications,
                   },
                   {
                     href: "/admin/results",
                     label: t("pendingResults"),
                     value: data.attention.pendingResults,
+                  },
+                  {
+                    href: "/admin/approvals",
+                    label: t("pendingTeams"),
+                    value: data.attention.pendingTeams,
+                  },
+                  {
+                    href: "/admin/approvals",
+                    label: t("pendingSquadRequests"),
+                    value: data.attention.pendingSquadRequests,
                   },
                   {
                     href: "/admin/moderation",
@@ -95,10 +100,10 @@ export default function AdminDashboardClient() {
                   ["/admin/teams", t("addTeam")],
                   ["/admin/players", t("viewUsers")],
                   ["/admin/matches", t("manageMatches")],
-                  ["/admin/registrations", t("reviewRegistrations")],
+                  ["/admin/tournaments", t("reviewApplications")],
                 ].map(([href, label]) => (
                   <Link
-                    key={href}
+                    key={`${href}-${label}`}
                     href={href}
                     className="rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
                   >

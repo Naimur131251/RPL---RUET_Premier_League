@@ -2,12 +2,18 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import {
-  getTournament,
-  listRegistrations,
-  type Registration,
-} from "@/lib/core-api";
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { getTournament, updateTournament } from "@/lib/core-api";
+import {
+  decideApplication,
+  listTournamentApplications,
+  type AdminApplication,
+  type ApplicationDecision,
+} from "@/lib/admin-api";
 import {
   fetchMatches,
   fetchStandings,
@@ -20,29 +26,31 @@ import { EmptyState } from "@/components/public/EmptyState";
 import { PublicResultNotice } from "@/components/public/PublicResultNotice";
 import { formatDate } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import { PageTitle, QueryState, ResultsList, StatCard } from "../shared";
+import {
+  PageTitle,
+  QueryState,
+  ResultsList,
+  StatCard,
+  errorMessage,
+} from "../shared";
+import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
 import type { DashboardResult } from "@/lib/core-api";
 
-type Tab = "overview" | "teams" | "matches" | "results" | "standings";
+type Tab = "overview" | "applications" | "matches" | "results" | "standings";
 
-const REG_STATUSES = [
-  "pending",
-  "approved",
-  "rejected",
-  "correction_requested",
-  "cancelled",
-] as const;
+const APP_STATUSES = ["pending", "approved", "rejected"] as const;
 
 /**
- * Admin tournament details (Phase 8): tabbed sections — Overview
- * (all fields + registration status counts), Registered Teams (the
- * admin registrations read), Matches, Results and Standings (the
- * public reads; matches/results are managed in Phase 9, so they may
- * legitimately be empty until then).
+ * Admin tournament details: tabbed sections — Overview (all fields +
+ * application status counts), Applications (Round 3: the
+ * applications open/close switch + the approve/reject queue),
+ * Matches, Results and Standings (the public reads).
  */
 export default function AdminTournamentDetailsClient({ id }: { id: string }) {
   const { t, lang } = useLanguage();
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>("overview");
+  const [switchFeedback, setSwitchFeedback] = useState<Feedback>(null);
 
   const { data, isPending, error } = useQuery({
     queryKey: ["tournament", id],
@@ -50,11 +58,22 @@ export default function AdminTournamentDetailsClient({ id }: { id: string }) {
   });
   const tournament = data?.tournament;
 
-  const { data: regsData } = useQuery({
-    queryKey: ["registrations", { tournamentId: id }],
-    queryFn: () => listRegistrations({ tournamentId: id }),
+  const { data: appsData } = useQuery({
+    queryKey: ["tournament-applications", id],
+    queryFn: () => listTournamentApplications(id),
   });
-  const registrations: Registration[] = regsData?.registrations ?? [];
+  const applications: AdminApplication[] = appsData?.applications ?? [];
+
+  const toggleMutation = useMutation({
+    mutationFn: (open: boolean) =>
+      updateTournament(id, { applicationsOpen: open }),
+    onSuccess: () => {
+      setSwitchFeedback({ kind: "ok", text: t("settingsSaved") });
+      void queryClient.invalidateQueries({ queryKey: ["tournament", id] });
+    },
+    onError: (err) =>
+      setSwitchFeedback({ kind: "error", text: errorMessage(t, err) }),
+  });
 
   const { data: matchesResult } = useQuery({
     queryKey: ["public", "matches", "tournament", id],
@@ -96,7 +115,7 @@ export default function AdminTournamentDetailsClient({ id }: { id: string }) {
 
   const tabs: { key: Tab; label: string }[] = [
     { key: "overview", label: t("overview") },
-    { key: "teams", label: t("registeredTeams") },
+    { key: "applications", label: t("applications") },
     { key: "matches", label: t("matches") },
     { key: "results", label: t("results") },
     { key: "standings", label: t("standings") },
@@ -148,8 +167,8 @@ export default function AdminTournamentDetailsClient({ id }: { id: string }) {
               <div className="mt-6 space-y-6">
                 <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                   <StatCard
-                    label={t("registeredTeams")}
-                    value={tournament.registeredTeamsCount}
+                    label={t("participatingTeams")}
+                    value={tournament.approvedTeamsCount}
                   />
                   <StatCard
                     label={t("matchesCount")}
@@ -197,19 +216,16 @@ export default function AdminTournamentDetailsClient({ id }: { id: string }) {
                   </dl>
                 </section>
                 <section className="rounded-2xl border border-border bg-card p-6 shadow">
-                  <h3 className="font-bold">{t("registrationCounts")}</h3>
+                  <h3 className="font-bold">{t("applicationCounts")}</h3>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {REG_STATUSES.map((s) => (
+                    {APP_STATUSES.map((s) => (
                       <span
                         key={s}
                         className="inline-flex items-center gap-2 rounded-full bg-card-elevated px-3 py-1.5 text-sm"
                       >
                         <StatusBadge status={s} />
                         <strong>
-                          {
-                            registrations.filter((r) => r.status === s)
-                              .length
-                          }
+                          {applications.filter((a) => a.status === s).length}
                         </strong>
                       </span>
                     ))}
@@ -218,31 +234,62 @@ export default function AdminTournamentDetailsClient({ id }: { id: string }) {
               </div>
             )}
 
-            {tab === "teams" &&
-              (registrations.length ? (
-                <div className="mt-6 space-y-2">
-                  {registrations.map((reg) => (
-                    <div
-                      key={reg.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3"
-                    >
-                      <div>
-                        <p className="font-semibold">{reg.teamName ?? "—"}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {t("captain")}: {reg.captainId ?? "—"} ·{" "}
-                          {t("submittedAt")}:{" "}
-                          {formatDate(reg.submittedAt, lang)}
-                        </p>
-                      </div>
-                      <StatusBadge status={reg.status} />
+            {tab === "applications" && (
+              <div className="mt-6 space-y-4">
+                <section className="rounded-2xl border border-border bg-card p-5 shadow">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold">{t("applications")}</h3>
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {tournament.applicationsOpen
+                          ? t("applicationsOpen")
+                          : t("applicationsClosed")}
+                      </p>
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="mt-6">
-                  <EmptyState message={t("noRegistrations")} />
-                </div>
-              ))}
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={tournament.applicationsOpen}
+                      disabled={toggleMutation.isPending}
+                      onClick={() => {
+                        setSwitchFeedback(null);
+                        toggleMutation.mutate(!tournament.applicationsOpen);
+                      }}
+                      className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-60 ${
+                        tournament.applicationsOpen
+                          ? "bg-status-green"
+                          : "bg-muted"
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                          tournament.applicationsOpen
+                            ? "left-6"
+                            : "left-1"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                  <div className="mt-3">
+                    <FeedbackBanner feedback={switchFeedback} />
+                  </div>
+                </section>
+
+                {applications.length ? (
+                  <div className="space-y-3">
+                    {applications.map((app) => (
+                      <ApplicationRow
+                        key={app.id}
+                        application={app}
+                        tournamentId={id}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyState message={t("noApplications")} />
+                )}
+              </div>
+            )}
 
             {tab === "matches" && (
               <div className="mt-6">
@@ -285,5 +332,149 @@ export default function AdminTournamentDetailsClient({ id }: { id: string }) {
         )}
       </QueryState>
     </>
+  );
+}
+
+function ApplicationRow({
+  application,
+  tournamentId,
+}: {
+  application: AdminApplication;
+  tournamentId: string;
+}) {
+  const { t, lang } = useLanguage();
+  const queryClient = useQueryClient();
+  const [decision, setDecision] = useState<ApplicationDecision | null>(null);
+  const [reason, setReason] = useState("");
+  const [feedback, setFeedback] = useState<Feedback>(null);
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      decideApplication(application.id, decision!, reason.trim() || undefined),
+    onSuccess: () => {
+      setFeedback({ kind: "ok", text: t("decisionSaved") });
+      setDecision(null);
+      setReason("");
+      void queryClient.invalidateQueries({
+        queryKey: ["tournament-applications", tournamentId],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["tournament", tournamentId] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
+    onError: (err) =>
+      setFeedback({ kind: "error", text: errorMessage(t, err) }),
+  });
+
+  const decisionButtons: {
+    decision: ApplicationDecision;
+    labelKey: "approveApplication" | "rejectApplication";
+    className: string;
+  }[] = [
+    {
+      decision: "approved",
+      labelKey: "approveApplication",
+      className:
+        "border-status-green/50 text-status-green hover:bg-status-green hover:text-white",
+    },
+    {
+      decision: "rejected",
+      labelKey: "rejectApplication",
+      className:
+        "border-status-red/50 text-status-red hover:bg-status-red hover:text-white",
+    },
+  ];
+
+  return (
+    <article className="rounded-2xl border border-border bg-card p-5 shadow">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="font-bold">{application.teamName ?? "—"}</h3>
+          <p className="text-sm text-muted-foreground">
+            {t("captain")}: {application.captainName ?? "—"} ·{" "}
+            {t("submittedAt")}: {formatDate(application.submittedAt, lang)}
+          </p>
+          {application.decisionReason && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("decisionReason")}: {application.decisionReason}
+            </p>
+          )}
+        </div>
+        <StatusBadge status={application.status} />
+      </div>
+
+      <div className="mt-3">
+        <FeedbackBanner feedback={feedback} />
+      </div>
+
+      {application.status === "pending" && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {decisionButtons.map((btn) => (
+            <button
+              key={btn.decision}
+              type="button"
+              onClick={() => {
+                setFeedback(null);
+                setDecision(btn.decision);
+              }}
+              className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${btn.className}`}
+            >
+              {t(btn.labelKey)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {decision && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl">
+            <h3 className="text-lg font-bold">
+              {decision === "approved"
+                ? t("approveConfirm")
+                : t("rejectConfirm")}
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {application.teamName ?? "—"}
+            </p>
+            <label className="mt-4 block">
+              <span className="mb-1.5 block text-sm font-semibold">
+                {t("decisionReason")}
+              </span>
+              <textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                rows={3}
+                placeholder={t("reasonOptional")}
+                className={inputClass}
+              />
+            </label>
+            <div className="mt-4">
+              <FeedbackBanner feedback={feedback} />
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDecision(null)}
+                disabled={mutation.isPending}
+                className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400 disabled:opacity-60"
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => mutation.mutate()}
+                disabled={mutation.isPending}
+                className="rounded-full bg-crimson-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+              >
+                {t("confirm")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </article>
   );
 }

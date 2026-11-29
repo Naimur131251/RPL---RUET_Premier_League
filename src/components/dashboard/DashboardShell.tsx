@@ -68,7 +68,6 @@ const CAPTAIN_NAV: NavItem[] = [
   { href: "/captain/team", labelKey: "myTeam", icon: Shield },
   { href: "/captain/squad", labelKey: "teamSquad", icon: Users },
   { href: "/captain/tournaments", labelKey: "tournaments", icon: Trophy },
-  { href: "/captain/registrations", labelKey: "registrations", icon: ClipboardList },
   { href: "/captain/matches", labelKey: "matches", icon: CalendarDays },
   { href: "/captain/results", labelKey: "results", icon: ListChecks },
   { href: "/captain/standings", labelKey: "standings", icon: BarChart3 },
@@ -96,12 +95,14 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/teams", labelKey: "teamManagement", icon: Shield },
   { href: "/admin/players", labelKey: "playerManagement", icon: Users },
   { href: "/admin/tournaments", labelKey: "tournamentManagement", icon: Trophy },
-  { href: "/admin/registrations", labelKey: "registrations", icon: ClipboardList },
+  // Modification Round 2: the approval queue for captain-created
+  // teams and captain squad requests.
+  { href: "/admin/approvals", labelKey: "approvals", icon: ListChecks },
   { href: "/admin/matches", labelKey: "matchManagement", icon: CalendarDays },
   { href: "/admin/results", labelKey: "resultsStandings", icon: BarChart3 },
   { href: "/admin/announcements", labelKey: "announcements", icon: Megaphone },
   // Phase 11 addition: admins are the main recipients of
-  // registration/result alerts, so the bell's page joins the admin
+  // application/result alerts, so the bell's page joins the admin
   // nav too (the original plan nav did not list it).
   { href: "/admin/notifications", labelKey: "notifications", icon: Bell },
   { href: "/admin/moderation", labelKey: "reportsModeration", icon: Flag },

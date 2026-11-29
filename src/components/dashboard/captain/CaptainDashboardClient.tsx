@@ -71,8 +71,11 @@ export default function CaptainDashboardClient() {
               <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <StatCard label={t("squadCount")} value={data.squadCount} />
                 <StatCard
-                  label={t("pendingRegistrations")}
-                  value={data.pendingRegistrations.length}
+                  label={t("pendingApplications")}
+                  value={
+                    data.applications.filter((a) => a.status === "pending")
+                      .length
+                  }
                 />
                 <StatCard
                   label={t("upcomingMatches")}
@@ -93,7 +96,7 @@ export default function CaptainDashboardClient() {
                   {[
                     ["/captain/team", t("editTeam")],
                     ["/captain/squad", t("manageSquad")],
-                    ["/captain/tournaments", t("registerTournament")],
+                    ["/captain/tournaments", t("applyToTournament")],
                     ["/captain/matches", t("viewMatches")],
                     ["/captain/standings", t("viewStandings")],
                   ].map(([href, label]) => (
@@ -106,6 +109,29 @@ export default function CaptainDashboardClient() {
                     </Link>
                   ))}
                 </div>
+              </Section>
+
+              <Section title={t("applications")}>
+                {data.applications.length ? (
+                  <div className="space-y-2">
+                    {data.applications.map((a) => (
+                      <div
+                        key={a.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3"
+                      >
+                        <Link
+                          href={`/captain/tournaments/${a.tournamentId}`}
+                          className="font-semibold hover:text-gold-500"
+                        >
+                          {a.tournamentName ?? "—"}
+                        </Link>
+                        <StatusBadge status={a.status} />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyState message={t("noApplications")} />
+                )}
               </Section>
 
               <Section title={t("upcomingMatches")}>

@@ -2,7 +2,7 @@
 
 import { Suspense, use } from "react";
 import Link from "next/link";
-import { ArrowLeft, Trophy, User } from "lucide-react";
+import { ArrowLeft, Trophy } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import PublicShell from "@/components/public/PublicShell";
 import MatchCard from "@/components/public/MatchCard";
@@ -31,7 +31,7 @@ function TournamentDetailsContent({ id }: { id: string }) {
     return <PublicResultNotice result={result} />;
   }
 
-  const { tournament, registeredTeams, matches, results, standings } = result.data;
+  const { tournament, participatingTeams, matches, results, standings } = result.data;
 
   return (
     <>
@@ -125,10 +125,10 @@ function TournamentDetailsContent({ id }: { id: string }) {
         </div>
       </SectionShell>
 
-      <SectionShell title={`${t("registeredTeams")} (${registeredTeams.length})`}>
-        {registeredTeams.length > 0 ? (
+      <SectionShell title={`${t("participatingTeams")} (${participatingTeams.length})`}>
+        {participatingTeams.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {registeredTeams.map((team) => (
+            {participatingTeams.map((team) => (
               <Link
                 key={team.id}
                 href={`/teams/${team.id}`}
@@ -148,12 +148,6 @@ function TournamentDetailsContent({ id }: { id: string }) {
                 )}
                 <span>
                   <span className="block font-semibold">{team.name}</span>
-                  {team.captainName && (
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <User className="h-3 w-3" aria-hidden /> {t("captain")}:{" "}
-                      {team.captainName}
-                    </span>
-                  )}
                 </span>
               </Link>
             ))}

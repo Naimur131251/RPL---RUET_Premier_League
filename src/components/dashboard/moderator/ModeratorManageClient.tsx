@@ -8,7 +8,11 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { fetchMe } from "@/lib/api";
-import { listRegistrations, listTournaments } from "@/lib/core-api";
+import {
+  listApprovedApplicants,
+  listTeams,
+  listTournaments,
+} from "@/lib/core-api";
 import {
   createMatch,
   listMatchesAuth,
@@ -19,15 +23,22 @@ import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import { formatDate } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import { PageTitle, QueryState, errorMessage } from "../shared";
+import {
+  MatchKindBadge,
+  PageTitle,
+  QueryState,
+  errorMessage,
+} from "../shared";
 import { FeedbackBanner, inputClass, type Feedback } from "../admin/dialogs";
 
 /**
  * Moderator Match Management (Phase 10).
  *
- * Create: the same fixture fields as the admin form, with teams
- * populated ONLY from the chosen tournament's approved registrations
- * (the server re-checks: 409 TEAM_NOT_REGISTERED). One deliberate
+ * Create: the same fixture fields as the admin form. Round 3: the
+ * tournament is optional — with one chosen, teams come ONLY from
+ * its approved applicants (the server re-checks: 409
+ * TEAM_NOT_APPROVED_FOR_TOURNAMENT); without one the match is a
+ * standalone NORMAL match between approved teams. One deliberate
  * difference from admin: a moderator's fixture is assigned to
  * THEMSELVES — the assigned-moderator field is locked to self,
  * because a moderator must never hand scoring duty to someone else;
@@ -124,7 +135,10 @@ function ManageRow({
           {match.round ? ` · ${match.round}` : ""}
           {match.matchNumber ? ` · #${match.matchNumber}` : ""}
         </p>
-        <StatusBadge status={match.status} />
+        <span className="flex items-center gap-2">
+          <MatchKindBadge kind={match.kind} />
+          <StatusBadge status={match.status} />
+        </span>
       </div>
       <p className="mt-2 font-bold">
         {match.teamA?.name ?? "—"} <span className="text-crimson-500">VS</span>{" "}
@@ -271,23 +285,29 @@ function CreateMatchForm({
   });
   const tournaments = tournamentsData?.tournaments ?? [];
 
-  const { data: regsData } = useQuery({
-    queryKey: ["registrations", { status: "approved", tournamentId }],
-    queryFn: () => listRegistrations({ status: "approved", tournamentId }),
+  const { data: applicantsData } = useQuery({
+    queryKey: ["approved-applicants", tournamentId],
+    queryFn: () => listApprovedApplicants(tournamentId),
     enabled: Boolean(tournamentId),
   });
-  const teamOptions = Array.from(
-    new Map(
-      (regsData?.registrations ?? [])
-        .filter((r) => r.teamId)
-        .map((r) => [r.teamId as string, r.teamName ?? r.teamId ?? ""])
-    ).entries()
-  ).map(([id, name]) => ({ id, name }));
+  const { data: allTeamsData } = useQuery({
+    queryKey: ["teams", "match-form"],
+    queryFn: () => listTeams({}),
+    enabled: !tournamentId,
+  });
+  const teamOptions = tournamentId
+    ? (applicantsData?.teams ?? []).map((tm) => ({
+        id: tm.teamId,
+        name: tm.teamName ?? tm.teamId,
+      }))
+    : (allTeamsData?.teams ?? [])
+        .filter((tm) => tm.status === "approved" || tm.status === "active")
+        .map((tm) => ({ id: tm.id, name: tm.name ?? tm.id }));
 
   const mutation = useMutation({
     mutationFn: () =>
       createMatch({
-        tournamentId,
+        tournamentId: tournamentId || null,
         teamAId,
         teamBId,
         date,
@@ -299,9 +319,15 @@ function CreateMatchForm({
         // Locked to self — see the component doc comment.
         assignedModeratorId: myId,
       }),
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["matches"] });
-      onDone({ kind: "ok", text: t("matchCreated") });
+      const clash = result.warnings?.includes("TEAM_SCHEDULE_CLASH");
+      onDone({
+        kind: "ok",
+        text:
+          t("matchCreated") +
+          (clash ? ` ${t("scheduleClashWarning")}` : ""),
+      });
     },
     onError: (err) => onDone({ kind: "error", text: errorMessage(t, err) }),
   });
@@ -322,12 +348,13 @@ function CreateMatchForm({
       className="mt-5 space-y-4 rounded-2xl border border-border bg-card p-5 shadow"
     >
       <h2 className="text-lg font-bold">{t("createMatch")}</h2>
-      <p className="text-sm text-muted-foreground">{t("approvedTeamsOnly")}</p>
+      {tournamentId && (
+        <p className="text-sm text-muted-foreground">{t("approvedTeamsOnly")}</p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm font-medium">
           {t("tournament")}
           <select
-            required
             value={tournamentId}
             onChange={(e) => {
               setTournamentId(e.target.value);
@@ -336,7 +363,7 @@ function CreateMatchForm({
             }}
             className={inputClass}
           >
-            <option value="">{t("selectTournament")}</option>
+            <option value="">{t("normalMatchOption")}</option>
             {tournaments.map((tn) => (
               <option key={tn.id} value={tn.id}>
                 {tn.name}
@@ -360,7 +387,6 @@ function CreateMatchForm({
           {t("teamA")}
           <select
             required
-            disabled={!tournamentId}
             value={teamAId}
             onChange={(e) => setTeamAId(e.target.value)}
             className={inputClass}
@@ -377,7 +403,6 @@ function CreateMatchForm({
           {t("teamB")}
           <select
             required
-            disabled={!tournamentId}
             value={teamBId}
             onChange={(e) => setTeamBId(e.target.value)}
             className={inputClass}

@@ -8,14 +8,25 @@ import MatchCard from "@/components/public/MatchCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import { ListSkeleton } from "@/components/public/LoadingSkeleton";
 import { PublicResultNotice } from "@/components/public/PublicResultNotice";
-import { fetchMatches, fetchTournaments } from "@/lib/public-api";
+import {
+  fetchMatches,
+  fetchTournaments,
+  type MatchKind,
+} from "@/lib/public-api";
 import { useLanguage, type MessageKey } from "@/components/language/LanguageProvider";
 
 const STATUS_OPTIONS = ["scheduled", "live", "completed", "cancelled"];
 
+/**
+ * Public matches (Round 3): exactly two tabs — Tournament matches
+ * (default) and Normal (standalone) matches — filtering by the
+ * server-side `kind`. The tournament/status selects narrow the
+ * active tab further.
+ */
 function MatchesContent() {
   const { t } = useLanguage();
   const searchParams = useSearchParams();
+  const [kind, setKind] = useState<MatchKind>("tournament");
   const [tournamentId, setTournamentId] = useState(
     searchParams.get("tournamentId") ?? ""
   );
@@ -29,9 +40,10 @@ function MatchesContent() {
     tournamentsResult?.kind === "ok" ? tournamentsResult.data.tournaments : [];
 
   const { data: result, isPending } = useQuery({
-    queryKey: ["public", "matches", tournamentId, status],
+    queryKey: ["public", "matches", kind, tournamentId, status],
     queryFn: () =>
       fetchMatches({
+        kind,
         tournamentId: tournamentId || undefined,
         status: status || undefined,
       }),
@@ -41,11 +53,35 @@ function MatchesContent() {
   const selectClass =
     "w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm outline-none transition focus:border-gold-400";
 
+  const kindTabs: { key: MatchKind; label: string }[] = [
+    { key: "tournament", label: t("matchesTabTournament") },
+    { key: "normal", label: t("matchesTabNormal") },
+  ];
+
   return (
     <>
       <h1 className="text-3xl font-extrabold">{t("matches")}</h1>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      <div className="mt-6 flex flex-wrap gap-2" role="tablist">
+        {kindTabs.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            role="tab"
+            aria-selected={kind === item.key}
+            onClick={() => setKind(item.key)}
+            className={`rounded-full px-5 py-2.5 text-sm font-semibold transition ${
+              kind === item.key
+                ? "bg-gold-400 text-navy-950"
+                : "border border-border bg-card hover:border-gold-400"
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <select
           value={tournamentId}
           onChange={(e) => setTournamentId(e.target.value)}

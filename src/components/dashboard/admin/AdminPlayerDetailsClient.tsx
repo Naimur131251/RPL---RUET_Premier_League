@@ -290,7 +290,7 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                   ))}
                 </div>
               ) : (
-                <EmptyState message={t("noRegistrations")} />
+                <EmptyState message={t("noApplications")} />
               )}
             </Section>
 

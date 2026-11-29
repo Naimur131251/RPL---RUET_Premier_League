@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { listRegistrations } from "@/lib/core-api";
+import { getMyApplication } from "@/lib/core-api";
 import { fetchTournament } from "@/lib/public-api";
 import MatchCard from "@/components/public/MatchCard";
 import StandingsTable from "@/components/public/StandingsTable";
@@ -16,18 +16,13 @@ import { PublicResultNotice } from "@/components/public/PublicResultNotice";
 import { formatDate, scoreText } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { Section } from "../shared";
-import {
-  RegisterPanel,
-  registrationForTournament,
-} from "./CaptainTournamentsClient";
-
-const ACTIVE_STATUSES = ["pending", "approved", "correction_requested"];
+import { ApplicationPanel } from "./CaptainTournamentsClient";
 
 /**
- * Captain tournament details (Phase 7): the public details data
- * (overview, rules, registered teams, matches, verified results,
- * standings) plus the captain's own registration status and the
- * register action for their team.
+ * Captain tournament details: the public details data (overview,
+ * rules, participating teams, matches, verified results, standings)
+ * plus the captain's own application status and the one-click Apply
+ * action for their team (Modification Round 3).
  */
 export default function CaptainTournamentDetailsClient({
   id,
@@ -39,9 +34,9 @@ export default function CaptainTournamentDetailsClient({
     queryKey: ["public", "tournament", id],
     queryFn: () => fetchTournament(id),
   });
-  const registrationsQuery = useQuery({
-    queryKey: ["registrations"],
-    queryFn: () => listRegistrations(),
+  const applicationQuery = useQuery({
+    queryKey: ["my-application", id],
+    queryFn: () => getMyApplication(id),
   });
 
   if (isPending) return <DetailSkeleton />;
@@ -50,17 +45,9 @@ export default function CaptainTournamentDetailsClient({
     return <PublicResultNotice result={result} />;
   }
 
-  const { tournament, registeredTeams, matches, results, standings } =
+  const { tournament, participatingTeams, matches, results, standings } =
     result.data;
-  const registration = registrationForTournament(
-    registrationsQuery.data?.registrations ?? [],
-    id
-  );
-  const canRegister =
-    tournament.status === "registration_open" &&
-    !(
-      registration && ACTIVE_STATUSES.includes(registration.status ?? "")
-    );
+  const application = applicationQuery.data?.application ?? null;
 
   return (
     <>
@@ -81,25 +68,14 @@ export default function CaptainTournamentDetailsClient({
       )}
 
       <section className="mt-6 rounded-2xl border border-border bg-card p-6 shadow">
-        <h2 className="text-lg font-bold">{t("yourRegistrationStatus")}</h2>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          {registration ? (
-            <StatusBadge status={registration.status} />
-          ) : (
-            <span className="text-sm text-muted-foreground">
-              {t("notRegistered")}
-            </span>
-          )}
+        <h2 className="text-lg font-bold">{t("applicationStatus")}</h2>
+        <div className="mt-2">
+          <ApplicationPanel
+            tournamentId={id}
+            applicationsOpen={tournament.applicationsOpen}
+            application={application}
+          />
         </div>
-        {canRegister && <RegisterPanel tournamentId={id} />}
-        {registration?.status === "correction_requested" && (
-          <Link
-            href="/captain/registrations"
-            className="mt-3 inline-block text-sm font-semibold text-crimson-500 hover:underline"
-          >
-            {t("correctSubmission")}
-          </Link>
-        )}
       </section>
 
       <Section title={t("overview")}>
@@ -160,10 +136,10 @@ export default function CaptainTournamentDetailsClient({
         </div>
       </Section>
 
-      <Section title={`${t("registeredTeams")} (${registeredTeams.length})`}>
-        {registeredTeams.length ? (
+      <Section title={`${t("participatingTeams")} (${participatingTeams.length})`}>
+        {participatingTeams.length ? (
           <div className="flex flex-wrap gap-2">
-            {registeredTeams.map((team) => (
+            {participatingTeams.map((team) => (
               <span
                 key={team.id}
                 className="rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-medium"

@@ -113,10 +113,16 @@ export interface PublicTournament {
   maxTeams: number | null;
   format: string | null;
   status: string | null;
+  /** Round 3: whether captains may currently apply to this tournament. */
+  applicationsOpen: boolean;
 }
+
+export type MatchKind = "tournament" | "normal";
 
 export interface PublicMatch {
   id: string;
+  /** Round 3: "tournament" (official) or "normal" (standalone). */
+  kind: MatchKind;
   tournamentId: string | null;
   tournamentName: string | null;
   teamA: TeamBrief | null;
@@ -173,7 +179,8 @@ export interface TournamentDetails {
     entryRequirements: string | null;
     registrationStatus: string | null;
   };
-  registeredTeams: (TeamBrief & { captainName: string | null })[];
+  /** Round 3: teams whose application was approved (name + logo only). */
+  participatingTeams: TeamBrief[];
   matches: PublicMatch[];
   results: {
     matchId: string;
@@ -206,7 +213,7 @@ export interface TeamDetails {
     tournamentId: string | null;
     tournamentName: string | null;
     tournamentStatus: string | null;
-    registrationStatus: string | null;
+    applicationStatus: string | null;
   }[];
   matchHistory: PublicMatch[];
   stats: { played: number; wins: number; losses: number };
@@ -298,6 +305,7 @@ export function fetchMatches(params: {
   tournamentId?: string;
   teamId?: string;
   status?: string;
+  kind?: MatchKind;
 }) {
   return publicFetch<{ matches: PublicMatch[] }>(
     withQuery("/public/matches", params)

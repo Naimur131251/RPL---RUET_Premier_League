@@ -9,7 +9,7 @@ import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import { formatDate } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import { PageTitle, QueryState } from "../shared";
+import { MatchKindBadge, PageTitle, QueryState } from "../shared";
 
 /**
  * Moderator matches (Phase 9). Two variants share this list:
@@ -113,7 +113,10 @@ function MatchRow({ match, myId }: { match: AuthMatch; myId: string | null }) {
           {match.tournamentName ?? ""}
           {match.round ? ` · ${match.round}` : ""}
         </p>
-        <StatusBadge status={match.status} />
+        <span className="flex items-center gap-2">
+          <MatchKindBadge kind={match.kind} />
+          <StatusBadge status={match.status} />
+        </span>
       </div>
       <p className="mt-2 text-base font-bold">
         {match.teamA?.name ?? "—"} <span className="text-crimson-500">VS</span>{" "}

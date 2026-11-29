@@ -1,5 +1,10 @@
 import { authFetch } from "./api";
-import { CoreApiError, type Registration, type Team } from "./core-api";
+import {
+  CoreApiError,
+  type Application,
+  type SquadRequest,
+  type Team,
+} from "./core-api";
 import type { PublicMatch } from "./public-api";
 
 /**
@@ -69,10 +74,14 @@ export interface AdminStats {
     matches: number;
   };
   attention: {
-    pendingRegistrations: number;
+    /** Modification Round 3 — tournament applications awaiting a decision. */
+    pendingApplications: number;
     pendingResults: number;
     openReports: number;
-    correctionRequested: number;
+    /** Modification Round 2 — captain-created teams awaiting a decision. */
+    pendingTeams: number;
+    /** Modification Round 2 — squad-add requests awaiting a decision. */
+    pendingSquadRequests: number;
   };
   upcomingMatches: PublicMatch[];
   recentActivities: ActivityLog[];
@@ -124,10 +133,8 @@ export interface AdminSettings {
   security: Record<string, unknown>;
 }
 
-export type RegistrationDecision =
-  | "approved"
-  | "rejected"
-  | "correction_requested";
+/** Modification Round 3 — application decisions are binary. */
+export type ApplicationDecision = "approved" | "rejected";
 
 // --- request plumbing (mirrors lib/core-api.ts) --------------------------------
 
@@ -240,16 +247,69 @@ export function setUserTeam(
   });
 }
 
-// --- registration decisions --------------------------------------------------------
+// --- application decisions (Modification Round 3) -------------------------------
 
-export function decideRegistration(
+/** An application as the admin views shape it (captain name attached). */
+export interface AdminApplication extends Application {
+  captainName: string | null;
+}
+
+/** Every application for one tournament, newest first. */
+export function listTournamentApplications(
+  tournamentId: string
+): Promise<{ applications: AdminApplication[] }> {
+  return request(
+    `/admin/tournaments/${encodeURIComponent(tournamentId)}/applications`
+  );
+}
+
+/** Applications across tournaments (e.g. one team's history). */
+export function listAdminApplications(params?: {
+  status?: string;
+  tournamentId?: string;
+  teamId?: string;
+}): Promise<{ applications: AdminApplication[] }> {
+  return request(`/admin/applications${buildQuery(params ?? {})}`);
+}
+
+export function decideApplication(
   id: string,
-  decision: RegistrationDecision,
+  decision: ApplicationDecision,
   reason?: string
-): Promise<{ registration: Registration }> {
-  return request(`/registrations/${encodeURIComponent(id)}/decision`, {
+): Promise<{ application: Application }> {
+  return request(`/admin/applications/${encodeURIComponent(id)}/decision`, {
     method: "PATCH",
     body: JSON.stringify({ decision, reason }),
+  });
+}
+
+// --- squad request decisions (Modification Round 2) -----------------------------
+
+/** A squad request as the admin queue shapes it (team + captain context). */
+export interface AdminSquadRequest extends SquadRequest {
+  teamName: string | null;
+  captainId: string | null;
+  captainName: string | null;
+}
+
+/** The review queue; pass status "pending" for what needs a decision. */
+export function listAdminSquadRequests(
+  status?: string
+): Promise<{ requests: AdminSquadRequest[] }> {
+  return request(`/admin/squad-requests${buildQuery({ status })}`);
+}
+
+/**
+ * Approve (the player joins the team immediately, via the shared
+ * membership mechanics) or reject a pending squad request.
+ */
+export function decideSquadRequest(
+  id: string,
+  decision: "approved" | "rejected"
+): Promise<{ request: AdminSquadRequest }> {
+  return request(`/admin/squad-requests/${encodeURIComponent(id)}/decision`, {
+    method: "PATCH",
+    body: JSON.stringify({ decision }),
   });
 }
 

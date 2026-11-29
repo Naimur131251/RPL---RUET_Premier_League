@@ -361,6 +361,11 @@ function TournamentForm({
   );
   const [rules, setRules] = useState(tournament?.rules ?? "");
   const [status, setStatus] = useState<"draft" | "published">("draft");
+  // Round 3: captains may apply only while this is on (and the
+  // tournament is published / registration_open server-side).
+  const [applicationsOpen, setApplicationsOpen] = useState(
+    tournament?.applicationsOpen ?? false
+  );
   const [feedback, setFeedback] = useState<Feedback>(null);
 
   const mutation = useMutation({
@@ -378,6 +383,7 @@ function TournamentForm({
         format: format.trim() || undefined,
         entryRequirements: entryRequirements.trim() || undefined,
         rules: rules.trim() || undefined,
+        applicationsOpen,
       };
       return tournament
         ? updateTournament(tournament.id, common)
@@ -547,6 +553,28 @@ function TournamentForm({
           </select>
         </label>
       )}
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm font-semibold">{t("applications")}</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={applicationsOpen}
+          aria-label={t("applications")}
+          onClick={() => setApplicationsOpen((v) => !v)}
+          className={`relative h-7 w-12 shrink-0 rounded-full transition ${
+            applicationsOpen ? "bg-status-green" : "bg-muted"
+          }`}
+        >
+          <span
+            className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
+              applicationsOpen ? "left-6" : "left-1"
+            }`}
+          />
+        </button>
+      </div>
+      <p className="-mt-2 text-xs text-muted-foreground">
+        {applicationsOpen ? t("applicationsOpen") : t("applicationsClosed")}
+      </p>
       <FeedbackBanner feedback={feedback} />
       <div className="flex justify-end gap-2">
         {onCancel && (

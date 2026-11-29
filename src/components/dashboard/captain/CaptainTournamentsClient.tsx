@@ -8,10 +8,10 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
-  listRegistrations,
+  applyToTournament,
+  getCaptainDashboard,
   listTournaments,
-  submitRegistration,
-  type Registration,
+  type Application,
   type Tournament,
 } from "@/lib/core-api";
 import { StatusBadge } from "@/components/public/TournamentCard";
@@ -20,75 +20,91 @@ import { formatDate } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { PageTitle, QueryState, errorMessage } from "../shared";
 
-const ACTIVE_STATUSES = ["pending", "approved", "correction_requested"];
+const ACTIVE_STATUSES = ["pending", "approved"];
 
 /**
- * The team's most relevant registration for a tournament: an active
- * one (pending/approved/correction_requested) wins; otherwise the
- * newest row (rejected/cancelled) is shown for information.
- * listRegistrations returns newest first.
+ * The team's most relevant application for a tournament: an active
+ * one (pending/approved) wins; otherwise the newest row (rejected)
+ * is shown so the captain sees the decision. The dashboard returns
+ * applications newest first.
  */
-export function registrationForTournament(
-  registrations: Registration[],
+export function applicationForTournament(
+  applications: Application[],
   tournamentId: string
-): Registration | null {
-  const mine = registrations.filter((r) => r.tournamentId === tournamentId);
+): Application | null {
+  const mine = applications.filter((a) => a.tournamentId === tournamentId);
   if (!mine.length) return null;
-  return (
-    mine.find((r) => ACTIVE_STATUSES.includes(r.status ?? "")) ?? mine[0]
-  );
+  return mine.find((a) => ACTIVE_STATUSES.includes(a.status ?? "")) ?? mine[0];
 }
 
-/** Small register form (optional note) used by the list + details pages. */
-export function RegisterPanel({
+/**
+ * Round 3 application panel — shared by the captain tournament list
+ * and details pages. Shows the team's application status and, when
+ * the admin has opened applications and no active application
+ * exists, the one-click Apply button. A rejected application offers
+ * a fresh Apply (the server creates a new pending row). All rule
+ * enforcement is the server's — the button state is a convenience.
+ */
+export function ApplicationPanel({
   tournamentId,
-  onDone,
+  applicationsOpen,
+  application,
 }: {
   tournamentId: string;
-  onDone?: () => void;
+  applicationsOpen: boolean;
+  application: Application | null;
 }) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  const [note, setNote] = useState("");
   const [feedback, setFeedback] = useState<
     { kind: "ok" | "error"; text: string } | null
   >(null);
 
   const mutation = useMutation({
-    mutationFn: () =>
-      submitRegistration({ tournamentId, note: note.trim() || undefined }),
+    mutationFn: () => applyToTournament(tournamentId),
     onSuccess: () => {
-      setFeedback({ kind: "ok", text: t("registrationSubmitted") });
-      void queryClient.invalidateQueries({ queryKey: ["registrations"] });
-      onDone?.();
+      setFeedback({ kind: "ok", text: t("applicationSubmitted") });
+      void queryClient.invalidateQueries({ queryKey: ["captain-dashboard"] });
+      void queryClient.invalidateQueries({ queryKey: ["my-application"] });
     },
     onError: (err) =>
       setFeedback({ kind: "error", text: errorMessage(t, err) }),
   });
 
+  const active =
+    application !== null &&
+    ACTIVE_STATUSES.includes(application.status ?? "");
+  const canApply = applicationsOpen && !active;
+
   return (
-    <form
-      className="mt-3 space-y-3 rounded-xl bg-card-elevated p-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        setFeedback(null);
-        mutation.mutate();
-      }}
-    >
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">
-          {t("registrationNote")}
-        </span>
-        <textarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          rows={2}
-          className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none transition focus:border-gold-400"
-        />
-      </label>
+    <div>
+      <div className="flex flex-wrap items-center gap-2">
+        {application ? (
+          <StatusBadge status={application.status} />
+        ) : (
+          <span className="text-sm text-muted-foreground">
+            {t("notApplied")}
+          </span>
+        )}
+        {!application && !applicationsOpen && (
+          <span className="text-sm text-muted-foreground">
+            · {t("applicationsClosed")}
+          </span>
+        )}
+      </div>
+      {application?.status === "approved" && (
+        <p className="mt-2 text-sm font-medium text-status-green">
+          {t("applicationApprovedWait")}
+        </p>
+      )}
+      {application?.status === "rejected" && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          {t("applicationRejectedNote")}
+        </p>
+      )}
       {feedback && (
         <p
-          className={`rounded-xl px-4 py-3 text-sm ${
+          className={`mt-3 rounded-xl px-4 py-3 text-sm ${
             feedback.kind === "ok"
               ? "bg-status-green/10 text-status-green"
               : "bg-status-red/10 text-status-red"
@@ -98,64 +114,61 @@ export function RegisterPanel({
           {feedback.text}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={mutation.isPending}
-        className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
-      >
-        {t("submitRegistration")}
-      </button>
-    </form>
+      {canApply && (
+        <button
+          type="button"
+          disabled={mutation.isPending}
+          onClick={() => {
+            setFeedback(null);
+            mutation.mutate();
+          }}
+          className="mt-3 rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+        >
+          {t("applyToTournament")}
+        </button>
+      )}
+    </div>
   );
 }
 
 /**
- * Captain tournament discovery (Phase 7): visible tournaments with
- * the own team's registration status on each card and the register
- * action where the rules allow it (registration_open + no active
- * registration). All rule enforcement is the server's — the button
- * state is only a convenience.
+ * Captain tournament discovery (Round 3): visible tournaments with
+ * the own team's application status on each card and the Apply
+ * action where the admin has opened applications.
  */
 export default function CaptainTournamentsClient() {
   const { t, lang } = useLanguage();
-  const [openFormFor, setOpenFormFor] = useState<string | null>(null);
 
   const tournamentsQuery = useQuery({
     queryKey: ["tournaments", "captain-list"],
     queryFn: () => listTournaments({}),
   });
-  const registrationsQuery = useQuery({
-    queryKey: ["registrations"],
-    queryFn: () => listRegistrations(),
+  const dashboardQuery = useQuery({
+    queryKey: ["captain-dashboard"],
+    queryFn: getCaptainDashboard,
   });
 
   const tournaments = tournamentsQuery.data?.tournaments ?? [];
-  const registrations = registrationsQuery.data?.registrations ?? [];
-  const error = tournamentsQuery.error ?? registrationsQuery.error;
+  const applications = dashboardQuery.data?.applications ?? [];
+  const error = tournamentsQuery.error ?? dashboardQuery.error;
 
   return (
     <>
       <PageTitle>{t("tournaments")}</PageTitle>
       <QueryState
-        isPending={tournamentsQuery.isPending || registrationsQuery.isPending}
+        isPending={tournamentsQuery.isPending || dashboardQuery.isPending}
         error={error}
       >
         {tournaments.length ? (
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             {tournaments.map((tournament) => (
-              <TournamentRegistrationCard
+              <TournamentApplicationCard
                 key={tournament.id}
                 tournament={tournament}
-                registration={registrationForTournament(
-                  registrations,
+                application={applicationForTournament(
+                  applications,
                   tournament.id
                 )}
-                formOpen={openFormFor === tournament.id}
-                onToggleForm={() =>
-                  setOpenFormFor((cur) =>
-                    cur === tournament.id ? null : tournament.id
-                  )
-                }
                 lang={lang}
               />
             ))}
@@ -170,24 +183,16 @@ export default function CaptainTournamentsClient() {
   );
 }
 
-function TournamentRegistrationCard({
+function TournamentApplicationCard({
   tournament,
-  registration,
-  formOpen,
-  onToggleForm,
+  application,
   lang,
 }: {
   tournament: Tournament;
-  registration: Registration | null;
-  formOpen: boolean;
-  onToggleForm: () => void;
+  application: Application | null;
   lang: string;
 }) {
   const { t } = useLanguage();
-  const active =
-    registration !== null &&
-    ACTIVE_STATUSES.includes(registration.status ?? "");
-  const canRegister = tournament.status === "registration_open" && !active;
 
   return (
     <article className="flex flex-col rounded-2xl border border-border bg-card p-5 shadow">
@@ -210,12 +215,6 @@ function TournamentRegistrationCard({
           {formatDate(tournament.startDate, lang)} —{" "}
           {formatDate(tournament.endDate, lang)}
         </p>
-        {tournament.registrationDeadline && (
-          <p>
-            {t("registrationDeadline")}:{" "}
-            {formatDate(tournament.registrationDeadline, lang)}
-          </p>
-        )}
         {tournament.maxTeams != null && (
           <p>
             {t("maxTeams")}: {tournament.maxTeams}
@@ -225,42 +224,15 @@ function TournamentRegistrationCard({
 
       <div className="mt-4 border-t border-border pt-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("yourRegistrationStatus")}
+          {t("applicationStatus")}
         </p>
-        <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          {registration ? (
-            <>
-              <StatusBadge status={registration.status} />
-              {registration.status === "correction_requested" && (
-                <Link
-                  href="/captain/registrations"
-                  className="text-xs font-semibold text-crimson-500 hover:underline"
-                >
-                  {t("correctSubmission")}
-                </Link>
-              )}
-            </>
-          ) : (
-            <span className="text-sm text-muted-foreground">
-              {t("notRegistered")}
-            </span>
-          )}
+        <div className="mt-1.5">
+          <ApplicationPanel
+            tournamentId={tournament.id}
+            applicationsOpen={tournament.applicationsOpen}
+            application={application}
+          />
         </div>
-        {canRegister &&
-          (formOpen ? (
-            <RegisterPanel
-              tournamentId={tournament.id}
-              onDone={onToggleForm}
-            />
-          ) : (
-            <button
-              type="button"
-              onClick={onToggleForm}
-              className="mt-3 rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
-            >
-              {t("registerTournament")}
-            </button>
-          ))}
       </div>
     </article>
   );

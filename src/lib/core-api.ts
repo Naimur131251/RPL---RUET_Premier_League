@@ -36,6 +36,8 @@ export interface Team {
   description: string | null;
   captainId: string | null;
   captainName: string | null;
+  /** "captain" | "admin" — who created the team (Round 2); null on older rows. */
+  origin?: string | null;
   status: TeamStatus | string | null;
   playerCount: number;
   createdAt: string | null;
@@ -121,10 +123,12 @@ export interface Tournament {
   entryRequirements: string | null;
   createdAt: string | null;
   updatedAt: string | null;
+  /** Round 3: admin-controlled flag — captains may apply while true. */
+  applicationsOpen: boolean;
 }
 
 export interface TournamentDetails extends Tournament {
-  registeredTeamsCount: number;
+  approvedTeamsCount: number;
   matchesCount: number;
 }
 
@@ -159,6 +163,7 @@ export interface CreateTournamentInput {
   entryRequirements?: string;
   rules?: string;
   status?: "draft" | "published";
+  applicationsOpen?: boolean;
 }
 
 export type UpdateTournamentInput = Partial<
@@ -279,6 +284,11 @@ export function setTeamStatus(
   });
 }
 
+/**
+ * Direct add — ADMIN ONLY since Modification Round 2 (the server
+ * answers captains 403 SQUAD_APPROVAL_REQUIRED; captains use
+ * createSquadRequest instead).
+ */
 export function addPlayerToTeam(
   teamId: string,
   playerId: string
@@ -303,6 +313,71 @@ export function getTeamMemberships(
   teamId: string
 ): Promise<{ memberships: Membership[] }> {
   return request(`/teams/${encodeURIComponent(teamId)}/memberships`);
+}
+
+// --- captain team creation + squad requests (Modification Round 2) -----------
+//
+// A captain creates his OWN team (captainId/status are forced
+// server-side: himself + "pending") and adds players by REQUEST:
+// the player stays out of the squad until an admin approves the
+// request from /admin/approvals.
+
+export interface CaptainCreateTeamInput {
+  name: string;
+  logoUrl?: string;
+  description?: string;
+}
+
+/** Captain self-service team creation — the team starts "pending". */
+export function createTeamAsCaptain(
+  input: CaptainCreateTeamInput
+): Promise<{ team: Team }> {
+  return request("/teams", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export type SquadRequestStatus = "pending" | "approved" | "rejected";
+
+export interface SquadRequest {
+  id: string;
+  teamId: string | null;
+  playerId: string | null;
+  player: SquadUser | null;
+  status: SquadRequestStatus | string;
+  requestedBy: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  createdAt: string | null;
+}
+
+/** Ask an admin to add this (free) player to the captain's team. */
+export function createSquadRequest(
+  teamId: string,
+  playerId: string
+): Promise<{ request: SquadRequest }> {
+  return request(`/teams/${encodeURIComponent(teamId)}/squad-requests`, {
+    method: "POST",
+    body: JSON.stringify({ playerId }),
+  });
+}
+
+export function listSquadRequests(
+  teamId: string
+): Promise<{ requests: SquadRequest[] }> {
+  return request(`/teams/${encodeURIComponent(teamId)}/squad-requests`);
+}
+
+/** Cancel one of the captain's own PENDING requests. */
+export function cancelSquadRequest(
+  teamId: string,
+  requestId: string
+): Promise<{ ok: boolean }> {
+  return request(
+    `/teams/${encodeURIComponent(teamId)}/squad-requests/${encodeURIComponent(requestId)}`,
+    { method: "DELETE" }
+  );
 }
 
 // --- players ------------------------------------------------------------------
@@ -373,78 +448,65 @@ export function deleteTournament(id: string): Promise<{ ok: boolean }> {
   });
 }
 
-// --- registrations (Phase 7 — captain submission side) ------------------------
+// --- tournament applications (Modification Round 3) ---------------------------
 //
-// The captain submits their OWN team; the server resolves the team
-// from the caller's captainId. Decision endpoints (approve / reject /
-// request correction) are the Admin panel's (Phase 8) and do not
-// exist here — a captain can never decide on a registration.
+// The light APPLY flow that replaced the Phase 7 registration
+// machinery: the captain applies his OWN team with one click (the
+// server resolves the team from the caller's captainId); admins
+// decide in the admin tournament page's Applications tab (see
+// admin-api). The Mongo collection is still named `registrations`
+// server-side — the rename is API/UI level only.
 
-export type RegistrationStatus =
-  | "pending"
-  | "approved"
-  | "rejected"
-  | "correction_requested"
-  | "cancelled";
+export type ApplicationStatus = "pending" | "approved" | "rejected";
 
-export interface Registration {
+export interface Application {
   id: string;
   tournamentId: string | null;
   tournamentName: string | null;
   teamId: string | null;
   teamName: string | null;
   captainId: string | null;
-  status: RegistrationStatus | string | null;
-  submittedInfo: { note: string | null };
+  status: ApplicationStatus | string | null;
+  createdAt: string | null;
+  /** Legacy alias of createdAt kept by the server shape. */
   submittedAt: string | null;
   decidedBy: string | null;
   decidedAt: string | null;
   decisionReason: string | null;
 }
 
-export function submitRegistration(input: {
-  tournamentId: string;
-  teamId?: string;
-  note?: string;
-}): Promise<{ registration: Registration }> {
-  return request("/registrations", {
+/** Apply the captain's own team to a tournament (one click). */
+export function applyToTournament(
+  tournamentId: string,
+  teamId?: string
+): Promise<{ application: Application }> {
+  return request(`/tournaments/${encodeURIComponent(tournamentId)}/apply`, {
     method: "POST",
-    body: JSON.stringify(input),
+    body: JSON.stringify(teamId ? { teamId } : {}),
   });
 }
 
-export function listRegistrations(params?: {
-  status?: string;
-  tournamentId?: string;
-  teamId?: string;
-}): Promise<{ registrations: Registration[] }> {
-  return request(`/registrations${buildQuery(params ?? {})}`);
+/** The captain's team's latest application for a tournament, or null. */
+export function getMyApplication(
+  tournamentId: string
+): Promise<{ application: Application | null }> {
+  return request(
+    `/tournaments/${encodeURIComponent(tournamentId)}/my-application`
+  );
 }
 
-export function getRegistration(
-  id: string
-): Promise<{ registration: Registration }> {
-  return request(`/registrations/${encodeURIComponent(id)}`);
-}
-
-/** Cancel own pending registration (the row is kept as "cancelled"). */
-export function cancelRegistration(
-  id: string
-): Promise<{ registration: Registration }> {
-  return request(`/registrations/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-  });
-}
-
-/** Correct a submission the admin sent back (correction_requested). */
-export function correctRegistration(
-  id: string,
-  note: string
-): Promise<{ registration: Registration }> {
-  return request(`/registrations/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    body: JSON.stringify({ note }),
-  });
+/**
+ * Teams holding an APPROVED application for a tournament — the only
+ * teams fixtures may be built from (admin/moderator match forms).
+ */
+export function listApprovedApplicants(
+  tournamentId: string
+): Promise<{
+  teams: { teamId: string; teamName: string | null; logoUrl: string | null }[];
+}> {
+  return request(
+    `/tournaments/${encodeURIComponent(tournamentId)}/approved-applicants`
+  );
 }
 
 // --- dashboard aggregates (Phase 7) -------------------------------------------
@@ -470,7 +532,8 @@ export interface CaptainDashboard {
   team: Team | null;
   squadCount: number;
   upcomingMatches: PublicMatch[];
-  pendingRegistrations: Registration[];
+  /** Round 3: all of the team's tournament applications, newest first. */
+  applications: Application[];
   recentResults: DashboardResult[];
   announcements: PublicAnnouncement[];
   teamStanding: TeamStandingInfo | null;

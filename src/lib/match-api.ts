@@ -116,7 +116,8 @@ export interface MatchResult {
 }
 
 export interface CreateMatchInput {
-  tournamentId: string;
+  /** Round 3: omit or null for a NORMAL (standalone) match. */
+  tournamentId?: string | null;
   teamAId: string;
   teamBId: string;
   date: string;
@@ -131,10 +132,17 @@ export interface CreateMatchInput {
 export type UpdateMatchInput = Partial<
   Omit<CreateMatchInput, "tournamentId" | "teamAId" | "teamBId">
 > & {
-  tournamentId?: string;
+  /** null detaches the tournament (the match becomes a normal match). */
+  tournamentId?: string | null;
   teamAId?: string;
   teamBId?: string;
 };
+
+/** Round 3: create/update responses may carry fixture-clash warnings. */
+export interface MatchMutationResult {
+  match: AuthMatch;
+  warnings: string[];
+}
 
 export interface SubmitResultInput {
   matchId: string;
@@ -197,7 +205,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export function createMatch(
   input: CreateMatchInput
-): Promise<{ match: AuthMatch }> {
+): Promise<MatchMutationResult> {
   return request("/matches", {
     method: "POST",
     body: JSON.stringify(input),
@@ -209,6 +217,7 @@ export function listMatchesAuth(params?: {
   teamId?: string;
   status?: string;
   date?: string;
+  kind?: "tournament" | "normal";
 }): Promise<{ matches: AuthMatch[] }> {
   return request(`/matches${buildQuery(params ?? {})}`);
 }
@@ -220,7 +229,7 @@ export function getMatch(id: string): Promise<{ match: AuthMatch }> {
 export function updateMatch(
   id: string,
   patch: UpdateMatchInput
-): Promise<{ match: AuthMatch }> {
+): Promise<MatchMutationResult> {
   return request(`/matches/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body: JSON.stringify(patch),

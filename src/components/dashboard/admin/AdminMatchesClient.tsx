@@ -8,7 +8,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
-  listRegistrations,
+  listApprovedApplicants,
+  listTeams,
   listTournaments,
 } from "@/lib/core-api";
 import { listAdminUsers } from "@/lib/admin-api";
@@ -28,17 +29,25 @@ import {
   statusLabel,
 } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import { ConfirmDialog, PageTitle, QueryState, errorMessage } from "../shared";
+import {
+  ConfirmDialog,
+  MatchKindBadge,
+  PageTitle,
+  QueryState,
+  errorMessage,
+} from "../shared";
 import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
 
 /**
  * Admin Match Management (Phase 9) — fixture create/edit, restricted
  * status actions and delete.
  *
- * Fixtures are built ONLY from a tournament's approved registrations:
- * the Team A / Team B selects are populated from the admin
- * registrations read (status=approved) for the chosen tournament, and
- * the server re-checks the same rule (409 TEAM_NOT_REGISTERED).
+ * Round 3: the tournament is OPTIONAL. With one chosen, the match is
+ * a TOURNAMENT match and the Team A / Team B selects list ONLY that
+ * tournament's approved applicants (the server re-checks the same
+ * rule, 409 TEAM_NOT_APPROVED_FOR_TOURNAMENT). With none, it is a
+ * NORMAL match between any approved teams. A same-date + same-time
+ * clash comes back as a warning in the save feedback.
  * Status buttons mirror the server's transition map (scheduled ->
  * postponed/cancelled, postponed -> scheduled, live ->
  * postponed/cancelled); going live happens only from the scorer
@@ -229,6 +238,7 @@ function MatchRow({
           {match.matchNumber ? ` · #${match.matchNumber}` : ""}
         </p>
         <div className="flex items-center gap-2">
+          <MatchKindBadge kind={match.kind} />
           <StatusBadge status={match.status} />
           <span className="rounded-full bg-card-elevated px-2.5 py-1 text-[11px] font-semibold">
             {t("resultStatus")}: {statusLabel(t, match.resultStatus)}
@@ -316,8 +326,9 @@ function MatchRow({
 }
 
 /**
- * Create/edit fixture form. Team selects come from the chosen
- * tournament's APPROVED registrations only.
+ * Create/edit fixture form. With a tournament chosen, team selects
+ * list only its APPROVED applicants; without one (a normal match)
+ * they list all approved/active teams.
  */
 function MatchForm({
   initial,
@@ -354,19 +365,24 @@ function MatchForm({
   });
   const tournaments = tournamentsData?.tournaments ?? [];
 
-  const { data: regsData } = useQuery({
-    queryKey: ["registrations", { status: "approved", tournamentId }],
-    queryFn: () =>
-      listRegistrations({ status: "approved", tournamentId }),
+  const { data: applicantsData } = useQuery({
+    queryKey: ["approved-applicants", tournamentId],
+    queryFn: () => listApprovedApplicants(tournamentId),
     enabled: Boolean(tournamentId),
   });
-  const teamOptions = Array.from(
-    new Map(
-      (regsData?.registrations ?? [])
-        .filter((r) => r.teamId)
-        .map((r) => [r.teamId as string, r.teamName ?? r.teamId ?? ""])
-    ).entries()
-  ).map(([id, name]) => ({ id, name }));
+  const { data: allTeamsData } = useQuery({
+    queryKey: ["teams", "match-form"],
+    queryFn: () => listTeams({}),
+    enabled: !tournamentId,
+  });
+  const teamOptions = tournamentId
+    ? (applicantsData?.teams ?? []).map((tm) => ({
+        id: tm.teamId,
+        name: tm.teamName ?? tm.teamId,
+      }))
+    : (allTeamsData?.teams ?? [])
+        .filter((tm) => tm.status === "approved" || tm.status === "active")
+        .map((tm) => ({ id: tm.id, name: tm.name ?? tm.id }));
 
   const { data: moderatorsData } = useQuery({
     queryKey: ["admin-users", { role: "moderator" }],
@@ -390,16 +406,24 @@ function MatchForm({
           ...payload,
           ...(fixtureFrozen
             ? {}
-            : { tournamentId, teamAId, teamBId }),
+            : { tournamentId: tournamentId || null, teamAId, teamBId }),
         });
       }
-      return createMatch({ tournamentId, teamAId, teamBId, ...payload });
+      return createMatch({
+        tournamentId: tournamentId || null,
+        teamAId,
+        teamBId,
+        ...payload,
+      });
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["matches"] });
+      const clash = result.warnings?.includes("TEAM_SCHEDULE_CLASH");
       onDone({
         kind: "ok",
-        text: editing ? t("matchUpdated") : t("matchCreated"),
+        text:
+          (editing ? t("matchUpdated") : t("matchCreated")) +
+          (clash ? ` ${t("scheduleClashWarning")}` : ""),
       });
     },
     onError: (err) =>
@@ -424,14 +448,13 @@ function MatchForm({
       <h2 className="text-lg font-bold">
         {editing ? t("editMatch") : t("createMatch")}
       </h2>
-      {!fixtureFrozen && (
+      {!fixtureFrozen && tournamentId && (
         <p className="text-sm text-muted-foreground">{t("approvedTeamsOnly")}</p>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm font-medium">
           {t("tournament")}
           <select
-            required
             disabled={fixtureFrozen}
             value={tournamentId}
             onChange={(e) => {
@@ -441,7 +464,7 @@ function MatchForm({
             }}
             className={inputClass}
           >
-            <option value="">{t("selectTournament")}</option>
+            <option value="">{t("normalMatchOption")}</option>
             {tournaments.map((tn) => (
               <option key={tn.id} value={tn.id}>
                 {tn.name}
@@ -468,7 +491,7 @@ function MatchForm({
           {t("teamA")}
           <select
             required
-            disabled={fixtureFrozen || !tournamentId}
+            disabled={fixtureFrozen}
             value={teamAId}
             onChange={(e) => setTeamAId(e.target.value)}
             className={inputClass}
@@ -485,7 +508,7 @@ function MatchForm({
           {t("teamB")}
           <select
             required
-            disabled={fixtureFrozen || !tournamentId}
+            disabled={fixtureFrozen}
             value={teamBId}
             onChange={(e) => setTeamBId(e.target.value)}
             className={inputClass}

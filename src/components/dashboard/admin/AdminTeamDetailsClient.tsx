@@ -9,12 +9,11 @@ import {
 } from "@tanstack/react-query";
 import {
   getTeam,
-  listRegistrations,
   listTeams,
   setTeamStatus,
   type TeamStatus,
 } from "@/lib/core-api";
-import { setUserTeam } from "@/lib/admin-api";
+import { listAdminApplications, setUserTeam } from "@/lib/admin-api";
 import { fetchTeam } from "@/lib/public-api";
 import MatchCard from "@/components/public/MatchCard";
 import { StatusBadge } from "@/components/public/TournamentCard";
@@ -37,7 +36,7 @@ import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
  * status actions, the squad with per-player Switch (another team)
  * and Remove — both go through PATCH /admin/users/:id/team, the
  * same membership mechanics as the Phase 6 squad endpoints — plus
- * the team's registered tournaments and its public match history
+ * the team's tournament applications and its public match history
  * and statistics.
  */
 export default function AdminTeamDetailsClient({ id }: { id: string }) {
@@ -63,11 +62,11 @@ export default function AdminTeamDetailsClient({ id }: { id: string }) {
   });
   const otherTeams = (teamsData?.teams ?? []).filter((x) => x.id !== id);
 
-  const { data: regsData } = useQuery({
-    queryKey: ["registrations", { teamId: id }],
-    queryFn: () => listRegistrations({ teamId: id }),
+  const { data: appsData } = useQuery({
+    queryKey: ["applications", { teamId: id }],
+    queryFn: () => listAdminApplications({ teamId: id }),
   });
-  const registrations = regsData?.registrations ?? [];
+  const teamApplications = appsData?.applications ?? [];
 
   const { data: publicResult } = useQuery({
     queryKey: ["public", "team", id],
@@ -291,10 +290,10 @@ export default function AdminTeamDetailsClient({ id }: { id: string }) {
               )}
             </Section>
 
-            <Section title={t("registeredTournaments")}>
-              {registrations.length ? (
+            <Section title={t("applications")}>
+              {teamApplications.length ? (
                 <div className="space-y-2">
-                  {registrations.map((reg) => (
+                  {teamApplications.map((reg) => (
                     <div
                       key={reg.id}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3"
@@ -312,7 +311,7 @@ export default function AdminTeamDetailsClient({ id }: { id: string }) {
                   ))}
                 </div>
               ) : (
-                <EmptyState message={t("noRegistrations")} />
+                <EmptyState message={t("noApplications")} />
               )}
             </Section>
 
