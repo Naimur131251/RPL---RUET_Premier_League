@@ -23,16 +23,22 @@ export const fullNameSchema = z
   .min(3, { error: "নাম কমপক্ষে ৩ অক্ষরের হতে হবে" })
   .max(80, { error: "নাম সর্বোচ্চ ৮০ অক্ষরের হতে পারে" });
 
+// export const gmailSchema = z
+//   .string({ error: "Gmail ঠিকানা আবশ্যক" })
+//   .trim()
+//   .toLowerCase()
+//   .pipe(
+//     z.email({ error: "সঠিক ইমেইল ঠিকানা দিন" }).refine(
+//       (email) => email.endsWith("@gmail.com"),
+//       { error: "শুধুমাত্র Gmail ঠিকানা (@gmail.com) ব্যবহার করুন" }
+//     )
+//   );
+
 export const gmailSchema = z
-  .string({ error: "Gmail ঠিকানা আবশ্যক" })
+  .string({ error: "ইমেইল ঠিকানা আবশ্যক" })
   .trim()
   .toLowerCase()
-  .pipe(
-    z.email({ error: "সঠিক ইমেইল ঠিকানা দিন" }).refine(
-      (email) => email.endsWith("@gmail.com"),
-      { error: "শুধুমাত্র Gmail ঠিকানা (@gmail.com) ব্যবহার করুন" }
-    )
-  );
+  .pipe(z.email({ error: "সঠিক ইমেইল ঠিকানা দিন" }));
 
 export const otpCodeSchema = z
   .string({ error: "যাচাইকরণ কোড আবশ্যক" })

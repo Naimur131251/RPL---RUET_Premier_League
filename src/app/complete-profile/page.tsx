@@ -1,8 +1,25 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from "react";
+import {
+  useState,
+  useRef,
+  useSyncExternalStore,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  Upload,
+  Link2,
+  X,
+  Check,
+  Shield,
+  Hash,
+  Sparkles,
+  ArrowRight,
+  CheckCircle2,
+} from "lucide-react";
 import {
   useLanguage,
   type MessageKey,
@@ -10,26 +27,12 @@ import {
 import { uploadImage } from "@/lib/upload";
 import { registerStep2Schema } from "@/lib/validations/auth";
 
-/**
- * Complete-your-profile page (2026-11-28).
- *
- * Registration sends the user here after step 2: the register page
- * stashes the account email in sessionStorage ("rpl:register-email")
- * and attempts a phone + PIN sign-in, so the user usually arrives
- * already logged in. Everything on this page is optional — "Save &
- * Continue" persists the fields through POST /api/register/complete
- * (the same endpoint registration step 2 uses), and "Skip" goes
- * straight to /player without saving anything.
- *
- * The profile photo is uploaded via /api/upload-image (ImgBB). If the
- * upload fails or the service is not configured (503), a plain
- * image-URL input appears as the fallback, matching the URL field
- * registration already had.
- *
- * If the stashed email is missing (e.g. the user opened this page
- * directly), saving is impossible — the page says so honestly and
- * links to /login instead of pretending.
- */
+const POSITION_OPTIONS = [
+  { value: "Batsman", label: "Batsman", bn: "ব্যাটসম্যান" },
+  { value: "Bowler", label: "Bowler", bn: "বোলার" },
+  { value: "All-rounder", label: "All-rounder", bn: "অলরাউন্ডার" },
+  { value: "Wicket-keeper", label: "Wicket-keeper", bn: "উইকেট-কিপার" },
+];
 
 const BATTING_STYLE_SUGGESTIONS = ["Right-hand Bat", "Left-hand Bat"];
 const BOWLING_STYLE_SUGGESTIONS = [
@@ -46,21 +49,20 @@ const BOWLING_STYLE_SUGGESTIONS = [
 export default function CompleteProfilePage() {
   const router = useRouter();
   const { t } = useLanguage();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // The stashed email exists only in the browser's sessionStorage;
-  // useSyncExternalStore reads it without a setState-in-effect. The
-  // server snapshot is a sentinel meaning "not checked yet".
   const storedEmail = useSyncExternalStore(
     () => () => {},
     () => window.sessionStorage.getItem("rpl:register-email"),
-    () => "__unchecked__"
+    () => "__unchecked__",
   );
   const emailChecked = storedEmail !== "__unchecked__";
   const email = emailChecked ? storedEmail : null;
+
   const [image, setImage] = useState("");
+  const [imageMode, setImageMode] = useState<"upload" | "url">("upload");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [showUrlFallback, setShowUrlFallback] = useState(false);
   const [nickname, setNickname] = useState("");
   const [jerseyNumber, setJerseyNumber] = useState("");
   const [battingStyle, setBattingStyle] = useState("");
@@ -68,6 +70,14 @@ export default function CompleteProfilePage() {
   const [position, setPosition] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  function clearImage() {
+    setImage("");
+    setUploadError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
 
   async function handleImageFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -78,14 +88,12 @@ export default function CompleteProfilePage() {
       const url = await uploadImage(file);
       setImage(url);
     } catch (uploadFailure) {
-      // Upload service unavailable/failed — offer the URL fallback
-      // instead of blocking the profile.
       setUploadError(
         uploadFailure instanceof Error
           ? uploadFailure.message
-          : "ছবি আপলোড করা যায়নি"
+          : "ছবি আপলোড করা যায়নি",
       );
-      setShowUrlFallback(true);
+      setImageMode("url");
     } finally {
       setUploading(false);
     }
@@ -144,202 +152,339 @@ export default function CompleteProfilePage() {
   }
 
   const inputClass =
-    "w-full rounded-xl border border-border bg-background px-4 py-2.5 text-foreground outline-none transition focus:border-crimson-500";
-  const labelClass = "mb-1.5 block text-sm font-medium";
-  const optionalSuffix = ` ${t("optional")}`;
+    "w-full rounded-xl border border-border bg-background/80 px-4 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-crimson-500 focus:ring-2 focus:ring-crimson-500/20";
+  const labelClass =
+    "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-foreground/80";
+  const optionalSuffix = ` (${t("optional")})`;
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-12">
-      <section className="rounded-2xl border border-border bg-card p-6 shadow sm:p-8">
-        <h1 className="text-2xl font-bold">
-          {t("completeProfileTitle" as MessageKey)}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("completeProfileSubtitle" as MessageKey)}
-        </p>
+    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-10 sm:px-6">
+      {/* Top Skip Action Bar Above Card */}
+      <div className="mb-2.5 flex justify-end">
+        <button
+          type="button"
+          onClick={handleSkip}
+          disabled={saving}
+          className="inline-flex items-center gap-1 rounded-full border border-border bg-card/80 px-3.5 py-1 text-xs font-semibold text-muted-foreground transition hover:border-gold-400 hover:text-gold-400 disabled:opacity-60"
+        >
+          <span>{t("skipForNow" as MessageKey)}</span>
+          <ArrowRight className="h-3 w-3" />
+        </button>
+      </div>
 
-        {emailChecked && !email && (
-          <div className="mt-6 flex flex-col gap-4">
-            <p className="rounded-xl bg-status-amber/10 px-4 py-3 text-sm text-muted-foreground">
-              {t("completeProfileNoEmail" as MessageKey)}
-            </p>
-            <Link
-              href="/login"
-              className="rounded-full bg-crimson-600 px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-crimson-500"
-            >
-              {t("signIn")}
-            </Link>
-            <button
-              type="button"
-              onClick={handleSkip}
-              className="text-sm font-medium text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
-            >
-              {t("skipForNow" as MessageKey)}
-            </button>
-          </div>
-        )}
+      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-xl">
+        <div className="p-6 sm:p-8">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-crimson-500">
+            <Sparkles className="h-3.5 w-3.5" />
+            Player Profile
+          </span>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-foreground">
+            {t("completeProfileTitle" as MessageKey)}
+          </h1>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            {t("completeProfileSubtitle" as MessageKey)}
+          </p>
 
-        {emailChecked && email && (
-          <form onSubmit={handleSave} className="mt-6 flex flex-col gap-4">
-            <div>
-              <label htmlFor="profile-image-file" className={labelClass}>
-                {t("profileImage" as MessageKey)}
-                {optionalSuffix}
-              </label>
-              <input
-                id="profile-image-file"
-                type="file"
-                accept="image/*"
-                disabled={uploading}
-                onChange={handleImageFile}
-                className="w-full text-sm text-muted-foreground file:mr-3 file:rounded-full file:border-0 file:bg-crimson-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-crimson-500 disabled:opacity-60"
-              />
-              {uploading && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t("uploadingImage" as MessageKey)}
-                </p>
-              )}
-              {image && !uploadError && (
-                <p className="mt-1 truncate text-xs text-status-green">
-                  {image}
-                </p>
-              )}
-              {uploadError && (
-                <p className="mt-1 text-xs text-status-red">{uploadError}</p>
-              )}
-            </div>
-
-            {showUrlFallback && (
-              <div>
-                <label htmlFor="profile-image-url" className={labelClass}>
-                  {t("imageUrlFallbackLabel" as MessageKey)}
-                </label>
-                <input
-                  id="profile-image-url"
-                  type="url"
-                  placeholder="https://…"
-                  value={image}
-                  onChange={(event) => setImage(event.target.value)}
-                  className={inputClass}
-                />
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="nickname" className={labelClass}>
-                {t("nickname" as MessageKey)}
-                {optionalSuffix}
-              </label>
-              <input
-                id="nickname"
-                type="text"
-                placeholder={t("nicknamePlaceholder" as MessageKey)}
-                value={nickname}
-                onChange={(event) => setNickname(event.target.value)}
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="jerseyNumber" className={labelClass}>
-                {t("jerseyNumber" as MessageKey)}
-                {optionalSuffix}
-              </label>
-              <input
-                id="jerseyNumber"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={999}
-                placeholder="7"
-                value={jerseyNumber}
-                onChange={(event) => setJerseyNumber(event.target.value)}
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="battingStyle" className={labelClass}>
-                {t("battingStyle" as MessageKey)}
-                {optionalSuffix}
-              </label>
-              <input
-                id="battingStyle"
-                type="text"
-                list="cp-batting-style-suggestions"
-                placeholder="Right-hand Bat"
-                value={battingStyle}
-                onChange={(event) => setBattingStyle(event.target.value)}
-                className={inputClass}
-              />
-              <datalist id="cp-batting-style-suggestions">
-                {BATTING_STYLE_SUGGESTIONS.map((suggestion) => (
-                  <option key={suggestion} value={suggestion} />
-                ))}
-              </datalist>
-            </div>
-
-            <div>
-              <label htmlFor="bowlingStyle" className={labelClass}>
-                {t("bowlingStyle" as MessageKey)}
-                {optionalSuffix}
-              </label>
-              <input
-                id="bowlingStyle"
-                type="text"
-                list="cp-bowling-style-suggestions"
-                placeholder="Right-arm Fast"
-                value={bowlingStyle}
-                onChange={(event) => setBowlingStyle(event.target.value)}
-                className={inputClass}
-              />
-              <datalist id="cp-bowling-style-suggestions">
-                {BOWLING_STYLE_SUGGESTIONS.map((suggestion) => (
-                  <option key={suggestion} value={suggestion} />
-                ))}
-              </datalist>
-            </div>
-
-            <div>
-              <label htmlFor="position" className={labelClass}>
-                {t("position")}
-                {optionalSuffix}
-              </label>
-              <input
-                id="position"
-                type="text"
-                placeholder={t("positionHint")}
-                value={position}
-                onChange={(event) => setPosition(event.target.value)}
-                className={inputClass}
-              />
-            </div>
-
-            {error && (
-              <p className="rounded-xl bg-status-red/15 px-4 py-2.5 text-sm text-status-red">
-                {error}
+          {emailChecked && !email && (
+            <div className="mt-6 flex flex-col gap-4">
+              <p className="rounded-2xl border border-status-amber/40 bg-status-amber/10 px-4 py-3.5 text-sm text-muted-foreground">
+                {t("completeProfileNoEmail" as MessageKey)}
               </p>
-            )}
+              <Link
+                href="/login"
+                className="rounded-xl bg-crimson-600 px-5 py-3 text-center text-sm font-semibold text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500"
+              >
+                {t("signIn")}
+              </Link>
+              <button
+                type="button"
+                onClick={handleSkip}
+                className="text-sm font-medium text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
+              >
+                {t("skipForNow" as MessageKey)}
+              </button>
+            </div>
+          )}
 
-            <button
-              type="submit"
-              disabled={saving || uploading}
-              className="rounded-full bg-crimson-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
-            >
-              {saving
-                ? t("completeProfileSaving" as MessageKey)
-                : t("saveAndContinue" as MessageKey)}
-            </button>
-            <button
-              type="button"
-              onClick={handleSkip}
-              disabled={saving}
-              className="text-sm font-medium text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline disabled:opacity-60"
-            >
-              {t("skipForNow" as MessageKey)}
-            </button>
-          </form>
-        )}
+          {emailChecked && email && (
+            <form onSubmit={handleSave} className="mt-6 space-y-5">
+              {/* Profile Photo Upload or URL */}
+              <div className="rounded-2xl border border-border bg-background/40 p-4">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <span className={labelClass}>
+                    {t("profileImage" as MessageKey)}
+                    {optionalSuffix}
+                  </span>
+                  <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setImageMode("upload");
+                        clearImage();
+                      }}
+                      className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
+                        imageMode === "upload"
+                          ? "bg-crimson-600 text-white"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <Upload className="h-3 w-3" />
+                      আপলোড
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setImageMode("url");
+                        clearImage();
+                      }}
+                      className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
+                        imageMode === "url"
+                          ? "bg-crimson-600 text-white"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <Link2 className="h-3 w-3" />
+                      URL
+                    </button>
+                  </div>
+                </div>
+
+                {imageMode === "upload" ? (
+                  <div>
+                    {image ? (
+                      <div className="flex items-center gap-4">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={image}
+                          alt="Profile preview"
+                          className="h-16 w-16 rounded-2xl border border-border object-cover shadow-sm"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="flex items-center gap-1 truncate text-xs font-medium text-status-green">
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">{image}</span>
+                          </p>
+                          <button
+                            type="button"
+                            onClick={clearImage}
+                            className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-status-red/15 px-2.5 py-1 text-xs font-medium text-status-red transition hover:bg-status-red/25"
+                          >
+                            <X className="h-3 w-3" />
+                            মুছে ফেলুন
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/50 px-4 py-4 text-center transition hover:border-crimson-500/60 hover:bg-crimson-600/5">
+                        <Upload className="h-5 w-5 text-crimson-500" />
+                        <span className="mt-1.5 text-xs font-semibold text-foreground">
+                          {uploading
+                            ? t("uploadingImage" as MessageKey)
+                            : "ছবি নির্বাচন করতে ক্লিক করুন"}
+                        </span>
+                        <input
+                          ref={fileInputRef}
+                          id="profile-image-file"
+                          type="file"
+                          accept="image/*"
+                          disabled={uploading}
+                          onChange={handleImageFile}
+                          className="hidden"
+                        />
+                      </label>
+                    )}
+                  </div>
+                ) : (
+                  <input
+                    id="profile-image-url"
+                    type="url"
+                    placeholder="https://…"
+                    value={image}
+                    onChange={(event) => setImage(event.target.value)}
+                    className={inputClass}
+                  />
+                )}
+
+                {uploadError && (
+                  <p className="mt-2 text-xs text-status-red">{uploadError}</p>
+                )}
+              </div>
+
+              {/* Position Radio Cards */}
+              <div>
+                <span className={labelClass}>
+                  {t("position")}
+                  {optionalSuffix}
+                </span>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {POSITION_OPTIONS.map((opt) => {
+                    const isSelected =
+                      position.toLowerCase() === opt.value.toLowerCase();
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`cursor-pointer rounded-xl border p-3 transition-all ${
+                          isSelected
+                            ? "border-crimson-500 bg-crimson-600/10 ring-1 ring-crimson-500"
+                            : "border-border bg-background/60 hover:border-crimson-500/40"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="cp-position"
+                          value={opt.value}
+                          checked={isSelected}
+                          onChange={() => setPosition(opt.value)}
+                          onClick={() => {
+                            if (isSelected) setPosition("");
+                          }}
+                          className="sr-only"
+                        />
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm font-semibold text-foreground">
+                              {opt.label}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              {opt.bn}
+                            </p>
+                          </div>
+                          <span
+                            className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                              isSelected
+                                ? "border-crimson-500 bg-crimson-600"
+                                : "border-muted-foreground/40"
+                            }`}
+                          >
+                            {isSelected && (
+                              <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                            )}
+                          </span>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Nickname & Jersey Number */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="nickname" className={labelClass}>
+                    {t("nickname" as MessageKey)}
+                    {optionalSuffix}
+                  </label>
+                  <div className="relative">
+                    <Shield className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      id="nickname"
+                      type="text"
+                      placeholder={t("nicknamePlaceholder" as MessageKey)}
+                      value={nickname}
+                      onChange={(event) => setNickname(event.target.value)}
+                      className={`${inputClass} pl-10`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="jerseyNumber" className={labelClass}>
+                    {t("jerseyNumber" as MessageKey)}
+                    {optionalSuffix}
+                  </label>
+                  <div className="relative">
+                    <Hash className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      id="jerseyNumber"
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={999}
+                      placeholder="7"
+                      value={jerseyNumber}
+                      onChange={(event) => setJerseyNumber(event.target.value)}
+                      className={`${inputClass} pl-10`}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Batting Style Chips */}
+              <div>
+                <span className={labelClass}>
+                  {t("battingStyle" as MessageKey)}
+                  {optionalSuffix}
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {BATTING_STYLE_SUGGESTIONS.map((style) => {
+                    const active =
+                      battingStyle.toLowerCase() === style.toLowerCase();
+                    return (
+                      <button
+                        key={style}
+                        type="button"
+                        onClick={() => setBattingStyle(active ? "" : style)}
+                        className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                          active
+                            ? "border-crimson-500 bg-crimson-600 text-white"
+                            : "border-border bg-background/70 text-muted-foreground hover:border-crimson-500/40 hover:text-foreground"
+                        }`}
+                      >
+                        {active && <Check className="h-3 w-3" />}
+                        {style}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Bowling Style Chips */}
+              <div>
+                <span className={labelClass}>
+                  {t("bowlingStyle" as MessageKey)}
+                  {optionalSuffix}
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {BOWLING_STYLE_SUGGESTIONS.map((style) => {
+                    const active =
+                      bowlingStyle.toLowerCase() === style.toLowerCase();
+                    return (
+                      <button
+                        key={style}
+                        type="button"
+                        onClick={() => setBowlingStyle(active ? "" : style)}
+                        className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                          active
+                            ? "border-crimson-500 bg-crimson-600 text-white"
+                            : "border-border bg-background/70 text-muted-foreground hover:border-crimson-500/40 hover:text-foreground"
+                        }`}
+                      >
+                        {active && <Check className="h-3 w-3" />}
+                        {style}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {error && (
+                <p className="rounded-xl border border-status-red/30 bg-status-red/10 px-4 py-3 text-sm text-status-red">
+                  {error}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={saving || uploading}
+                className="w-full rounded-xl bg-crimson-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500 disabled:pointer-events-none disabled:opacity-60"
+              >
+                {saving
+                  ? t("completeProfileSaving" as MessageKey)
+                  : t("saveAndContinue" as MessageKey)}
+              </button>
+            </form>
+          )}
+        </div>
       </section>
     </main>
   );

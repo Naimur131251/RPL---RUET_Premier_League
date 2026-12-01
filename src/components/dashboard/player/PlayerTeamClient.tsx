@@ -49,7 +49,10 @@ export default function PlayerTeamClient() {
     enabled: teamId !== null,
   });
 
-  const squad: SquadMember[] = teamQuery.data?.squad ?? [];
+  const squad = useMemo<SquadMember[]>(
+    () => teamQuery.data?.squad ?? [],
+    [teamQuery.data?.squad],
+  );
 
   const availablePositions = useMemo(() => {
     const set = new Set<string>();
