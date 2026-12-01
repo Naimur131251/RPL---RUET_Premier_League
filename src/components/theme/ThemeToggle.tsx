@@ -33,12 +33,12 @@ export default function ThemeToggle({
       {theme === "dark" ? (
         <>
           <Sun className="h-4 w-4" aria-hidden /> 
-          {/* {t("light")} */}
+          {t("light")}
         </>
       ) : (
         <>
           <Moon className="h-4 w-4" aria-hidden /> 
-          {/* {t("dark")} */}
+          {t("dark")}
         </>
       )}
     </button>

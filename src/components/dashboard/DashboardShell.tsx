@@ -71,7 +71,11 @@ const CAPTAIN_NAV: NavItem[] = [
   { href: "/captain/matches", labelKey: "matches", icon: CalendarDays },
   { href: "/captain/results", labelKey: "results", icon: ListChecks },
   { href: "/captain/standings", labelKey: "standings", icon: BarChart3 },
-  { href: "/captain/announcements", labelKey: "announcements", icon: Megaphone },
+  {
+    href: "/captain/announcements",
+    labelKey: "announcements",
+    icon: Megaphone,
+  },
   { href: "/captain/notifications", labelKey: "notifications", icon: Bell },
   { href: "/captain/profile", labelKey: "profile", icon: User },
   { href: "/captain/settings", labelKey: "settings", icon: Settings },
@@ -94,7 +98,11 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin", labelKey: "overview", icon: LayoutDashboard },
   { href: "/admin/teams", labelKey: "teamManagement", icon: Shield },
   { href: "/admin/players", labelKey: "playerManagement", icon: Users },
-  { href: "/admin/tournaments", labelKey: "tournamentManagement", icon: Trophy },
+  {
+    href: "/admin/tournaments",
+    labelKey: "tournamentManagement",
+    icon: Trophy,
+  },
   // Modification Round 2: the approval queue for captain-created
   // teams and captain squad requests.
   { href: "/admin/approvals", labelKey: "approvals", icon: ListChecks },
@@ -120,12 +128,24 @@ const ADMIN_NAV: NavItem[] = [
  */
 const MODERATOR_NAV: NavItem[] = [
   { href: "/moderator", labelKey: "dashboard", icon: LayoutDashboard },
-  { href: "/moderator/matches", labelKey: "assignedMatches", icon: CalendarDays },
+  {
+    href: "/moderator/matches",
+    labelKey: "assignedMatches",
+    icon: CalendarDays,
+  },
   { href: "/moderator/live", labelKey: "liveScoring", icon: Radio },
-  { href: "/moderator/matches/manage", labelKey: "matchManagement", icon: ClipboardList },
+  {
+    href: "/moderator/matches/manage",
+    labelKey: "matchManagement",
+    icon: ClipboardList,
+  },
   { href: "/moderator/results", labelKey: "results", icon: ListChecks },
   { href: "/moderator/reports", labelKey: "reports", icon: Flag },
-  { href: "/moderator/announcements", labelKey: "announcements", icon: Megaphone },
+  {
+    href: "/moderator/announcements",
+    labelKey: "announcements",
+    icon: Megaphone,
+  },
   { href: "/moderator/notifications", labelKey: "notifications", icon: Bell },
   { href: "/moderator/profile", labelKey: "profile", icon: User },
   { href: "/moderator/settings", labelKey: "settings", icon: Settings },
@@ -141,9 +161,19 @@ const NAV_BY_ROLE: Record<DashboardRole, NavItem[]> = {
 /** The 5 mobile bottom-nav targets (the 5th is the "More" panel). */
 const BOTTOM_HREFS: Record<DashboardRole, string[]> = {
   admin: ["/admin", "/admin/matches", "/admin/tournaments", "/admin/teams"],
-  captain: ["/captain", "/captain/team", "/captain/matches", "/captain/tournaments"],
+  captain: [
+    "/captain",
+    "/captain/team",
+    "/captain/matches",
+    "/captain/tournaments",
+  ],
   player: ["/player", "/player/team", "/player/matches", "/player/tournaments"],
-  moderator: ["/moderator", "/moderator/matches", "/moderator/live", "/moderator/results"],
+  moderator: [
+    "/moderator",
+    "/moderator/matches",
+    "/moderator/live",
+    "/moderator/results",
+  ],
 };
 
 const BOTTOM_ICONS: Record<DashboardRole, LucideIcon[]> = {
@@ -157,7 +187,7 @@ function isActive(
   pathname: string,
   href: string,
   base: string,
-  allHrefs: string[] = []
+  allHrefs: string[] = [],
 ): boolean {
   if (pathname === href) return true;
   if (href === base || !pathname.startsWith(`${href}/`)) return false;
@@ -168,7 +198,7 @@ function isActive(
   return !allHrefs.some(
     (other) =>
       other.length > href.length &&
-      (pathname === other || pathname.startsWith(`${other}/`))
+      (pathname === other || pathname.startsWith(`${other}/`)),
   );
 }
 
@@ -190,9 +220,13 @@ export default function DashboardShell({
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { retry: false, staleTime: 30_000, refetchOnWindowFocus: false },
+          queries: {
+            retry: false,
+            staleTime: 30_000,
+            refetchOnWindowFocus: false,
+          },
         },
-      })
+      }),
   );
 
   return (
@@ -226,9 +260,7 @@ function ShellInner({
   const bottomItems = bottomHrefs
     .map((href, i) => {
       const item = nav.find((n) => n.href === href);
-      return item
-        ? { ...item, icon: BOTTOM_ICONS[role][i] }
-        : null;
+      return item ? { ...item, icon: BOTTOM_ICONS[role][i] } : null;
     })
     .filter((x): x is NavItem => x !== null);
   const moreItems = nav.filter((item) => !bottomHrefs.includes(item.href));
@@ -270,7 +302,10 @@ function ShellInner({
             {userName} · {roleLabel(role as Role)}
           </p>
         </div>
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label={t("dashboard")}>
+        <nav
+          className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
+          aria-label={t("dashboard")}
+        >
           {nav.map((item) => navLink(item))}
         </nav>
         <div className="space-y-3 border-t border-white/10 px-4 py-4">
@@ -283,11 +318,11 @@ function ShellInner({
         {/* Mobile top bar */}
         <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-navy-950 px-4 py-3 text-white md:hidden">
           <p className="truncate text-sm font-extrabold text-gold-400">
-            {t("appName")}
+            <Link href="/">{t("appName")}</Link>
           </p>
           <div className="flex items-center gap-1">
             <NotificationBell role={role} userId={userId} />
-            <SignOutButton />
+            {/* <SignOutButton /> */}
           </div>
         </header>
 
@@ -363,9 +398,10 @@ function ShellInner({
             </nav>
             <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
               <RoleSwitcher roles={roles} />
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-2 gap-3">
                 <ThemeToggle />
                 <LanguageToggle />
+                <SignOutButton />
               </div>
             </div>
           </div>

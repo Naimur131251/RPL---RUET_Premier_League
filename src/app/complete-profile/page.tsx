@@ -70,6 +70,7 @@ export default function CompleteProfilePage() {
   const [position, setPosition] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   function clearImage() {
     setImage("");
@@ -138,8 +139,13 @@ export default function CompleteProfilePage() {
         return;
       }
       window.sessionStorage.removeItem("rpl:register-email");
-      router.push("/player");
-      router.refresh();
+      // Show the tick-spark success animation first, then go to the
+      // dashboard (Coder's choice, 2026-12-01). Skip stays instant.
+      setSaved(true);
+      setTimeout(() => {
+        router.push("/player");
+        router.refresh();
+      }, 1800);
     } catch {
       setError(t("profileSaveFailed"));
     } finally {
@@ -155,334 +161,410 @@ export default function CompleteProfilePage() {
     "w-full rounded-xl border border-border bg-background/80 px-4 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-crimson-500 focus:ring-2 focus:ring-crimson-500/20";
   const labelClass =
     "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-foreground/80";
-  const optionalSuffix = ` (${t("optional")})`;
+  // const optionalSuffix = ` (${t("optional")})`;
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-10 sm:px-6">
-      {/* Top Skip Action Bar Above Card */}
-      <div className="mb-2.5 flex justify-end">
-        <button
-          type="button"
-          onClick={handleSkip}
-          disabled={saving}
-          className="inline-flex items-center gap-1 rounded-full border border-border bg-card/80 px-3.5 py-1 text-xs font-semibold text-muted-foreground transition hover:border-gold-400 hover:text-gold-400 disabled:opacity-60"
-        >
-          <span>{t("skipForNow" as MessageKey)}</span>
-          <ArrowRight className="h-3 w-3" />
-        </button>
-      </div>
-
       <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-xl">
         <div className="p-6 sm:p-8">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-crimson-500">
-            <Sparkles className="h-3.5 w-3.5" />
-            Player Profile
-          </span>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-foreground">
-            {t("completeProfileTitle" as MessageKey)}
-          </h1>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            {t("completeProfileSubtitle" as MessageKey)}
-          </p>
-
-          {emailChecked && !email && (
-            <div className="mt-6 flex flex-col gap-4">
-              <p className="rounded-2xl border border-status-amber/40 bg-status-amber/10 px-4 py-3.5 text-sm text-muted-foreground">
-                {t("completeProfileNoEmail" as MessageKey)}
-              </p>
-              <Link
-                href="/login"
-                className="rounded-xl bg-crimson-600 px-5 py-3 text-center text-sm font-semibold text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500"
+          {saved ? (
+            <div className="flex flex-col items-center justify-center px-2 py-10 text-center">
+              {/* Tick-spark success animation (CSS in globals.css): the
+                  green circle pops in, the white tick draws itself, then
+                  a ring of sparks bursts outward. Shown after Save,
+                  before the dashboard redirect. */}
+              <svg
+                viewBox="0 0 100 100"
+                className="h-24 w-24 overflow-visible text-status-green"
+                fill="none"
+                aria-hidden
               >
-                {t("signIn")}
-              </Link>
-              <button
-                type="button"
-                onClick={handleSkip}
-                className="text-sm font-medium text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
-              >
-                {t("skipForNow" as MessageKey)}
-              </button>
+                <g
+                  className="tick-sparks"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                >
+                  {Array.from({ length: 12 }).map((_, i) => {
+                    const angle = (i * Math.PI) / 6;
+                    const cos = Math.cos(angle);
+                    const sin = Math.sin(angle);
+                    return (
+                      <line
+                        key={i}
+                        x1={50 + 35 * cos}
+                        y1={50 + 35 * sin}
+                        x2={50 + 43 * cos}
+                        y2={50 + 43 * sin}
+                      />
+                    );
+                  })}
+                  {Array.from({ length: 8 }).map((_, i) => {
+                    const angle = ((i * 45 + 22.5) * Math.PI) / 180;
+                    return (
+                      <circle
+                        key={`dot-${i}`}
+                        cx={50 + 45 * Math.cos(angle)}
+                        cy={50 + 45 * Math.sin(angle)}
+                        r="1.8"
+                        fill="currentColor"
+                        stroke="none"
+                      />
+                    );
+                  })}
+                </g>
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="26"
+                  fill="currentColor"
+                  className="tick-circle"
+                />
+                <path
+                  d="M38 51 L46 59 L63 41"
+                  stroke="white"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="tick-check"
+                />
+              </svg>
+              <h2 className="mt-5 text-xl font-extrabold text-foreground">
+                {t("profileSaved")}
+              </h2>
+              <div className="mt-5 h-1.5 w-44 overflow-hidden rounded-full bg-border">
+                <div className="h-full w-full origin-left animate-pulse rounded-full bg-linear-to-r from-status-green to-gold-400" />
+              </div>
             </div>
-          )}
-
-          {emailChecked && email && (
-            <form onSubmit={handleSave} className="mt-6 space-y-5">
-              {/* Profile Photo Upload or URL */}
-              <div className="rounded-2xl border border-border bg-background/40 p-4">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <span className={labelClass}>
-                    {t("profileImage" as MessageKey)}
-                    {optionalSuffix}
-                  </span>
-                  <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setImageMode("upload");
-                        clearImage();
-                      }}
-                      className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
-                        imageMode === "upload"
-                          ? "bg-crimson-600 text-white"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      <Upload className="h-3 w-3" />
-                      আপলোড
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setImageMode("url");
-                        clearImage();
-                      }}
-                      className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
-                        imageMode === "url"
-                          ? "bg-crimson-600 text-white"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      <Link2 className="h-3 w-3" />
-                      URL
-                    </button>
-                  </div>
-                </div>
-
-                {imageMode === "upload" ? (
-                  <div>
-                    {image ? (
-                      <div className="flex items-center gap-4">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={image}
-                          alt="Profile preview"
-                          className="h-16 w-16 rounded-2xl border border-border object-cover shadow-sm"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="flex items-center gap-1 truncate text-xs font-medium text-status-green">
-                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                            <span className="truncate">{image}</span>
-                          </p>
-                          <button
-                            type="button"
-                            onClick={clearImage}
-                            className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-status-red/15 px-2.5 py-1 text-xs font-medium text-status-red transition hover:bg-status-red/25"
-                          >
-                            <X className="h-3 w-3" />
-                            মুছে ফেলুন
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/50 px-4 py-4 text-center transition hover:border-crimson-500/60 hover:bg-crimson-600/5">
-                        <Upload className="h-5 w-5 text-crimson-500" />
-                        <span className="mt-1.5 text-xs font-semibold text-foreground">
-                          {uploading
-                            ? t("uploadingImage" as MessageKey)
-                            : "ছবি নির্বাচন করতে ক্লিক করুন"}
-                        </span>
-                        <input
-                          ref={fileInputRef}
-                          id="profile-image-file"
-                          type="file"
-                          accept="image/*"
-                          disabled={uploading}
-                          onChange={handleImageFile}
-                          className="hidden"
-                        />
-                      </label>
-                    )}
-                  </div>
-                ) : (
-                  <input
-                    id="profile-image-url"
-                    type="url"
-                    placeholder="https://…"
-                    value={image}
-                    onChange={(event) => setImage(event.target.value)}
-                    className={inputClass}
-                  />
-                )}
-
-                {uploadError && (
-                  <p className="mt-2 text-xs text-status-red">{uploadError}</p>
-                )}
+          ) : (
+            <>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-crimson-500 mb-5">
+                <Sparkles className="h-3.5 w-3.5" />
+                Player Profile
+              </span>
+              {/* Top Skip Action Bar Above Card */}
+              <div className="-mt-10 -mr-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleSkip}
+                  disabled={saving}
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-card/80 px-3.5 py-1 text-xs font-semibold text-muted-foreground transition hover:border-gold-400 hover:text-gold-400 disabled:opacity-60"
+                >
+                  <span>{t("skipForNow" as MessageKey)}</span>
+                  <ArrowRight className="h-3 w-3" />
+                </button>
               </div>
+              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-foreground">
+                {t("completeProfileTitle" as MessageKey)}
+              </h1>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {t("completeProfileSubtitle" as MessageKey)}
+              </p>
 
-              {/* Position Radio Cards */}
-              <div>
-                <span className={labelClass}>
-                  {t("position")}
-                  {optionalSuffix}
-                </span>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {POSITION_OPTIONS.map((opt) => {
-                    const isSelected =
-                      position.toLowerCase() === opt.value.toLowerCase();
-                    return (
-                      <label
-                        key={opt.value}
-                        className={`cursor-pointer rounded-xl border p-3 transition-all ${
-                          isSelected
-                            ? "border-crimson-500 bg-crimson-600/10 ring-1 ring-crimson-500"
-                            : "border-border bg-background/60 hover:border-crimson-500/40"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="cp-position"
-                          value={opt.value}
-                          checked={isSelected}
-                          onChange={() => setPosition(opt.value)}
-                          onClick={() => {
-                            if (isSelected) setPosition("");
-                          }}
-                          className="sr-only"
-                        />
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-sm font-semibold text-foreground">
-                              {opt.label}
-                            </p>
-                            <p className="text-[11px] text-muted-foreground">
-                              {opt.bn}
-                            </p>
-                          </div>
-                          <span
-                            className={`flex h-4 w-4 items-center justify-center rounded-full border ${
-                              isSelected
-                                ? "border-crimson-500 bg-crimson-600"
-                                : "border-muted-foreground/40"
-                            }`}
-                          >
-                            {isSelected && (
-                              <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                            )}
-                          </span>
-                        </div>
-                      </label>
-                    );
-                  })}
+              {emailChecked && !email && (
+                <div className="mt-6 flex flex-col gap-4">
+                  <p className="rounded-2xl border border-status-amber/40 bg-status-amber/10 px-4 py-3.5 text-sm text-muted-foreground">
+                    {t("completeProfileNoEmail" as MessageKey)}
+                  </p>
+                  <Link
+                    href="/login"
+                    className="rounded-xl bg-crimson-600 px-5 py-3 text-center text-sm font-semibold text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500"
+                  >
+                    {t("signIn")}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleSkip}
+                    className="text-sm font-medium text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
+                  >
+                    {t("skipForNow" as MessageKey)}
+                  </button>
                 </div>
-              </div>
-
-              {/* Nickname & Jersey Number */}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="nickname" className={labelClass}>
-                    {t("nickname" as MessageKey)}
-                    {optionalSuffix}
-                  </label>
-                  <div className="relative">
-                    <Shield className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                      id="nickname"
-                      type="text"
-                      placeholder={t("nicknamePlaceholder" as MessageKey)}
-                      value={nickname}
-                      onChange={(event) => setNickname(event.target.value)}
-                      className={`${inputClass} pl-10`}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="jerseyNumber" className={labelClass}>
-                    {t("jerseyNumber" as MessageKey)}
-                    {optionalSuffix}
-                  </label>
-                  <div className="relative">
-                    <Hash className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                      id="jerseyNumber"
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={999}
-                      placeholder="7"
-                      value={jerseyNumber}
-                      onChange={(event) => setJerseyNumber(event.target.value)}
-                      className={`${inputClass} pl-10`}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Batting Style Chips */}
-              <div>
-                <span className={labelClass}>
-                  {t("battingStyle" as MessageKey)}
-                  {optionalSuffix}
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {BATTING_STYLE_SUGGESTIONS.map((style) => {
-                    const active =
-                      battingStyle.toLowerCase() === style.toLowerCase();
-                    return (
-                      <button
-                        key={style}
-                        type="button"
-                        onClick={() => setBattingStyle(active ? "" : style)}
-                        className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
-                          active
-                            ? "border-crimson-500 bg-crimson-600 text-white"
-                            : "border-border bg-background/70 text-muted-foreground hover:border-crimson-500/40 hover:text-foreground"
-                        }`}
-                      >
-                        {active && <Check className="h-3 w-3" />}
-                        {style}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Bowling Style Chips */}
-              <div>
-                <span className={labelClass}>
-                  {t("bowlingStyle" as MessageKey)}
-                  {optionalSuffix}
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {BOWLING_STYLE_SUGGESTIONS.map((style) => {
-                    const active =
-                      bowlingStyle.toLowerCase() === style.toLowerCase();
-                    return (
-                      <button
-                        key={style}
-                        type="button"
-                        onClick={() => setBowlingStyle(active ? "" : style)}
-                        className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
-                          active
-                            ? "border-crimson-500 bg-crimson-600 text-white"
-                            : "border-border bg-background/70 text-muted-foreground hover:border-crimson-500/40 hover:text-foreground"
-                        }`}
-                      >
-                        {active && <Check className="h-3 w-3" />}
-                        {style}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {error && (
-                <p className="rounded-xl border border-status-red/30 bg-status-red/10 px-4 py-3 text-sm text-status-red">
-                  {error}
-                </p>
               )}
 
-              <button
-                type="submit"
-                disabled={saving || uploading}
-                className="w-full rounded-xl bg-crimson-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500 disabled:pointer-events-none disabled:opacity-60"
-              >
-                {saving
-                  ? t("completeProfileSaving" as MessageKey)
-                  : t("saveAndContinue" as MessageKey)}
-              </button>
-            </form>
+              {emailChecked && email && (
+                <form onSubmit={handleSave} className="mt-6 space-y-5">
+                  {/* Profile Photo Upload or URL */}
+                  <div className="rounded-2xl border border-border bg-background/40 p-4">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <span className={labelClass}>
+                        {t("profileImage" as MessageKey)}
+                        {/* {optionalSuffix} */}
+                      </span>
+                      <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setImageMode("upload");
+                            clearImage();
+                          }}
+                          className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
+                            imageMode === "upload"
+                              ? "bg-crimson-600 text-white"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          <Upload className="h-3 w-3" />
+                          আপলোড
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setImageMode("url");
+                            clearImage();
+                          }}
+                          className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
+                            imageMode === "url"
+                              ? "bg-crimson-600 text-white"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          <Link2 className="h-3 w-3" />
+                          URL
+                        </button>
+                      </div>
+                    </div>
+
+                    {imageMode === "upload" ? (
+                      <div>
+                        {image ? (
+                          <div className="flex items-center gap-4">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={image}
+                              alt="Profile preview"
+                              className="h-16 w-16 rounded-2xl border border-border object-cover shadow-sm"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="flex items-center gap-1 truncate text-xs font-medium text-status-green">
+                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">{image}</span>
+                              </p>
+                              <button
+                                type="button"
+                                onClick={clearImage}
+                                className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-status-red/15 px-2.5 py-1 text-xs font-medium text-status-red transition hover:bg-status-red/25"
+                              >
+                                <X className="h-3 w-3" />
+                                মুছে ফেলুন
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/50 px-4 py-4 text-center transition hover:border-crimson-500/60 hover:bg-crimson-600/5">
+                            <Upload className="h-5 w-5 text-crimson-500" />
+                            <span className="mt-1.5 text-xs font-semibold text-foreground">
+                              {uploading
+                                ? t("uploadingImage" as MessageKey)
+                                : "ছবি নির্বাচন করতে ক্লিক করুন"}
+                            </span>
+                            <input
+                              ref={fileInputRef}
+                              id="profile-image-file"
+                              type="file"
+                              accept="image/*"
+                              disabled={uploading}
+                              onChange={handleImageFile}
+                              className="hidden"
+                            />
+                          </label>
+                        )}
+                      </div>
+                    ) : (
+                      <input
+                        id="profile-image-url"
+                        type="url"
+                        placeholder="https://…"
+                        value={image}
+                        onChange={(event) => setImage(event.target.value)}
+                        className={inputClass}
+                      />
+                    )}
+
+                    {uploadError && (
+                      <p className="mt-2 text-xs text-status-red">
+                        {uploadError}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Position Radio Cards */}
+                  <div>
+                    <span className={labelClass}>
+                      {t("position")}
+                      {/* {optionalSuffix} */}
+                    </span>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {POSITION_OPTIONS.map((opt) => {
+                        const isSelected =
+                          position.toLowerCase() === opt.value.toLowerCase();
+                        return (
+                          <label
+                            key={opt.value}
+                            className={`cursor-pointer rounded-xl border p-3 transition-all ${
+                              isSelected
+                                ? "border-crimson-500 bg-crimson-600/10 ring-1 ring-crimson-500"
+                                : "border-border bg-background/60 hover:border-crimson-500/40"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="cp-position"
+                              value={opt.value}
+                              checked={isSelected}
+                              onChange={() => setPosition(opt.value)}
+                              onClick={() => {
+                                if (isSelected) setPosition("");
+                              }}
+                              className="sr-only"
+                            />
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-sm font-semibold text-foreground">
+                                  {opt.label}
+                                </p>
+                                <p className="text-[11px] text-muted-foreground">
+                                  {opt.bn}
+                                </p>
+                              </div>
+                              <span
+                                className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                                  isSelected
+                                    ? "border-crimson-500 bg-crimson-600"
+                                    : "border-muted-foreground/40"
+                                }`}
+                              >
+                                {isSelected && (
+                                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                                )}
+                              </span>
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Nickname & Jersey Number */}
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="nickname" className={labelClass}>
+                        {t("nickname" as MessageKey)}
+                        {/* {optionalSuffix} */}
+                      </label>
+                      <div className="relative">
+                        <Shield className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <input
+                          id="nickname"
+                          type="text"
+                          placeholder={t("nicknamePlaceholder" as MessageKey)}
+                          value={nickname}
+                          onChange={(event) => setNickname(event.target.value)}
+                          className={`${inputClass} pl-10`}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="jerseyNumber" className={labelClass}>
+                        {t("jerseyNumber" as MessageKey)}
+                        {/* {optionalSuffix} */}
+                      </label>
+                      <div className="relative">
+                        <Hash className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <input
+                          id="jerseyNumber"
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={999}
+                          placeholder="7"
+                          value={jerseyNumber}
+                          onChange={(event) =>
+                            setJerseyNumber(event.target.value)
+                          }
+                          className={`${inputClass} pl-10`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Batting Style Chips */}
+                  <div>
+                    <span className={labelClass}>
+                      {t("battingStyle" as MessageKey)}
+                      {/* {optionalSuffix} */}
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {BATTING_STYLE_SUGGESTIONS.map((style) => {
+                        const active =
+                          battingStyle.toLowerCase() === style.toLowerCase();
+                        return (
+                          <button
+                            key={style}
+                            type="button"
+                            onClick={() => setBattingStyle(active ? "" : style)}
+                            className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                              active
+                                ? "border-crimson-500 bg-crimson-600 text-white"
+                                : "border-border bg-background/70 text-muted-foreground hover:border-crimson-500/40 hover:text-foreground"
+                            }`}
+                          >
+                            {active && <Check className="h-3 w-3" />}
+                            {style}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Bowling Style Chips */}
+                  <div>
+                    <span className={labelClass}>
+                      {t("bowlingStyle" as MessageKey)}
+                      {/* {optionalSuffix} */}
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {BOWLING_STYLE_SUGGESTIONS.map((style) => {
+                        const active =
+                          bowlingStyle.toLowerCase() === style.toLowerCase();
+                        return (
+                          <button
+                            key={style}
+                            type="button"
+                            onClick={() => setBowlingStyle(active ? "" : style)}
+                            className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                              active
+                                ? "border-crimson-500 bg-crimson-600 text-white"
+                                : "border-border bg-background/70 text-muted-foreground hover:border-crimson-500/40 hover:text-foreground"
+                            }`}
+                          >
+                            {active && <Check className="h-3 w-3" />}
+                            {style}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {error && (
+                    <p className="rounded-xl border border-status-red/30 bg-status-red/10 px-4 py-3 text-sm text-status-red">
+                      {error}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={saving || uploading}
+                    className="w-full rounded-xl bg-crimson-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500 disabled:pointer-events-none disabled:opacity-60"
+                  >
+                    {saving
+                      ? t("completeProfileSaving" as MessageKey)
+                      : t("saveAndContinue" as MessageKey)}
+                  </button>
+                </form>
+              )}
+            </>
           )}
         </div>
       </section>

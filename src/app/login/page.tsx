@@ -17,6 +17,7 @@ import {
   LOGIN_MESSAGE_KEY,
   useStoredLoginMessage,
 } from "@/components/auth/ExpressSessionPanel";
+import SuccessTick from "@/components/auth/SuccessTick";
 
 /**
  * Login — phone number + 4-digit PIN (user decision 2026-11-28,
@@ -34,6 +35,13 @@ import {
  * is taken by another device, the server answers 409 DEVICE_LIMIT and
  * the DeviceLimitDialog offers Cancel (abandon this login) or Swap
  * (force-logout the other device and take over the slot).
+ *
+ * On success (2026-12-02, Coder's request): a full-screen tick
+ * animation plays before the dashboard — the SuccessTick component,
+ * a coded recreation of the animation video he uploaded (it replaced
+ * a Pinterest iframe embed, then the video file itself, the same
+ * night). The redirect waits ~4.6s — the video's full length — so
+ * the sequence, fade-out included, can finish first.
  */
 export default function LoginPage() {
   const router = useRouter();
@@ -43,10 +51,22 @@ export default function LoginPage() {
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [conflict, setConflict] = useState<ExistingDevice | null>(null);
-  const [pendingSessionToken, setPendingSessionToken] = useState<
-    string | null
-  >(null);
+  const [pendingSessionToken, setPendingSessionToken] = useState<string | null>(
+    null,
+  );
   const [swapping, setSwapping] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  // Login success: show the coded tick animation (a frame-by-frame
+  // copy of Coder's video — 4.56s including the end fade-out), then
+  // continue to the dashboard.
+  function goToDashboard() {
+    setSuccess(true);
+    setTimeout(() => {
+      router.push("/player");
+      router.refresh();
+    }, 4600);
+  }
 
   // One-off notice left by another page (e.g. a force-logout after a
   // swap on another device) — shown once, then discarded. A locally
@@ -94,7 +114,9 @@ export default function LoginPage() {
     const sessionToken = sessionData?.session?.token;
     if (!sessionToken) {
       setLoading(false);
-      setError("সেশন তৈরি হয়েছে, কিন্তু টোকেন পাওয়া যায়নি — আবার চেষ্টা করুন");
+      setError(
+        "সেশন তৈরি হয়েছে, কিন্তু টোকেন পাওয়া যায়নি — আবার চেষ্টা করুন",
+      );
       return;
     }
 
@@ -113,16 +135,15 @@ export default function LoginPage() {
       // Phase 2 behaviour (land on /player) and say so once there.
       window.sessionStorage.setItem(
         LOGIN_MESSAGE_KEY,
-        "ডেভ মোড: API সার্ভারের database configure করা হয়নি, তাই JWT exchange হয়নি — তবে Better Auth লগ ইন সফল হয়েছে।"
+        "ডেভ মোড: API সার্ভারের database configure করা হয়নি, তাই JWT exchange হয়নি — তবে Better Auth লগ ইন সফল হয়েছে।",
       );
     } else if (outcome.status === "error") {
       window.sessionStorage.setItem(
         LOGIN_MESSAGE_KEY,
-        `ডেভ মোড: JWT exchange সম্পন্ন হয়নি (${outcome.message}) — তবে Better Auth লগ ইন সফল হয়েছে।`
+        `ডেভ মোড: JWT exchange সম্পন্ন হয়নি (${outcome.message}) — তবে Better Auth লগ ইন সফল হয়েছে।`,
       );
     }
-    router.push("/player");
-    router.refresh();
+    goToDashboard();
   }
 
   async function handleCancelSwap() {
@@ -139,7 +160,7 @@ export default function LoginPage() {
       setPendingSessionToken(null);
       setPin("");
       setInfo(
-        "লগ ইন বাতিল করা হয়েছে — আগের ডিভাইসে অ্যাকাউন্টটি লগ ইন অবস্থাতেই আছে।"
+        "লগ ইন বাতিল করা হয়েছে — আগের ডিভাইসে অ্যাকাউন্টটি লগ ইন অবস্থাতেই আছে।",
       );
     }
   }
@@ -152,8 +173,7 @@ export default function LoginPage() {
     if (outcome.status === "ok") {
       setConflict(null);
       setPendingSessionToken(null);
-      router.push("/player");
-      router.refresh();
+      goToDashboard();
       return;
     }
     if (outcome.status === "db_not_configured" || outcome.status === "error") {
@@ -162,7 +182,7 @@ export default function LoginPage() {
       setError(
         outcome.status === "db_not_configured"
           ? "API সার্ভারের database configure করা হয়নি — Swap করা যাচ্ছে না।"
-          : `Swap করা যায়নি: ${outcome.message}`
+          : `Swap করা যায়নি: ${outcome.message}`,
       );
       return;
     }
@@ -271,6 +291,18 @@ export default function LoginPage() {
           onSwap={handleSwap}
           swapping={swapping}
         />
+      )}
+
+      {/* Login-success animation: the SuccessTick component (coded
+          version of Coder's uploaded video, 2026-12-02). Mounted
+          only on success, so it always plays from the beginning. */}
+      {success && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background px-4">
+          <SuccessTick className="h-28 w-28" />
+          <p className="mt-5 text-center text-sm font-semibold text-foreground">
+            সাইন ইন সফল হয়েছে! ড্যাশবোর্ডে নেওয়া হচ্ছে…
+          </p>
+        </div>
       )}
     </main>
   );

@@ -91,7 +91,7 @@ export default function CaptainDashboardClient() {
                 />
               </div>
 
-              <Section title={t("quickActions")}>
+              {/* <Section title={t("quickActions")}>
                 <div className="flex flex-wrap gap-2">
                   {[
                     ["/captain/team", t("editTeam")],
@@ -109,7 +109,7 @@ export default function CaptainDashboardClient() {
                     </Link>
                   ))}
                 </div>
-              </Section>
+              </Section> */}
 
               <Section title={t("applications")}>
                 {data.applications.length ? (

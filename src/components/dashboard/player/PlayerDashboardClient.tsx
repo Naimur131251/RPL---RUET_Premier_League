@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+// import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { getPlayerDashboard } from "@/lib/core-api";
 import MatchCard from "@/components/public/MatchCard";
@@ -110,7 +110,7 @@ export default function PlayerDashboardClient() {
               />
             </div>
 
-            <Section title={t("quickActions")}>
+            {/* <Section title={t("quickActions")}>
               <div className="flex flex-wrap gap-2">
                 {[
                   ["/player/team", t("myTeam")],
@@ -128,7 +128,7 @@ export default function PlayerDashboardClient() {
                   </Link>
                 ))}
               </div>
-            </Section>
+            </Section> */}
 
             <Section title={t("upcomingMatches")}>
               {data.upcomingMatches.length ? (

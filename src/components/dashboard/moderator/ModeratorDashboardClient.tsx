@@ -56,7 +56,7 @@ export default function ModeratorDashboardClient() {
               />
             </div>
 
-            <Section title={t("quickActions")}>
+            {/* <Section title={t("quickActions")}>
               <div className="flex flex-wrap gap-2">
                 <Link
                   href="/moderator/live"
@@ -77,7 +77,7 @@ export default function ModeratorDashboardClient() {
                   {t("submitReport")}
                 </Link>
               </div>
-            </Section>
+            </Section> */}
 
             <Section title={t("assignedMatchList")}>
               {data.assignedMatches.length ? (

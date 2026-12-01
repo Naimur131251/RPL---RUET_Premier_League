@@ -93,7 +93,7 @@ export default function AdminDashboardClient() {
               </div>
             </Section>
 
-            <Section title={t("quickActions")}>
+            {/* <Section title={t("quickActions")}>
               <div className="flex flex-wrap gap-2">
                 {[
                   ["/admin/tournaments", t("createTournament")],
@@ -111,7 +111,7 @@ export default function AdminDashboardClient() {
                   </Link>
                 ))}
               </div>
-            </Section>
+            </Section> */}
 
             <Section title={t("upcomingMatches")}>
               {data.upcomingMatches.length ? (

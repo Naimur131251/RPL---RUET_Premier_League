@@ -6,7 +6,7 @@ import {
   Megaphone,
   Trophy,
   Calendar,
-  Award,
+  // Award,
   // LayoutDashboard,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -72,7 +72,18 @@ function HomeContent() {
       <PublicResultNotice result={result} />
 
       {/* Featured Tournament */}
-      <SectionShell title={t("featuredTournament")}>
+      <SectionShell
+        title={t("featuredTournament")}
+        action={
+          <Link
+            href="/tournaments"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-crimson-500 transition hover:text-crimson-400"
+          >
+            <span>{t("viewAll")}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        }
+      >
         {isPending ? (
           <ListSkeleton rows={1} />
         ) : home?.featuredTournament ? (
@@ -173,7 +184,7 @@ function HomeContent() {
       </div>
 
       {/* Top Teams */}
-      {home && home.topTeams.length > 0 && (
+      {/* {home && home.topTeams.length > 0 && (
         <SectionShell title={t("topTeams")}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {home.topTeams.map((row, i) => (
@@ -212,7 +223,7 @@ function HomeContent() {
             ))}
           </div>
         </SectionShell>
-      )}
+      )} */}
 
       {/* Latest Announcements */}
       <SectionShell
