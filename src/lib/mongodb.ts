@@ -19,7 +19,7 @@ declare global {
 function createClientPromise(): Promise<MongoClient> {
   if (!uri) {
     throw new Error(
-      "MONGODB_URI is not set. Copy client/.env.example to client/.env.local and fill it in."
+      "MONGODB_URI is not set. Copy client/.env.example to client/.env.local and fill it in.",
     );
   }
   const client = new MongoClient(uri);
@@ -28,7 +28,17 @@ function createClientPromise(): Promise<MongoClient> {
 
 export function getMongoClient(): Promise<MongoClient> {
   if (!globalThis._rplMongoClientPromise) {
-    globalThis._rplMongoClientPromise = createClientPromise();
+    const promise = createClientPromise();
+    globalThis._rplMongoClientPromise = promise;
+    // If the initial connect fails (e.g. a transient outage while this
+    // serverless instance is warm), drop the cached promise so the next
+    // caller retries with a fresh client instead of re-awaiting the same
+    // rejected promise — and its closed topology — forever.
+    promise.catch(() => {
+      if (globalThis._rplMongoClientPromise === promise) {
+        globalThis._rplMongoClientPromise = undefined;
+      }
+    });
   }
   return globalThis._rplMongoClientPromise;
 }
