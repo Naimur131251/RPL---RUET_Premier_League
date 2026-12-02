@@ -22,7 +22,16 @@ function createClientPromise(): Promise<MongoClient> {
       "MONGODB_URI is not set. Copy client/.env.example to client/.env.local and fill it in.",
     );
   }
-  const client = new MongoClient(uri);
+  const client = new MongoClient(uri, {
+    // Serverless guardrails (Vercel): many warm instances share one
+    // Atlas cluster, whose free tier caps total connections. A small
+    // pool per instance plus closing idle sockets keeps the whole
+    // fleet far below that cap — hitting it makes new connections
+    // fail, which is what poisons an instance's client for good.
+    maxPoolSize: 10,
+    maxIdleTimeMS: 60_000,
+    serverSelectionTimeoutMS: 30_000,
+  });
   return client.connect();
 }
 

@@ -49,7 +49,7 @@ function createDatabase() {
     console.warn(
       "[auth] MONGODB_URI is not set — using the in-memory adapter as a " +
         "placeholder. Auth data will NOT persist. Set a real MONGODB_URI " +
-        "in client/.env.local for live testing."
+        "in client/.env.local for live testing.",
     );
     return memoryAdapter({
       user: [],
@@ -58,7 +58,15 @@ function createDatabase() {
       verification: [],
     });
   }
-  const client = new MongoClient(mongoUri);
+  const client = new MongoClient(mongoUri, {
+    // Same serverless guardrails as lib/mongodb.ts: small pool, idle
+    // sockets close, so many warm Vercel instances cannot exhaust the
+    // Atlas free-tier connection cap (a refused first connection
+    // permanently closes this client's topology for the instance).
+    maxPoolSize: 10,
+    maxIdleTimeMS: 60_000,
+    serverSelectionTimeoutMS: 30_000,
+  });
   const db = client.db(dbName);
   return mongodbAdapter(db, {
     client,
@@ -194,7 +202,7 @@ export const auth = betterAuth({
           });
         } else {
           console.log(
-            `[DEV EMAIL OTP] type=${type} email=${email} code=${otp}`
+            `[DEV EMAIL OTP] type=${type} email=${email} code=${otp}`,
           );
         }
       },
