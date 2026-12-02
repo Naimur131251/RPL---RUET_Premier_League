@@ -40,7 +40,7 @@ export default function RplLoader() {
             {/* ক্রিকেট বল */}
             <g>
               <animateMotion
-                dur="2.4s"
+                dur="2.5s"
                 repeatCount="indefinite"
                 path="M 25,110 A 135,38 0 1,1 295,110 A 135,38 0 1,1 25,110"
               />
