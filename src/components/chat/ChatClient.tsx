@@ -85,6 +85,46 @@ function mergeMessages(
   );
 }
 
+/**
+ * Reconcile a freshly fetched LATEST page against the thread: a
+ * non-pending message inside the fetched window that the server no
+ * longer returns was deleted there (its live "chat-message-deleted"
+ * event may have been missed — panel closed, socket refused, phone
+ * asleep). mergeMessages alone can never remove it, and the local
+ * cache would resurrect it on every open, so prune it here and report
+ * the removed ids so the caller can drop them from the cache too.
+ * Messages older than the fetched window (loaded via "load older")
+ * and pending outbox messages are never touched.
+ */
+function reconcileLatest(
+  prev: ChatMessage[],
+  fetched: ChatMessage[],
+  hasMore: boolean,
+): { next: ChatMessage[]; removedIds: string[] } {
+  const merged = mergeMessages(prev, fetched);
+  if (fetched.length === 0) {
+    if (hasMore) return { next: merged, removedIds: [] };
+    const removedIds = merged.filter((m) => !m.pending).map((m) => m.id);
+    return { next: merged.filter((m) => m.pending), removedIds };
+  }
+  const fetchedIds = new Set(fetched.map((m) => m.id));
+  const windowStart = fetched.reduce(
+    (min, m) => {
+      const at = String(m.createdAt ?? "");
+      return at < min ? at : min;
+    },
+    String(fetched[0].createdAt ?? ""),
+  );
+  const removedIds: string[] = [];
+  const next = merged.filter((m) => {
+    if (m.pending || fetchedIds.has(m.id)) return true;
+    if (String(m.createdAt ?? "") < windowStart) return true;
+    removedIds.push(m.id);
+    return false;
+  });
+  return { next, removedIds };
+}
+
 function formatTime(iso: string | null): string {
   if (!iso) return "";
   const date = new Date(iso);
@@ -145,8 +185,12 @@ export default function ChatClient({
   const [threadError, setThreadError] = useState(false);
   const [draft, setDraft] = useState("");
   const [online, setOnline] = useState(true);
+  // Message action sheet (long-press on a deletable message).
+  const [menuMessage, setMenuMessage] = useState<ChatMessage | null>(null);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const pressTimerRef = useRef<number | null>(null);
+  const pressPosRef = useRef<{ x: number; y: number } | null>(null);
   const stickRef = useRef(true);
   const flushingRef = useRef(false);
   const selectedRef = useRef<string | null>(null);
@@ -268,6 +312,7 @@ export default function ChatClient({
   const openGroup = useCallback(
     async (groupKey: string) => {
       setSelectedKey(groupKey);
+      setMenuMessage(null);
       setThread([]);
       setHasMore(false);
       setThreadError(false);
@@ -279,7 +324,15 @@ export default function ChatClient({
       try {
         const result = await fetchChatMessages(groupKey);
         if (selectedRef.current !== groupKey) return;
-        setThread((prev) => mergeMessages(prev, result.messages));
+        setThread((prev) => {
+          const { next, removedIds } = reconcileLatest(
+            prev,
+            result.messages,
+            result.hasMore,
+          );
+          for (const id of removedIds) void removeCachedMessage(id);
+          return next;
+        });
         setHasMore(result.hasMore);
         await cacheMessages(result.messages);
       } catch {
@@ -314,7 +367,15 @@ export default function ChatClient({
       void fetchChatMessages(selectedKey)
         .then((result) => {
           if (selectedRef.current !== selectedKey) return;
-          setThread((prev) => mergeMessages(prev, result.messages));
+          setThread((prev) => {
+            const { next, removedIds } = reconcileLatest(
+              prev,
+              result.messages,
+              result.hasMore,
+            );
+            for (const id of removedIds) void removeCachedMessage(id);
+            return next;
+          });
           void cacheMessages(result.messages);
         })
         .catch(() => {});
@@ -399,6 +460,47 @@ export default function ChatClient({
       void removeCachedMessage(message.id);
     } catch {
       // Server refused (not own / not admin) — leave the message.
+    }
+  }
+
+  // --- long-press → delete option (touch-first) --------------------------------
+  // Holding a deletable message for ~500ms (without moving — a move
+  // means the user is scrolling) opens the action sheet below. The
+  // browser's own long-press menu / text callout is suppressed on
+  // these bubbles so the hold is not hijacked.
+
+  function cancelPress() {
+    if (pressTimerRef.current !== null) {
+      window.clearTimeout(pressTimerRef.current);
+      pressTimerRef.current = null;
+    }
+    pressPosRef.current = null;
+  }
+
+  function startPress(event: React.PointerEvent, message: ChatMessage) {
+    if (pressTimerRef.current !== null) {
+      window.clearTimeout(pressTimerRef.current);
+      pressTimerRef.current = null;
+    }
+    pressPosRef.current = { x: event.clientX, y: event.clientY };
+    pressTimerRef.current = window.setTimeout(() => {
+      pressTimerRef.current = null;
+      pressPosRef.current = null;
+      if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+        navigator.vibrate?.(15);
+      }
+      setMenuMessage(message);
+    }, 500);
+  }
+
+  function movePress(event: React.PointerEvent) {
+    const start = pressPosRef.current;
+    if (!start) return;
+    if (
+      Math.abs(event.clientX - start.x) > 8 ||
+      Math.abs(event.clientY - start.y) > 8
+    ) {
+      cancelPress();
     }
   }
 
@@ -627,7 +729,23 @@ export default function ChatClient({
                             mine
                               ? "rounded-br-md bg-crimson-600 text-white"
                               : "rounded-bl-md bg-background text-foreground"
-                          } ${message.pending ? "opacity-70" : ""}`}
+                          } ${message.pending ? "opacity-70" : ""} ${
+                            canDelete
+                              ? "select-none [-webkit-touch-callout:none]"
+                              : ""
+                          }`}
+                          {...(canDelete
+                            ? {
+                                onPointerDown: (e: React.PointerEvent) =>
+                                  startPress(e, message),
+                                onPointerMove: movePress,
+                                onPointerUp: cancelPress,
+                                onPointerLeave: cancelPress,
+                                onPointerCancel: cancelPress,
+                                onContextMenu: (e: React.MouseEvent) =>
+                                  e.preventDefault(),
+                              }
+                            : {})}
                         >
                           {!mine && (
                             <p className="mb-0.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
@@ -707,6 +825,39 @@ export default function ChatClient({
           )}
         </section>
       </div>
+
+      {/* Long-press action sheet: delete for everyone (both sides). */}
+      {menuMessage && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/60 p-4 sm:items-center"
+          onClick={() => setMenuMessage(null)}
+        >
+          <div
+            className="w-full max-w-xs overflow-hidden rounded-2xl border border-border bg-card shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 px-4 py-3.5 text-sm font-semibold text-status-red transition hover:bg-background"
+              onClick={() => {
+                const target = menuMessage;
+                setMenuMessage(null);
+                void handleDelete(target);
+              }}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden />
+              {t("chatDeleteMessage")}
+            </button>
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 border-t border-border px-4 py-3.5 text-sm text-foreground transition hover:bg-background"
+              onClick={() => setMenuMessage(null)}
+            >
+              {t("cancel")}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
