@@ -17,6 +17,10 @@ export async function sendMail(options: {
   to: string;
   subject: string;
   text: string;
+  /** Optional branded HTML version (see lib/mail-templates.ts). When
+   *  present, Nodemailer sends multipart mail: HTML for clients that
+   *  render it, the plain `text` above everywhere else. */
+  html?: string;
 }): Promise<void> {
   const gmailUser = process.env.GMAIL_USER;
   const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
@@ -31,7 +35,7 @@ export async function sendMail(options: {
         options.text,
         "===================================================================",
         "",
-      ].join("\n")
+      ].join("\n"),
     );
     return;
   }
@@ -46,11 +50,12 @@ export async function sendMail(options: {
       to: options.to,
       subject: options.subject,
       text: options.text,
+      ...(options.html ? { html: options.html } : {}),
     });
   } catch (error) {
     console.error("[mail] Failed to send email via Gmail:", error);
     console.log(
-      `[DEV MAIL FALLBACK] To: ${options.to} | Subject: ${options.subject}\n${options.text}`
+      `[DEV MAIL FALLBACK] To: ${options.to} | Subject: ${options.subject}\n${options.text}`,
     );
   }
 }

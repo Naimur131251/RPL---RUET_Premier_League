@@ -16,6 +16,7 @@ import {
   Users,
   Award,
   Info,
+  Sparkles,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { uploadImage } from "@/lib/upload";
@@ -24,6 +25,12 @@ import {
   type MessageKey,
 } from "@/components/language/LanguageProvider";
 import { fetchPlayerStats } from "@/lib/public-api";
+import {
+  AiChoiceDialog,
+  AiProgressView,
+  AiResultPicker,
+} from "@/components/profile/AiPhotoFlow";
+import { AiApiError, fetchAiStatus, startAiGenerate } from "@/lib/ai-image-api";
 import {
   PlayerBadges,
   PlayerStatsTables,
@@ -101,6 +108,20 @@ export default function ProfileClient({
   } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // AI photo flow: the choice popup (when saving with a changed
+  // photo), plus the status-driven banner (active job progress /
+  // finished job waiting to be picked). The banner data comes from
+  // the Express API; without an API session it simply stays hidden.
+  const [aiDialogOpen, setAiDialogOpen] = useState(false);
+  const [aiPickerOpen, setAiPickerOpen] = useState(false);
+  const aiBypassRef = useRef(false);
+  const aiStatusQuery = useQuery({
+    queryKey: ["ai-status"],
+    queryFn: fetchAiStatus,
+    retry: false,
+  });
+  const aiStatus = aiStatusQuery.data ?? null;
+
   function startEditing() {
     setName(user.name ?? "");
     setPosition(user.position ?? "");
@@ -110,6 +131,7 @@ export default function ProfileClient({
     setJerseyNumber(user.jerseyNumber != null ? String(user.jerseyNumber) : "");
     setImage(user.image ?? "");
     setFeedback(null);
+    aiBypassRef.current = false;
     setIsEditing(true);
   }
 
@@ -126,6 +148,7 @@ export default function ProfileClient({
     try {
       const url = await uploadImage(file);
       setImage(url);
+      aiBypassRef.current = false;
     } catch (err) {
       setFeedback({
         kind: "error",
@@ -137,8 +160,9 @@ export default function ProfileClient({
     }
   }
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
+  /** The original profile update (Better Auth updateUser),
+   *  unchanged. Returns true when the update was saved. */
+  async function performUpdate(): Promise<boolean> {
     setFeedback(null);
     setBusy(true);
     try {
@@ -168,16 +192,74 @@ export default function ProfileClient({
           kind: "error",
           text: error.message ?? t("profileSaveFailed"),
         });
-      } else {
-        setFeedback({ kind: "ok", text: t("profileSaved") });
-        setIsEditing(false);
-        router.refresh();
+        return false;
       }
+      setFeedback({ kind: "ok", text: t("profileSaved") });
+      setIsEditing(false);
+      router.refresh();
+      return true;
     } catch {
       setFeedback({ kind: "error", text: t("profileSaveFailed") });
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    // A CHANGED photo: ask normal-vs-AI first (the dialog's choices
+    // run the update themselves). Anything else saves directly.
+    const photoChanged =
+      image.trim() !== "" && image.trim() !== (user.image ?? "");
+    if (photoChanged && !aiBypassRef.current) {
+      setAiDialogOpen(true);
+      return;
+    }
+    await performUpdate();
+  }
+
+  /** Popup → Normal: the existing update, exactly as before. */
+  async function handleAiNormalChoice() {
+    setAiDialogOpen(false);
+    aiBypassRef.current = true;
+    await performUpdate();
+  }
+
+  /**
+   * Popup → AI: save the ORIGINAL photo first (the profile never
+   * waits empty), then queue the generation job — the status banner
+   * below takes over tracking it. AI being unavailable (disabled /
+   * limit / no session) leaves the saved original standing.
+   */
+  async function handleAiGenerateChoice() {
+    setAiDialogOpen(false);
+    aiBypassRef.current = true;
+    const ok = await performUpdate();
+    if (!ok) return;
+    try {
+      await startAiGenerate(image.trim());
+    } catch (err) {
+      // Never fail silently: say WHY the job did not start (the
+      // original photo is already saved either way).
+      console.error("[ai] startAiGenerate failed:", err);
+      const code =
+        err instanceof AiApiError
+          ? (err.code ?? `HTTP ${err.status}`)
+          : "NETWORK";
+      const reason =
+        code === "AI_LIMIT_REACHED"
+          ? tx("aiLimitReached")
+          : code === "AI_DISABLED"
+            ? tx("aiDisabled")
+            : code === "DEVICE_LIMIT"
+              ? tx("aiDeviceLimit")
+              : code === "NO_SESSION"
+                ? tx("aiNoSession")
+                : tx("aiStartFailed");
+      setFeedback({ kind: "error", text: `${reason} (${code})` });
+    }
+    void aiStatusQuery.refetch();
   }
 
   const tabClass = (active: boolean) =>
@@ -240,6 +322,63 @@ export default function ProfileClient({
               >
                 <X className="h-4 w-4" />
               </button>
+            </div>
+          )}
+
+          {/* AI photo banner: a running job's progress, or a finished
+              job waiting for the player to pick a render. The job
+              keeps running server-side even if the player left the
+              page — this is where they pick it back up. */}
+          {!isEditing && aiStatus?.activeJob && (
+            <div className="mt-5 rounded-3xl border border-gold-400/40 bg-card px-5 py-4 shadow">
+              <AiProgressView
+                jobId={aiStatus.activeJob.id}
+                initialJob={aiStatus.activeJob}
+                compact
+                onDone={() => void aiStatusQuery.refetch()}
+                onFailed={(job) => {
+                  setFeedback({
+                    kind: "error",
+                    text: job?.error
+                      ? `${tx("aiFailedText")} (${job.error})`
+                      : tx("aiFailedText"),
+                  });
+                  void aiStatusQuery.refetch();
+                }}
+              />
+            </div>
+          )}
+          {!isEditing && !aiStatus?.activeJob && aiStatus?.latestDoneJob && (
+            <div className="mt-5 rounded-3xl border border-gold-400/40 bg-card px-5 py-4 shadow">
+              {!aiPickerOpen ? (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="inline-flex items-center gap-2 text-sm font-bold text-foreground">
+                    <Sparkles className="h-4 w-4 text-gold-400" aria-hidden />
+                    {tx("aiDoneTitle")}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setAiPickerOpen(true)}
+                    className="rounded-xl bg-crimson-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500"
+                  >
+                    {tx("aiViewPhotos")}
+                  </button>
+                </div>
+              ) : (
+                <AiResultPicker
+                  job={aiStatus.latestDoneJob}
+                  onChosen={() => {
+                    setAiPickerOpen(false);
+                    setFeedback({ kind: "ok", text: t("profileSaved") });
+                    void aiStatusQuery.refetch();
+                    router.refresh();
+                  }}
+                  onKeptOriginal={() => {
+                    setAiPickerOpen(false);
+                    void aiStatusQuery.refetch();
+                  }}
+                />
+              )}
             </div>
           )}
 
@@ -476,7 +615,10 @@ export default function ProfileClient({
                       <input
                         type="url"
                         value={image}
-                        onChange={(e) => setImage(e.target.value)}
+                        onChange={(e) => {
+                          setImage(e.target.value);
+                          aiBypassRef.current = false;
+                        }}
                         placeholder="https://…"
                         className={inputClass}
                       />
@@ -674,6 +816,15 @@ export default function ProfileClient({
           </section>
 
           <div className="mt-5">{/* <ExpressSessionPanel /> */}</div>
+
+          {aiDialogOpen && (
+            <AiChoiceDialog
+              busy={busy}
+              onNormal={() => void handleAiNormalChoice()}
+              onGenerate={() => void handleAiGenerateChoice()}
+              onDismiss={() => setAiDialogOpen(false)}
+            />
+          )}
         </>
       )}
     </>

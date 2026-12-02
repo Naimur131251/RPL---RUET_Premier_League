@@ -5,6 +5,10 @@ import { emailOTP } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
 import { dbName } from "./mongodb";
 import { sendMail } from "./mail";
+import {
+  verificationCodeEmailHtml,
+  verificationLinkEmailHtml,
+} from "./mail-templates";
 
 /**
  * Better Auth server configuration (Phase 2 — auth foundation).
@@ -107,6 +111,7 @@ export const auth = betterAuth({
           `স্বাগতম ${user.name}!\n\n` +
           `RPL Tournament Management System-এ আপনার ইমেইল যাচাই করতে নিচের লিংকে যান:\n${url}\n\n` +
           `লিংকটি ১ ঘণ্টা পর্যন্ত কার্যকর থাকবে।`,
+        html: verificationLinkEmailHtml({ name: user.name, url }),
       });
     },
   },
@@ -199,6 +204,7 @@ export const auth = betterAuth({
             text:
               `RPL Tournament Management System-এ নিবন্ধনের জন্য আপনার ইমেইল যাচাইকরণ কোড:\n\n` +
               `${otp}\n\nকোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে।`,
+            html: verificationCodeEmailHtml(otp),
           });
         } else {
           console.log(

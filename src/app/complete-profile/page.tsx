@@ -26,6 +26,12 @@ import {
 } from "@/components/language/LanguageProvider";
 import { uploadImage } from "@/lib/upload";
 import { registerStep2Schema } from "@/lib/validations/auth";
+import {
+  AiChoiceDialog,
+  AiProgressView,
+  AiResultPicker,
+} from "@/components/profile/AiPhotoFlow";
+import { AiApiError, startAiGenerate, type AiJob } from "@/lib/ai-image-api";
 
 const POSITION_OPTIONS = [
   { value: "Batsman", label: "Batsman", bn: "ব্যাটসম্যান" },
@@ -71,6 +77,19 @@ export default function CompleteProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // AI photo flow: the choice popup, then progress / pick / failed
+  // views replace the form body (the original photo is already saved
+  // by then — see handleAiGenerateChoice).
+  const [showAiChoice, setShowAiChoice] = useState(false);
+  const [aiView, setAiView] = useState<"form" | "progress" | "pick" | "failed">(
+    "form",
+  );
+  const [aiJob, setAiJob] = useState<AiJob | null>(null);
+  // Why an AI start failed BEFORE any job existed (limit / disabled /
+  // no session / server unreachable) — shown on the failed view
+  // instead of silently finishing like a normal save.
+  const [aiFailReason, setAiFailReason] = useState<string | null>(null);
+  const [aiFailCode, setAiFailCode] = useState<string | null>(null);
 
   function clearImage() {
     setImage("");
@@ -100,10 +119,9 @@ export default function CompleteProfilePage() {
     }
   }
 
-  async function handleSave(event: FormEvent) {
-    event.preventDefault();
-    setError(null);
-    if (!email) return;
+  /** Validate the form fields; returns the parsed data or null
+   *  (with the error already shown). Shared by every save path. */
+  function validateForm() {
     const parsed = registerStep2Schema.safeParse({
       position,
       image,
@@ -114,8 +132,17 @@ export default function CompleteProfilePage() {
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "তথ্য সঠিক নয়");
-      return;
+      return null;
     }
+    return parsed.data;
+  }
+
+  /** The original save (POST /api/register/complete), unchanged.
+   *  Returns true when the profile was saved. */
+  async function performSave(): Promise<boolean> {
+    if (!email) return false;
+    const data = validateForm();
+    if (!data) return false;
     setSaving(true);
     try {
       const response = await fetch("/api/register/complete", {
@@ -123,33 +150,107 @@ export default function CompleteProfilePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email,
-          position: parsed.data.position || undefined,
-          image: parsed.data.image || undefined,
-          nickname: parsed.data.nickname || undefined,
-          battingStyle: parsed.data.battingStyle || undefined,
-          bowlingStyle: parsed.data.bowlingStyle || undefined,
-          jerseyNumber: parsed.data.jerseyNumber,
+          position: data.position || undefined,
+          image: data.image || undefined,
+          nickname: data.nickname || undefined,
+          battingStyle: data.battingStyle || undefined,
+          bowlingStyle: data.bowlingStyle || undefined,
+          jerseyNumber: data.jerseyNumber,
         }),
       });
-      const data = (await response.json().catch(() => ({}))) as {
+      const body = (await response.json().catch(() => ({}))) as {
         error?: string;
       };
       if (!response.ok) {
-        setError(data.error ?? t("profileSaveFailed"));
-        return;
+        setError(body.error ?? t("profileSaveFailed"));
+        return false;
       }
-      window.sessionStorage.removeItem("rpl:register-email");
-      // Show the tick-spark success animation first, then go to the
-      // dashboard (Coder's choice, 2026-12-01). Skip stays instant.
-      setSaved(true);
-      setTimeout(() => {
-        router.push("/player");
-        router.refresh();
-      }, 1800);
+      return true;
     } catch {
       setError(t("profileSaveFailed"));
+      return false;
     } finally {
       setSaving(false);
+    }
+  }
+
+  /** The tick-spark success animation, then the dashboard
+   *  (Coder's choice, 2026-12-01). Every finishing path ends here. */
+  function finishWithTick() {
+    window.sessionStorage.removeItem("rpl:register-email");
+    setSaved(true);
+    setTimeout(() => {
+      router.push("/player");
+      router.refresh();
+    }, 1800);
+  }
+
+  async function handleSave(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    if (!email) return;
+    // A NEW photo is set: ask normal-vs-AI first (the dialog's
+    // choices run the save themselves). No photo → straight save.
+    if (image.trim()) {
+      if (!validateForm()) return;
+      setShowAiChoice(true);
+      return;
+    }
+    if (await performSave()) finishWithTick();
+  }
+
+  /** Popup → Normal: the existing save, exactly as before. */
+  async function handleAiNormalChoice() {
+    setShowAiChoice(false);
+    if (await performSave()) finishWithTick();
+  }
+
+  /**
+   * Popup → AI: save the ORIGINAL photo first (the profile never
+   * waits empty), then queue the generation job and swap the card
+   * body to the progress view. When AI is unavailable (disabled,
+   * limit reached, no API session) the saved original simply stands
+   * and the flow finishes like a normal save.
+   */
+  async function handleAiGenerateChoice() {
+    setShowAiChoice(false);
+    const savedOk = await performSave();
+    if (!savedOk) return;
+    try {
+      const { job } = await startAiGenerate(image.trim());
+      setAiJob(job);
+      setAiView("progress");
+    } catch (err) {
+      if (
+        err instanceof AiApiError &&
+        err.code === "AI_JOB_ACTIVE" &&
+        err.job
+      ) {
+        // A job from an earlier attempt is still running — track it.
+        setAiJob(err.job);
+        setAiView("progress");
+        return;
+      }
+      // Never fail silently: say WHY the job did not start (the
+      // original photo is already saved either way).
+      console.error("[ai] startAiGenerate failed:", err);
+      const code =
+        err instanceof AiApiError
+          ? (err.code ?? `HTTP ${err.status}`)
+          : "NETWORK";
+      setAiFailCode(code);
+      setAiFailReason(
+        code === "AI_LIMIT_REACHED"
+          ? t("aiLimitReached" as MessageKey)
+          : code === "AI_DISABLED"
+            ? t("aiDisabled" as MessageKey)
+            : code === "DEVICE_LIMIT"
+              ? t("aiDeviceLimit" as MessageKey)
+              : code === "NO_SESSION"
+                ? t("aiNoSession" as MessageKey)
+                : t("aiStartFailed" as MessageKey),
+      );
+      setAiView("failed");
     }
   }
 
@@ -282,7 +383,7 @@ export default function CompleteProfilePage() {
                 </div>
               )}
 
-              {emailChecked && email && (
+              {emailChecked && email && aiView === "form" && (
                 <form onSubmit={handleSave} className="mt-6 space-y-5">
                   {/* Profile Photo Upload or URL */}
                   <div className="rounded-2xl border border-border bg-background/40 p-4">
@@ -564,7 +665,67 @@ export default function CompleteProfilePage() {
                   </button>
                 </form>
               )}
+
+              {emailChecked && email && aiView !== "form" && (
+                <div className="mt-6">
+                  {aiView === "progress" && aiJob && (
+                    <AiProgressView
+                      jobId={aiJob.id}
+                      initialJob={aiJob}
+                      onDone={(job) => {
+                        setAiJob(job);
+                        setAiView("pick");
+                      }}
+                      onFailed={(job) => {
+                        setAiJob(job);
+                        setAiFailCode(job.error ?? null);
+                        setAiView("failed");
+                      }}
+                    />
+                  )}
+                  {aiView === "pick" && aiJob && (
+                    <AiResultPicker
+                      job={aiJob}
+                      onChosen={() => finishWithTick()}
+                      onKeptOriginal={() => finishWithTick()}
+                    />
+                  )}
+                  {aiView === "failed" && (
+                    <div>
+                      <div className="rounded-2xl border border-status-red/30 bg-status-red/10 px-4 py-3.5">
+                        <p className="text-sm font-semibold text-status-red">
+                          {t("aiFailedText" as MessageKey)}
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                          {aiFailReason ?? t("aiRetryNote" as MessageKey)}
+                        </p>
+                        {aiFailCode && (
+                          <p className="mt-1 font-mono text-[11px] text-muted-foreground/70">
+                            {aiFailCode}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={finishWithTick}
+                        className="mt-4 w-full rounded-xl bg-crimson-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500"
+                      >
+                        {t("aiContinueWithOriginal" as MessageKey)}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </>
+          )}
+
+          {showAiChoice && (
+            <AiChoiceDialog
+              busy={saving}
+              onNormal={() => void handleAiNormalChoice()}
+              onGenerate={() => void handleAiGenerateChoice()}
+              onDismiss={() => setShowAiChoice(false)}
+            />
           )}
         </div>
       </section>
