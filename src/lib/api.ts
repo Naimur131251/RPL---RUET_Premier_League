@@ -63,7 +63,7 @@ export function clearTokens() {
 
 async function postJson(
   path: string,
-  body: unknown
+  body: unknown,
 ): Promise<{ response: Response; data: Record<string, unknown> }> {
   const response = await fetch(`${API_URL}${path}`, {
     method: "POST",
@@ -79,13 +79,10 @@ async function postJson(
 
 async function handleExchangeResponse(
   response: Response,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): Promise<ExchangeOutcome> {
   if (response.ok) {
-    storeTokens(
-      data.accessToken as string,
-      data.refreshToken as string
-    );
+    storeTokens(data.accessToken as string, data.refreshToken as string);
     return { status: "ok", user: data.user as ApiUser };
   }
   if (response.status === 409 && data.code === "DEVICE_LIMIT") {
@@ -108,7 +105,7 @@ async function handleExchangeResponse(
 
 /** Exchange a Better Auth session token for a JWT pair (device check). */
 export async function exchangeSession(
-  sessionToken: string
+  sessionToken: string,
 ): Promise<ExchangeOutcome> {
   try {
     const { response, data } = await postJson("/auth/exchange", {
@@ -126,7 +123,7 @@ export async function exchangeSession(
 
 /** Force-login on this device: the conflicting device is logged out. */
 export async function swapDevice(
-  sessionToken: string
+  sessionToken: string,
 ): Promise<ExchangeOutcome> {
   try {
     const { response, data } = await postJson("/auth/swap-device", {
@@ -216,13 +213,15 @@ export async function fetchMe(): Promise<ApiMe | null> {
 export interface UserPreferences {
   theme: "dark" | "light";
   language: "bn" | "en";
+  /** Floating chat bubble visibility (settings toggle; default ON). */
+  chatIcon: boolean;
 }
 
 /** Authenticated fetch with the stored access token; on a 401 it
  *  tries one token refresh and retries once (same pattern as fetchMe). */
 async function authorizedFetch(
   path: string,
-  init: RequestInit = {}
+  init: RequestInit = {},
 ): Promise<Response | null> {
   const accessToken = getAccessToken();
   if (!accessToken) return null;
@@ -235,7 +234,7 @@ async function authorizedFetch(
     if (response.status === 401 && (await refreshTokens())) {
       response = await fetch(
         `${API_URL}${path}`,
-        withAuth(getAccessToken() as string)
+        withAuth(getAccessToken() as string),
       );
     }
     return response;
@@ -270,7 +269,7 @@ export { authorizedFetch as authFetch };
  * so toggles keep working locally in dev without a database.
  */
 export async function patchPreferences(
-  patch: Partial<UserPreferences>
+  patch: Partial<UserPreferences>,
 ): Promise<UserPreferences | null> {
   const response = await authorizedFetch("/preferences", {
     method: "PATCH",

@@ -194,74 +194,76 @@ export default function PlayerTeamClient() {
         ) : teamQuery.data ? (
           <div className="space-y-6">
             {/* Club Overview Card (Split Layout) */}
-            <section className="rounded-3xl border border-border bg-card p-6 shadow-lg sm:p-7">
-              <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-                {/* Left: Logo + Club Title + Captain */}
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                  {teamQuery.data.team.logoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={teamQuery.data.team.logoUrl}
-                      alt={teamQuery.data.team.name ?? ""}
-                      className="h-20 w-20 shrink-0 rounded-2xl border border-border bg-navy-900 object-cover shadow"
-                    />
-                  ) : (
-                    <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-gold-400/30 bg-navy-900 text-2xl font-black text-gold-400 shadow">
-                      {(teamQuery.data.team.name ?? "?")
-                        .slice(0, 2)
-                        .toUpperCase()}
+            <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-lg">
+              <div className="p-6 sm:p-7">
+                <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+                  {/* Left: Logo + Club Title + Captain */}
+                  <div className="flex items-center gap-4">
+                    {teamQuery.data.team.logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={teamQuery.data.team.logoUrl}
+                        alt={teamQuery.data.team.name ?? ""}
+                        className="h-16 w-16 shrink-0 rounded-2xl border border-border bg-navy-900 object-cover shadow-sm sm:h-20 sm:w-20"
+                      />
+                    ) : (
+                      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-gold-400/30 bg-navy-900 text-xl font-black text-gold-400 shadow-sm sm:h-20 sm:w-20 sm:text-2xl">
+                        {(teamQuery.data.team.name ?? "?")
+                          .slice(0, 2)
+                          .toUpperCase()}
+                      </span>
+                    )}
+
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="truncate text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+                          {teamQuery.data.team.name}
+                        </h2>
+                        <StatusBadge status={teamQuery.data.team.status} />
+                      </div>
+
+                      <p className="inline-flex items-center gap-1.5 rounded-full border border-gold-400/25 bg-gold-400/10 px-3 py-1 text-xs font-semibold text-gold-400">
+                        <Crown className="h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          {t("captain")}:{" "}
+                          <strong className="font-bold text-foreground">
+                            {teamQuery.data.team.captainName ?? "—"}
+                          </strong>
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Right: Squad Summary */}
+                  <div className="flex items-center gap-3 self-start rounded-2xl border border-border bg-background/60 px-4 py-3 sm:self-auto">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson-600/15 text-crimson-500">
+                      <Users className="h-5 w-5" />
                     </span>
-                  )}
-
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h2 className="text-2xl font-extrabold tracking-tight text-foreground">
-                        {teamQuery.data.team.name}
-                      </h2>
-                      <StatusBadge status={teamQuery.data.team.status} />
-                    </div>
-
-                    <div className="inline-flex items-center gap-2 rounded-xl border border-gold-400/30 bg-gold-400/10 px-3 py-1.5 text-xs font-semibold text-gold-400">
-                      <Crown className="h-3.5 w-3.5" />
-                      <span>
-                        {t("captain")}:{" "}
-                        <strong className="text-foreground">
-                          {teamQuery.data.team.captainName ?? "—"}
-                        </strong>
-                      </span>
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        {t("roster")}
+                      </p>
+                      <p className="text-xl font-black text-foreground">
+                        {squad.length}{" "}
+                        <span className="text-xs font-medium text-muted-foreground">
+                          Members
+                        </span>
+                      </p>
                     </div>
                   </div>
                 </div>
 
-                {/* Right: Squad Summary Pill */}
-                <div className="flex items-center gap-3 self-start rounded-2xl border border-border bg-background/60 px-5 py-3.5 lg:self-auto">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-crimson-600/15 text-crimson-500">
-                    <Users className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {t("roster")}
-                    </p>
-                    <p className="text-2xl font-black text-foreground">
-                      {squad.length}{" "}
-                      <span className="text-xs font-medium text-muted-foreground">
-                        Members
-                      </span>
-                    </p>
-                  </div>
-                </div>
-              </div>
+                {teamQuery.data.team.description && (
+                  <p className="mt-5 rounded-2xl border border-border/70 bg-background/40 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+                    {teamQuery.data.team.description}
+                  </p>
+                )}
 
-              {teamQuery.data.team.description && (
-                <p className="mt-5 border-t border-border pt-4 text-sm leading-relaxed text-muted-foreground">
-                  {teamQuery.data.team.description}
+                <p className="mt-4 flex items-start gap-2.5 rounded-xl border border-border bg-card-elevated px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold-400" />
+                  <span>{t("teamCannotChange")}</span>
                 </p>
-              )}
-
-              <p className="mt-4 flex items-start gap-2 rounded-xl border border-border bg-card-elevated px-4 py-3 text-xs text-muted-foreground">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold-400" />
-                <span>{t("teamCannotChange")}</span>
-              </p>
+              </div>
             </section>
 
             {/* Squad Controls & List */}

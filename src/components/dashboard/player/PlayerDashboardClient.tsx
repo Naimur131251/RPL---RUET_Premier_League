@@ -57,7 +57,7 @@ export default function PlayerDashboardClient() {
                 </p>
               </div>
               {data.team && (
-                <div className="ml-auto flex items-center gap-3">
+                <div className="ml-0 flex items-center gap-3">
                   {data.team.logoUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -72,7 +72,9 @@ export default function PlayerDashboardClient() {
                     </p>
                     <p className="font-bold">{data.team.name}</p>
                   </div>
-                  <StatusBadge status={data.team.status} />
+                  <div className="ml-25">
+                    <StatusBadge status={data.team.status} />
+                  </div>                  
                 </div>
               )}
             </div>

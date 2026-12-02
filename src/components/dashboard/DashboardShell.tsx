@@ -16,6 +16,7 @@ import {
   ListChecks,
   Megaphone,
   Menu,
+  MessageCircle,
   Radio,
   Settings,
   Shield,
@@ -27,6 +28,8 @@ import {
 } from "lucide-react";
 import RoleSwitcher from "./RoleSwitcher";
 import NotificationBell from "./NotificationBell";
+import ChatUnreadBadge from "@/components/chat/ChatUnreadBadge";
+import FloatingChat from "@/components/chat/FloatingChat";
 import InstallPrompt from "@/components/InstallPrompt";
 import SignOutButton from "@/components/auth/SignOutButton";
 import ThemeToggle from "@/components/theme/ThemeToggle";
@@ -61,6 +64,8 @@ interface NavItem {
   href: string;
   labelKey: MessageKey;
   icon: LucideIcon;
+  /** Round 4: the chat item carries a live unread-count badge. */
+  badge?: "chat";
 }
 
 const CAPTAIN_NAV: NavItem[] = [
@@ -77,6 +82,12 @@ const CAPTAIN_NAV: NavItem[] = [
     icon: Megaphone,
   },
   { href: "/captain/notifications", labelKey: "notifications", icon: Bell },
+  {
+    href: "/captain/chat",
+    labelKey: "chat",
+    icon: MessageCircle,
+    badge: "chat",
+  },
   { href: "/captain/profile", labelKey: "profile", icon: User },
   { href: "/captain/settings", labelKey: "settings", icon: Settings },
 ];
@@ -91,6 +102,12 @@ const PLAYER_NAV: NavItem[] = [
   { href: "/player/standings", labelKey: "standings", icon: BarChart3 },
   { href: "/player/announcements", labelKey: "announcements", icon: Megaphone },
   { href: "/player/notifications", labelKey: "notifications", icon: Bell },
+  {
+    href: "/player/chat",
+    labelKey: "chat",
+    icon: MessageCircle,
+    badge: "chat",
+  },
   { href: "/player/settings", labelKey: "settings", icon: Settings },
 ];
 
@@ -113,6 +130,12 @@ const ADMIN_NAV: NavItem[] = [
   // application/result alerts, so the bell's page joins the admin
   // nav too (the original plan nav did not list it).
   { href: "/admin/notifications", labelKey: "notifications", icon: Bell },
+  {
+    href: "/admin/chat",
+    labelKey: "chat",
+    icon: MessageCircle,
+    badge: "chat",
+  },
   { href: "/admin/moderation", labelKey: "reportsModeration", icon: Flag },
   { href: "/admin/activity-logs", labelKey: "activityLogs", icon: History },
   { href: "/admin/settings", labelKey: "systemSettings", icon: Settings },
@@ -283,6 +306,7 @@ function ShellInner({
       >
         <Icon className="h-4.5 w-4.5 shrink-0" aria-hidden />
         {t(item.labelKey)}
+        {item.badge === "chat" && <ChatUnreadBadge />}
       </Link>
     );
   };
@@ -366,6 +390,9 @@ function ShellInner({
           </button>
         </nav>
       </div>
+
+      {/* Round 4 follow-up: floating chat bubble — every dashboard page. */}
+      <FloatingChat />
 
       {/* Mobile "More" panel */}
       {moreOpen && (

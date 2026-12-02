@@ -4,6 +4,7 @@ import { Suspense, useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import PublicHeader from "./PublicHeader";
 import PublicFooter from "./PublicFooter";
+import FloatingChat from "@/components/chat/FloatingChat";
 
 /**
  * Shell for all public pages (Phase 5): public header + footer and a
@@ -17,9 +18,13 @@ export default function PublicShell({ children }: { children: ReactNode }) {
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { retry: false, staleTime: 30_000, refetchOnWindowFocus: false },
+          queries: {
+            retry: false,
+            staleTime: 30_000,
+            refetchOnWindowFocus: false,
+          },
         },
-      })
+      }),
   );
 
   return (
@@ -34,6 +39,12 @@ export default function PublicShell({ children }: { children: ReactNode }) {
           {children}
         </main>
         <PublicFooter />
+        {/* Round 4 follow-up: the floating chat bubble also lives on
+            public pages — FloatingChat hides itself when signed out.
+            Suspense for the same usePathname reason as the header. */}
+        <Suspense fallback={null}>
+          <FloatingChat />
+        </Suspense>
       </div>
     </QueryClientProvider>
   );
