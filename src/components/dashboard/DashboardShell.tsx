@@ -309,7 +309,7 @@ function ShellInner({
         className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
           active
             ? "bg-gold-400 font-semibold text-navy-950"
-            : "text-slate-200 hover:bg-navy-900 hover:text-white"
+            : "text-chrome-muted hover:bg-chrome-hover hover:text-chrome-foreground"
         }`}
       >
         <Icon className="h-4.5 w-4.5 shrink-0" aria-hidden />
@@ -322,15 +322,20 @@ function ShellInner({
   return (
     <div className="flex min-h-full flex-1">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-navy-950 text-white md:flex">
-        <div className="border-b border-white/10 px-5 py-5">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-chrome-border bg-chrome text-chrome-foreground md:flex">
+        <div className="border-b border-chrome-border px-5 py-5">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-base font-extrabold leading-tight text-gold-400">
-              {t("appName")}
-            </p>
+            {/* এখানেও <p> এর বদলে <div> ব্যবহার করুন */}
+            <Link href="/">
+              <div className="text-base font-extrabold leading-tight text-amber-600 dark:text-gold-400">
+                {t("appName")}
+                <div className="font-normal text-base">RUET Premier League</div>
+              </div>
+            </Link>
             <NotificationBell role={role} userId={userId} />
           </div>
-          <p className="mt-1.5 text-sm text-slate-300">
+
+          <p className="mt-1.5 text-sm text-chrome-muted">
             {userName} · {roleLabel(role as Role)}
           </p>
         </div>
@@ -340,7 +345,7 @@ function ShellInner({
         >
           {nav.map((item) => navLink(item))}
         </nav>
-        <div className="space-y-3 border-t border-white/10 px-4 py-4">
+        <div className="space-y-3 border-t border-chrome-border px-4 py-4">
           <RoleSwitcher roles={roles} />
           <SignOutButton />
         </div>
@@ -348,13 +353,12 @@ function ShellInner({
 
       <div className="flex min-h-full min-w-0 flex-1 flex-col md:pl-64">
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-navy-950 px-4 py-3 text-white md:hidden">
-          <p className="truncate text-sm font-extrabold text-gold-400">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-chrome-border bg-chrome px-4 py-3 text-chrome-foreground md:hidden">
+          <p className="truncate text-sm font-extrabold text-amber-600 dark:text-gold-400">
             <Link href="/">{t("appName")}</Link>
           </p>
           <div className="flex items-center gap-1">
             <NotificationBell role={role} userId={userId} />
-            {/* <SignOutButton /> */}
           </div>
         </header>
 
@@ -367,7 +371,7 @@ function ShellInner({
 
         {/* Mobile bottom navigation */}
         <nav
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/10 bg-navy-950 text-white md:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-chrome-border bg-chrome text-chrome-foreground md:hidden"
           aria-label={t("dashboard")}
         >
           {bottomItems.map((item) => {
@@ -378,8 +382,10 @@ function ShellInner({
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-medium ${
-                  active ? "text-gold-400" : "text-slate-300"
+                className={`flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-medium transition-colors ${
+                  active
+                    ? "font-semibold text-amber-600 dark:text-gold-400"
+                    : "text-chrome-muted hover:text-chrome-foreground"
                 }`}
               >
                 <Icon className="h-5 w-5" aria-hidden />
@@ -390,7 +396,7 @@ function ShellInner({
           <button
             type="button"
             onClick={() => setMoreOpen(true)}
-            className="flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-medium text-slate-300"
+            className="flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-medium text-chrome-muted transition-colors hover:text-chrome-foreground"
             aria-haspopup="dialog"
           >
             <Menu className="h-5 w-5" aria-hidden />
@@ -405,24 +411,24 @@ function ShellInner({
       {/* Mobile "More" panel */}
       {moreOpen && (
         <div
-          className="fixed inset-0 z-40 flex items-end bg-black/60 md:hidden"
+          className="fixed inset-0 z-40 flex items-end bg-black/60 backdrop-blur-[1px] md:hidden"
           role="dialog"
           aria-modal="true"
           aria-label={t("more")}
           onClick={() => setMoreOpen(false)}
         >
           <div
-            className="max-h-[80vh] w-full overflow-y-auto rounded-t-3xl bg-navy-950 px-5 pb-8 pt-4 text-white"
+            className="max-h-[80vh] w-full overflow-y-auto rounded-t-3xl border-t border-chrome-border bg-chrome px-5 pb-8 pt-4 text-chrome-foreground shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-sm font-bold text-gold-400">
+              <p className="text-sm font-bold text-amber-600 dark:text-gold-400">
                 {userName} · {roleLabel(role as Role)}
               </p>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
-                className="rounded-full border border-white/20 p-1.5"
+                className="rounded-full border border-chrome-border p-1.5 text-chrome-foreground hover:bg-black/5 dark:hover:bg-white/10"
                 aria-label={t("cancel")}
               >
                 <X className="h-4 w-4" aria-hidden />
@@ -431,12 +437,18 @@ function ShellInner({
             <nav className="grid grid-cols-2 gap-1.5" aria-label={t("more")}>
               {moreItems.map((item) => navLink(item, () => setMoreOpen(false)))}
             </nav>
-            <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
+            <div className="mt-4 space-y-3 border-t border-chrome-border pt-4">
               <RoleSwitcher roles={roles} />
               <div className="grid grid-cols-2 gap-3">
-                <ThemeToggle />
-                <LanguageToggle />
-                <SignOutButton />
+                <div className="flex justify-center [&_button]:text-chrome-foreground [&_div]:border-chrome-border [&_div]:bg-slate-200/70 dark:[&_div]:bg-slate-800">
+                  <ThemeToggle />
+                </div>
+                <div className="flex justify-center [&_div]:border-chrome-border">
+                  <LanguageToggle />
+                </div>
+                <div className="col-span-2">
+                  <SignOutButton />
+                </div>
               </div>
             </div>
           </div>

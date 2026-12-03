@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import ChatClient from "@/components/chat/ChatClient";
-import RplLoader from "@/components/RplLoader";
+import LoadingFallback from "@/components/LoadingFallback";
 
 /**
  * Group chat — captain view (Modification Round 4): the captain's
@@ -11,13 +11,7 @@ import RplLoader from "@/components/RplLoader";
  */
 export default function Page() {
   return (
-    <Suspense
-      fallback={
-        <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-6 py-10">
-          <RplLoader />
-        </main>
-      }
-    >
+    <Suspense fallback={<LoadingFallback />}>
       <DashboardLayout role="captain">
         <ChatClient />
       </DashboardLayout>

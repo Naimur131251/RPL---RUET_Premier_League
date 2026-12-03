@@ -36,34 +36,38 @@ export default function PlayerDashboardClient() {
         {data && (
           <>
             {/* Identity + team card */}
-            <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-6 shadow">
-              {data.player.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={data.player.image}
-                  alt={data.player.name ?? ""}
-                  className="h-16 w-16 rounded-full object-cover"
-                />
-              ) : (
-                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-navy-900 text-lg font-bold text-gold-400">
-                  {(data.player.name ?? "?").slice(0, 2).toUpperCase()}
-                </span>
-              )}
-              <div className="min-w-0">
-                <p className="text-xl font-extrabold">{data.player.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {data.player.position ?? "—"} ·{" "}
-                  {data.player.roles.join(", ")}
-                </p>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
+              <div className="flex items-center gap-4">
+                {data.player.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={data.player.image}
+                    alt={data.player.name ?? ""}
+                    className="h-20 w-20 shrink-0 rounded-2xl border-2 border-border/80 object-cover shadow-sm"
+                  />
+                ) : (
+                  <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border-2 border-gold-400/30 bg-navy-900 text-xl font-bold text-gold-400 shadow-sm">
+                    {(data.player.name ?? "?").slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+
+                <div className="min-w-0">
+                  <p className="text-xl font-extrabold">{data.player.name}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {data.player.position ?? "—"} ·{" "}
+                    {data.player.roles.join(", ")}
+                  </p>
+                </div>
               </div>
+
               {data.team && (
-                <div className="ml-0 flex items-center gap-3">
+                <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-card-elevated px-4 py-2.5">
                   {data.team.logoUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={data.team.logoUrl}
                       alt={data.team.name ?? ""}
-                      className="h-10 w-10 rounded-xl object-cover"
+                      className="h-10 w-10 shrink-0 rounded-xl object-cover"
                     />
                   )}
                   <div>
@@ -72,9 +76,9 @@ export default function PlayerDashboardClient() {
                     </p>
                     <p className="font-bold">{data.team.name}</p>
                   </div>
-                  <div className="ml-25">
+                  <div className="ml-2">
                     <StatusBadge status={data.team.status} />
-                  </div>                  
+                  </div>
                 </div>
               )}
             </div>

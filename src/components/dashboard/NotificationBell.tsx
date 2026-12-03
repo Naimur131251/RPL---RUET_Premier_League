@@ -69,7 +69,7 @@ export default function NotificationBell({
     <Link
       href={`/${role}/notifications`}
       aria-label={t("notifications")}
-      className="relative shrink-0 rounded-full p-2 text-slate-200 transition hover:bg-navy-900 hover:text-white"
+      className="relative shrink-0 rounded-full p-2 text-chrome-muted transition hover:bg-chrome-hover hover:text-chrome-foreground"
     >
       <Bell className="h-5 w-5" aria-hidden />
       {count > 0 && (

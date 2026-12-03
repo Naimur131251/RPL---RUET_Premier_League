@@ -9,6 +9,7 @@ import {
   // Award,
   // LayoutDashboard,
 } from "lucide-react";
+import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import PublicShell from "@/components/public/PublicShell";
 import TournamentCard from "@/components/public/TournamentCard";
@@ -38,36 +39,160 @@ function HomeContent() {
   return (
     <div className="space-y-12">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-linear-to-br from-navy-950 via-navy-900 to-crimson-600 px-6 py-12 text-white shadow-xl sm:px-12 sm:py-16">
-        <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-gold-400/15 blur-3xl" />
+      <motion.section
+        initial={{ opacity: 0, y: 16 }}
+        animate={{
+          opacity: 1,
+          y: 0,
+          backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"],
+        }}
+        transition={{
+          opacity: { duration: 0.6, ease: "easeOut" },
+          y: { duration: 0.6, ease: "easeOut" },
+          backgroundPosition: {
+            duration: 10,
+            repeat: Infinity,
+            ease: "easeInOut",
+          },
+        }}
+        style={{ backgroundSize: "200% 200%" }}
+        className="group relative overflow-hidden rounded-3xl border border-white/10 bg-linear-to-br from-navy-950 via-navy-900 to-crimson-600 px-6 py-12 text-white shadow-xl sm:px-12 sm:py-16"
+      >
+        {/* ব্যাকগ্রাউন্ডে অতিরিক্ত স্মুথ ক্রিমসন-গোল্ড ওয়েভ লেয়ার */}
+        <motion.div
+          animate={{
+            opacity: [0.35, 0.75, 0.35],
+            scale: [1, 1.08, 1],
+          }}
+          transition={{
+            duration: 7,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+          className="pointer-events-none absolute inset-0 bg-linear-to-tr from-transparent via-crimson-600/25 to-gold-400/15"
+        />
+
+        {/* ১. চলমান ফ্লোটিং গোল্ড গ্লো অরব */}
+        <motion.div
+          animate={{
+            x: [0, 28, -16, 0],
+            y: [0, -22, 18, 0],
+            scale: [1, 1.18, 0.94, 1],
+          }}
+          transition={{
+            duration: 9,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-gold-400/20 blur-3xl"
+        />
+
+        {/* ২. চলমান ফ্লোটিং ক্রিমসন গ্লো অরব */}
+        <motion.div
+          animate={{
+            x: [0, -24, 18, 0],
+            y: [0, 20, -16, 0],
+            scale: [1, 1.15, 0.92, 1],
+          }}
+          transition={{
+            duration: 11,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+          className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-crimson-500/25 blur-3xl"
+        />
+
         <div className="relative max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-gold-400/30 bg-gold-400/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-gold-400">
-            <Trophy className="h-3.5 w-3.5" aria-hidden />
-            {t("heroTagline")}
-          </span>
-          <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
+          {/* ৩. অ্যাপ ব্যাজ + চলমান ট্রফি অ্যানিমেশন */}
+          <motion.span
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+            className="inline-flex items-center gap-2 rounded-full border border-gold-400/30 bg-gold-400/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-gold-400 shadow-sm backdrop-blur-sm"
+          >
+            <motion.span
+              animate={{
+                rotate: [0, -14, 14, -8, 8, 0],
+                scale: [1, 1.12, 1],
+              }}
+              transition={{
+                duration: 3.5,
+                repeat: Infinity,
+                repeatDelay: 1.5,
+                ease: "easeInOut",
+              }}
+              className="inline-flex"
+            >
+              <Trophy className="h-3.5 w-3.5" aria-hidden />
+            </motion.span>
             {t("appName")}
-          </h1>
-          <p className="mt-4 text-base leading-relaxed text-slate-200 sm:text-lg">
+          </motion.span>
+
+          {/* ৪. মেইন হিরো হেডিং */}
+          <motion.h1
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.2 }}
+            className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl"
+          >
+            {t("heroTagline")}
+          </motion.h1>
+
+          {/* ৫. সাবটাইটেল */}
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.3 }}
+            className="mt-4 text-base leading-relaxed text-slate-200 sm:text-lg"
+          >
             {t("heroSubtitle")}
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="/tournaments"
-              className="inline-flex items-center gap-2 rounded-full bg-gold-400 px-6 py-3 text-sm font-bold text-navy-950 shadow-md transition hover:bg-gold-500"
+          </motion.p>
+
+          {/* ৬. CTA বাটন (অটো শাইন + চলমান অ্যারো বাউন্স) */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.4 }}
+            className="mt-8 flex flex-wrap gap-3"
+          >
+            <motion.div
+              whileHover={{ scale: 1.03, y: -2 }}
+              whileTap={{ scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 400, damping: 20 }}
             >
-              <span>{t("exploreTournaments")}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
-            {/* <Link
-              href="/register"
-              className="rounded-full border border-white/30 bg-white/5 px-6 py-3 text-sm font-bold text-white backdrop-blur-sm transition hover:border-white/60 hover:bg-white/15"
-            >
-              {t("register")}
-            </Link> */}
-          </div>
+              <Link
+                href="/tournaments"
+                className="relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-gold-400 px-6 py-3 text-sm font-bold text-navy-950 shadow-lg shadow-gold-400/20 transition-colors hover:bg-gold-500"
+              >
+                <motion.span
+                  animate={{ x: ["-120%", "220%"] }}
+                  transition={{
+                    duration: 1.4,
+                    repeat: Infinity,
+                    repeatDelay: 2.8,
+                    ease: "easeInOut",
+                  }}
+                  className="pointer-events-none absolute inset-0 w-1/2 -skew-x-12 bg-linear-to-r from-transparent via-white/50 to-transparent"
+                />
+
+                <span className="relative">{t("exploreTournaments")}</span>
+
+                <motion.span
+                  animate={{ x: [0, 5, 0] }}
+                  transition={{
+                    duration: 1.5,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                  className="relative inline-flex"
+                >
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </motion.span>
+              </Link>
+            </motion.div>
+          </motion.div>
         </div>
-      </section>
+      </motion.section>
 
       <PublicResultNotice result={result} />
 

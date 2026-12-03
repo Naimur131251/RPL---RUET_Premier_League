@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { KeyRound, Mail, Phone, User, Eye, EyeOff } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { emailCodeSchema, registerStep1Schema } from "@/lib/validations/auth";
+import { useLanguage } from "@/components/language/LanguageProvider";
 
 type Stage = "details" | "email-code";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [stage, setStage] = useState<Stage>("details");
   const [name, setName] = useState("");
@@ -34,7 +36,7 @@ export default function RegisterPage() {
       pin,
     });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "তথ্য সঠিক নয়");
+      setError(parsed.error.issues[0]?.message ?? t("invalidInfo"));
       return;
     }
     setLoading(true);
@@ -48,14 +50,14 @@ export default function RegisterPage() {
         error?: string;
       };
       if (!response.ok) {
-        setError(data.error ?? "অ্যাকাউন্ট তৈরি করা যায়নি");
+        setError(data.error ?? t("accountCreateFailed"));
         return;
       }
       setEmail(parsed.data.email);
       setStage("email-code");
-      setInfo("আপনার Gmail-এ ৬ ডিজিটের যাচাইকরণ কোড পাঠানো হয়েছে।");
+      setInfo(t("codeSentToGmail"));
     } catch {
-      setError("সার্ভারের সাথে যোগাযোগ করা যাচ্ছে না, আবার চেষ্টা করুন");
+      setError(t("serverUnreachable"));
     } finally {
       setLoading(false);
     }
@@ -67,7 +69,7 @@ export default function RegisterPage() {
     setInfo(null);
     const parsed = emailCodeSchema.safeParse({ email, code });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "কোড সঠিক নয়");
+      setError(parsed.error.issues[0]?.message ?? t("invalidCode"));
       return;
     }
     setLoading(true);
@@ -77,7 +79,7 @@ export default function RegisterPage() {
     });
     if (verifyError) {
       setLoading(false);
-      setError(verifyError.message ?? "কোড মেলেনি, আবার চেষ্টা করুন");
+      setError(verifyError.message ?? t("codeMismatchRetry"));
       return;
     }
 
@@ -85,7 +87,7 @@ export default function RegisterPage() {
     // পাঠানো হচ্ছে। Tick-spark success animation-টা এখন ওই পেজে
     // Save করার পর দেখায়, তারপর dashboard (2026-12-01-এ Coder-এর
     // সিদ্ধান্ত) — তাই এখানে আর কোনো animation রাখা হয়নি।
-    setInfo("ইমেইল যাচাই সম্পন্ন হয়েছে! প্রোফাইল পূরণের ধাপে নেওয়া হচ্ছে…");
+    setInfo(t("emailVerifiedRedirect"));
     try {
       await fetch("/api/pin-login", {
         method: "POST",
@@ -111,10 +113,10 @@ export default function RegisterPage() {
       });
     setLoading(false);
     if (resendError) {
-      setError(resendError.message ?? "কোড আবার পাঠানো যায়নি");
+      setError(resendError.message ?? t("resendCodeFailed"));
       return;
     }
-    setInfo("নতুন কোড পাঠানো হয়েছে।");
+    setInfo(t("newCodeSent"));
   }
 
   const inputClass =
@@ -129,20 +131,19 @@ export default function RegisterPage() {
       <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-xl">
         <div className="p-6 sm:p-8">
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            নিবন্ধন
+            {t("registerTitle")}
           </h1>
 
           {/* STAGE 1: DETAILS */}
           {stage === "details" && (
             <form onSubmit={handleDetails} className="mt-6 space-y-4">
               <p className="text-sm leading-relaxed text-muted-foreground">
-                আপনার নাম, ফোন নম্বর, Gmail ঠিকানা ও একটি ৪ ডিজিটের পিন দিন।
-                Gmail-এ একটি যাচাইকরণ কোড পাঠানো হবে।
+                {t("registerSubtitle")}
               </p>
 
               <div>
                 <label htmlFor="name" className={labelClass}>
-                  পুরো নাম
+                  {t("fullName")}
                 </label>
                 <div className="relative">
                   <User
@@ -153,7 +154,7 @@ export default function RegisterPage() {
                     id="name"
                     type="text"
                     autoComplete="name"
-                    placeholder="আপনার পুরো নাম"
+                    placeholder={t("fullNamePlaceholder")}
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                     className={`${inputClass} pl-10`}
@@ -163,7 +164,7 @@ export default function RegisterPage() {
 
               <div>
                 <label htmlFor="phone" className={labelClass}>
-                  ফোন নম্বর
+                  {t("phone")}
                 </label>
                 <div className="relative">
                   <Phone
@@ -182,14 +183,13 @@ export default function RegisterPage() {
                   />
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর — সাইন ইন এই নম্বর দিয়েই
-                  হবে
+                  {t("registerPhoneHint")}
                 </p>
               </div>
 
               <div>
                 <label htmlFor="email" className={labelClass}>
-                  Gmail ঠিকানা
+                  {t("gmailAddress")}
                 </label>
                 <div className="relative">
                   <Mail
@@ -210,7 +210,7 @@ export default function RegisterPage() {
 
               <div>
                 <label htmlFor="pin" className={labelClass}>
-                  পিন (৪ ডিজিট)
+                  {t("pinWithDigits")}
                 </label>
                 <div className="relative">
                   <KeyRound
@@ -231,7 +231,7 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowPin((prev) => !prev)}
-                    aria-label={showPin ? "পিন লুকান" : "পিন দেখুন"}
+                    aria-label={showPin ? t("hidePin") : t("showPin")}
                     className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition hover:text-foreground"
                   >
                     {showPin ? (
@@ -242,7 +242,7 @@ export default function RegisterPage() {
                   </button>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  পরে ফোন নম্বর ও এই পিন দিয়েই সাইন ইন করবেন — পিনটি মনে রাখুন
+                  {t("pinRememberHint")}
                 </p>
               </div>
 
@@ -257,7 +257,7 @@ export default function RegisterPage() {
                 disabled={loading}
                 className={primaryButtonClass}
               >
-                {loading ? "কোড পাঠানো হচ্ছে…" : "যাচাইকরণ কোড পাঠান"}
+                {loading ? t("sendingCode") : t("sendVerificationCode")}
               </button>
             </form>
           )}
@@ -267,12 +267,12 @@ export default function RegisterPage() {
             <form onSubmit={handleVerifyEmail} className="mt-6 space-y-4">
               <div className="rounded-2xl border border-border bg-background/50 px-4 py-3.5 text-sm leading-relaxed">
                 <span className="font-bold text-foreground">{email}</span>{" "}
-                ঠিকানায় কোড পাঠানো হয়েছে। কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে।
+                {t("regCodeSentBody")}
               </div>
 
               <div>
                 <label htmlFor="email-code-0" className={labelClass}>
-                  ইমেইল যাচাইকরণ কোড
+                  {t("emailVerificationCode")}
                 </label>
 
                 <div
@@ -302,7 +302,10 @@ export default function RegisterPage() {
                         inputMode="numeric"
                         autoComplete={idx === 0 ? "one-time-code" : "off"}
                         maxLength={1}
-                        aria-label={`কোডের ${idx + 1} নম্বর ডিজিট`}
+                        aria-label={t("codeDigitAria").replace(
+                          "{n}",
+                          String(idx + 1),
+                        )}
                         value={digit}
                         onChange={(e) => {
                           const val = e.target.value
@@ -366,7 +369,7 @@ export default function RegisterPage() {
                 disabled={loading}
                 className={primaryButtonClass}
               >
-                {loading ? "যাচাই করা হচ্ছে…" : "কোড যাচাই করুন"}
+                {loading ? t("verifying") : t("verifyCodeButton")}
               </button>
 
               <div className="text-center">
@@ -376,29 +379,26 @@ export default function RegisterPage() {
                   disabled={loading}
                   className="text-xs font-semibold text-muted-foreground underline-offset-4 transition hover:text-crimson-500 hover:underline disabled:opacity-60"
                 >
-                  কোড আবার পাঠান
+                  {t("resendCode")}
                 </button>
               </div>
 
               <div className="rounded-xl border border-status-amber/40 bg-status-amber/10 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
                 <span className="font-semibold text-status-amber">
-                  ডেভ মোড:
+                  {t("devModeLabel")}
                 </span>{" "}
-                Gmail mail setup করা না থাকলে যাচাইকরণ কোডটি ইমেইলে যাবে না —
-                Next.js server console-এ{" "}
-                <span className="font-mono">[DEV MAIL]</span> লেখা দিয়ে কোডটি
-                দেখা যাবে।
+                {t("regDevMailNote")}
               </div>
             </form>
           )}
 
           <p className="mt-6 border-t border-border/60 pt-5 text-center text-sm text-muted-foreground">
-            ইতিমধ্যে অ্যাকাউন্ট আছে?{" "}
+            {t("alreadyHaveAccount")}{" "}
             <Link
               href="/login"
               className="font-semibold text-crimson-500 underline-offset-4 hover:underline"
             >
-              সাইন ইন করুন
+              {t("signInNow")}
             </Link>
           </p>
         </div>

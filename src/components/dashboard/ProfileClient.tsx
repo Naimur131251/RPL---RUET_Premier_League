@@ -76,7 +76,7 @@ export default function ProfileClient({
   showStats?: boolean;
 }) {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const tx = (key: string) => t(key as MessageKey);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -129,7 +129,7 @@ export default function ProfileClient({
     } catch (err) {
       setFeedback({
         kind: "error",
-        text: err instanceof Error ? err.message : "ছবি আপলোড করা যায়নি",
+        text: err instanceof Error ? err.message : t("imageUploadFailed"),
       });
       setImageMode("url");
     } finally {
@@ -271,12 +271,12 @@ export default function ProfileClient({
                   <button
                     type="button"
                     onClick={cancelEditing}
-                    title="Cancel"
-                    aria-label="Cancel"
+                    title={t("cancel")}
+                    aria-label={t("cancel")}
                     className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-navy-950/75 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:border-status-red hover:text-status-red"
                   >
                     <X className="h-3.5 w-3.5" />
-                    <span>বাতিল</span>
+                    <span>{t("cancel")}</span>
                   </button>
                 )}
               </div>
@@ -446,7 +446,7 @@ export default function ProfileClient({
                           }`}
                         >
                           <Upload className="h-3 w-3" />
-                          আপলোড
+                          {t("upload")}
                         </button>
                         <button
                           type="button"
@@ -468,8 +468,8 @@ export default function ProfileClient({
                         <Upload className="h-5 w-5 text-crimson-500" />
                         <span className="mt-1.5 text-xs font-semibold text-foreground">
                           {uploading
-                            ? "ছবি আপলোড হচ্ছে…"
-                            : "নতুন ছবি নির্বাচন করতে ক্লিক করুন"}
+                            ? t("uploadingImage")
+                            : t("selectNewPhoto")}
                         </span>
                         <input
                           ref={fileInputRef}
@@ -573,10 +573,10 @@ export default function ProfileClient({
                             <div className="flex items-center justify-between">
                               <div>
                                 <p className="text-sm font-semibold text-foreground">
-                                  {opt.label}
+                                  {lang === "bn" ? opt.bn : opt.label}
                                 </p>
                                 <p className="text-[11px] text-muted-foreground">
-                                  {opt.bn}
+                                  {lang === "bn" ? opt.label : opt.bn}
                                 </p>
                               </div>
                               <span
@@ -666,14 +666,14 @@ export default function ProfileClient({
                       disabled={busy}
                       className="flex shrink-0 items-center justify-center rounded-xl border border-border bg-background/70 px-5 py-3 text-sm font-semibold text-foreground/85 transition hover:border-status-red/50 hover:text-status-red disabled:opacity-60"
                     >
-                      বাতিল
+                      {t("cancel")}
                     </button>
                     <button
                       type="submit"
                       disabled={busy || uploading}
                       className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-crimson-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500 disabled:opacity-60"
                     >
-                      {busy ? "আপডেট হচ্ছে…" : "Update"}
+                      {busy ? t("updating") : t("update")}
                     </button>
                   </div>
                 </form>

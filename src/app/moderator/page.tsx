@@ -1,3 +1,4 @@
+import LoadingFallback from "@/components/LoadingFallback";
 import { Suspense } from "react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import ModeratorDashboardClient from "@/components/dashboard/moderator/ModeratorDashboardClient";
@@ -11,11 +12,7 @@ import ModeratorDashboardClient from "@/components/dashboard/moderator/Moderator
  */
 export default function Page() {
   return (
-    <Suspense
-      fallback={
-        <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-6 py-10"><p className="text-muted-foreground">লোড হচ্ছে…</p></main>
-      }
-    >
+    <Suspense fallback={<LoadingFallback />}>
       <DashboardLayout role="moderator">
         <ModeratorDashboardClient />
       </DashboardLayout>

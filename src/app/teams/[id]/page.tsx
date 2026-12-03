@@ -97,7 +97,7 @@ function TeamDetailsContent({ id }: { id: string }) {
                     <img
                       src={player.image}
                       alt={player.name ?? ""}
-                      className="h-11 w-11 rounded-full object-cover"
+                      className="h-11 w-11 rounded-xl object-cover"
                     />
                   ) : (
                     <span className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-900 text-xs font-bold text-gold-400">

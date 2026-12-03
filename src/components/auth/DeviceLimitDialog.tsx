@@ -2,6 +2,7 @@
 
 import { MonitorSmartphone } from "lucide-react";
 import type { ExistingDevice } from "@/lib/api";
+import { useLanguage } from "@/components/language/LanguageProvider";
 
 /**
  * Device-limit popup (Phase 3). Shown when POST /auth/exchange answers
@@ -24,13 +25,19 @@ export default function DeviceLimitDialog({
   onSwap: () => void;
   swapping: boolean;
 }) {
+  const { t, lang } = useLanguage();
   const deviceTypeLabel =
-    existingDevice.deviceType === "phone" ? "ফোন" : "Windows ওয়েব";
+    existingDevice.deviceType === "phone"
+      ? t("deviceTypePhone")
+      : t("deviceTypeWindows");
   const lastActive = existingDevice.lastActiveAt
-    ? new Date(existingDevice.lastActiveAt).toLocaleString("bn-BD", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      })
+    ? new Date(existingDevice.lastActiveAt).toLocaleString(
+        lang === "bn" ? "bn-BD" : "en-GB",
+        {
+          dateStyle: "medium",
+          timeStyle: "short",
+        },
+      )
     : null;
 
   return (
@@ -46,26 +53,23 @@ export default function DeviceLimitDialog({
             <MonitorSmartphone className="h-5 w-5" aria-hidden />
           </span>
           <h2 id="device-limit-title" className="text-lg font-bold">
-            ইতিমধ্যে অন্য ডিভাইসে লগ ইন আছে
+            {t("deviceLimitTitle")}
           </h2>
         </div>
 
         <p className="mt-4 text-sm text-muted-foreground">
-          এই অ্যাকাউন্টটি ইতিমধ্যে একটি {deviceTypeLabel} ডিভাইসে লগ ইন
-          আছে:
+          {t("deviceLimitBody").replace("{deviceType}", deviceTypeLabel)}
         </p>
         <div className="mt-3 rounded-xl bg-card-elevated px-4 py-3 text-sm">
           <p className="font-semibold">{existingDevice.deviceName}</p>
           {lastActive && (
             <p className="mt-0.5 text-xs text-muted-foreground">
-              শেষ সক্রিয়: {lastActive}
+              {t("lastActiveLabel")} {lastActive}
             </p>
           )}
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
-          একটি অ্যাকাউন্টে একই ধরনের সর্বোচ্চ একটি ডিভাইসেই লগ ইন থাকা
-          যায়। Swap করলে আগের ডিভাইসটি লগ আউট হয়ে যাবে এবং এই
-          ডিভাইসে লগ ইন সম্পন্ন হবে।
+          {t("deviceLimitExplain")}
         </p>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -75,7 +79,7 @@ export default function DeviceLimitDialog({
             disabled={swapping}
             className="flex-1 rounded-full border border-border px-4 py-2.5 text-sm font-semibold transition hover:bg-card-elevated disabled:opacity-60"
           >
-            বাতিল
+            {t("cancel")}
           </button>
           <button
             type="button"
@@ -83,7 +87,7 @@ export default function DeviceLimitDialog({
             disabled={swapping}
             className="flex-1 rounded-full bg-crimson-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
           >
-            {swapping ? "Swap হচ্ছে…" : "Swap — এই ডিভাইসে লগ ইন করুন"}
+            {swapping ? t("swappingLabel") : t("swapLoginHere")}
           </button>
         </div>
       </section>

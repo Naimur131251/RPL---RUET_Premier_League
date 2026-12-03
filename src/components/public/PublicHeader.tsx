@@ -56,7 +56,7 @@ export default function PublicHeader() {
     `rounded-full px-3 py-1.5 text-sm font-medium transition ${
       isActive(href)
         ? "bg-crimson-600 text-white"
-        : "text-slate-200 hover:bg-navy-900 hover:text-white"
+        : "text-chrome-muted hover:bg-chrome-hover hover:text-chrome-foreground"
     }`;
 
   // Square, rounded profile image shown instead of the Sign in button
@@ -76,7 +76,7 @@ export default function PublicHeader() {
           className="h-full w-full object-cover"
         />
       ) : (
-        <span className="flex h-full w-full items-center justify-center bg-navy-900 text-xs font-bold text-gold-400">
+        <span className="flex h-full w-full items-center justify-center bg-chrome-hover text-xs font-bold text-gold-500 dark:text-gold-400">
           {initials}
         </span>
       )}
@@ -84,13 +84,13 @@ export default function PublicHeader() {
   ) : null;
 
   return (
-    <header className="sticky top-0 z-40 bg-navy-950 text-white shadow-lg">
+    <header className="sticky top-0 z-40 bg-white/80 text-chrome-foreground shadow-sm backdrop-blur-md transition-colors supports-backdrop-filter:bg-white/70 dark:bg-slate-950/80 dark:shadow-lg dark:supports-backdrop-filter:bg-slate-950/70">
       <div className="relative mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Left: hamburger on mobile/tablet, full brand on desktop */}
         <div className="flex items-center">
           <button
             type="button"
-            className="flex items-center justify-center rounded-lg p-1.5 transition hover:bg-navy-900 lg:hidden"
+            className="flex items-center justify-center rounded-lg p-1.5 transition hover:bg-chrome-hover lg:hidden"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-label={t("menu")}
@@ -102,14 +102,11 @@ export default function PublicHeader() {
             )}
           </button>
           <Link href="/" className="hidden items-center gap-3 lg:flex">
-            {/* <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-crimson-600 text-white">
-              <Trophy className="h-5 w-5" aria-hidden />
-            </span> */}
             <span className="leading-tight">
-              <span className="block text-xl font-black tracking-wide text-gold-400">
+              <span className="block text-xl font-black tracking-wide text-amber-600 dark:text-gold-400">
                 RPL
               </span>
-              <span className="block text-xs text-slate-300">
+              <span className="block text-xs text-chrome-muted">
                 {t("heroTagline")}
               </span>
             </span>
@@ -121,10 +118,10 @@ export default function PublicHeader() {
           href="/"
           className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center leading-none lg:hidden"
         >
-          <span className="text-xl font-black tracking-[0.2em] text-gold-400">
+          <span className="text-xl font-black tracking-[0.2em] text-amber-600 dark:text-gold-400">
             RPL
           </span>
-          <span className="mt-1 text-[10px] font-medium tracking-wider text-slate-300">
+          <span className="mt-1 text-[10px] font-medium tracking-wider text-chrome-muted">
             {t("heroTagline")}
           </span>
         </Link>
@@ -143,13 +140,13 @@ export default function PublicHeader() {
 
         {/* Right: toggles (desktop) + avatar or sign-in actions */}
         <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2 md:flex [&_button]:text-chrome-foreground [&_div]:border-chrome-border">
             <LanguageToggle />
             <ThemeToggle />
           </div>
           {sessionPending ? (
             <span
-              className="block h-9 w-9 shrink-0 animate-pulse rounded-lg bg-navy-900 sm:h-10 sm:w-10 sm:rounded-xl"
+              className="block h-9 w-9 shrink-0 animate-pulse rounded-lg bg-chrome-hover sm:h-10 sm:w-10 sm:rounded-xl"
               aria-hidden
             />
           ) : user ? (
@@ -158,7 +155,7 @@ export default function PublicHeader() {
             <>
               <Link
                 href="/login"
-                className="hidden rounded-full border border-slate-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-900 md:inline-flex"
+                className="hidden rounded-full border border-chrome-border bg-white/40 px-4 py-2 text-sm font-semibold text-chrome-foreground transition hover:bg-chrome-hover dark:bg-white/5 md:inline-flex"
               >
                 {t("signIn")}
               </Link>
@@ -170,7 +167,7 @@ export default function PublicHeader() {
               </Link>
               <Link
                 href="/login"
-                className="rounded-full border border-slate-500 px-3.5 py-1.5 text-sm font-semibold text-white md:hidden"
+                className="rounded-full border border-chrome-border bg-white/40 px-3.5 py-1.5 text-sm font-semibold text-chrome-foreground dark:bg-white/5 md:hidden"
               >
                 {t("signIn")}
               </Link>
@@ -180,7 +177,7 @@ export default function PublicHeader() {
       </div>
 
       {open && (
-        <div className="border-t border-navy-900 px-4 pb-4 pt-2 lg:hidden">
+        <div className="border-t border-chrome-border/60 bg-white/95 px-4 pb-4 pt-2 backdrop-blur-lg dark:bg-slate-950/95 lg:hidden">
           <nav className="flex flex-col gap-1" aria-label="Public mobile">
             {NAV_LINKS.map((link) => (
               <Link
@@ -193,7 +190,7 @@ export default function PublicHeader() {
               </Link>
             ))}
           </nav>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2 [&_button]:text-chrome-foreground">
             <LanguageToggle />
             <ThemeToggle />
             {user ? (
@@ -208,7 +205,7 @@ export default function PublicHeader() {
               <>
                 <Link
                   href="/login"
-                  className="rounded-full border border-slate-500 px-4 py-2 text-sm font-semibold text-white"
+                  className="rounded-full border border-chrome-border px-4 py-2 text-sm font-semibold text-chrome-foreground"
                   onClick={() => setOpen(false)}
                 >
                   {t("signIn")}

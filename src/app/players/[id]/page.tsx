@@ -79,7 +79,7 @@ function PlayerProfileContent({ id }: { id: string }) {
           <img
             src={player.image}
             alt={player.name ?? ""}
-            className="h-24 w-24 rounded-full object-cover"
+            className="h-24 w-24 rounded-2xl object-cover"
           />
         ) : (
           <span className="flex h-24 w-24 items-center justify-center rounded-full bg-navy-900 text-2xl font-bold text-gold-400">

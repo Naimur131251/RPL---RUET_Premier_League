@@ -48,7 +48,7 @@ const BOWLING_STYLE_SUGGESTIONS = [
 
 export default function CompleteProfilePage() {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const storedEmail = useSyncExternalStore(
@@ -92,7 +92,7 @@ export default function CompleteProfilePage() {
       setUploadError(
         uploadFailure instanceof Error
           ? uploadFailure.message
-          : "ছবি আপলোড করা যায়নি",
+          : t("imageUploadFailed"),
       );
       setImageMode("url");
     } finally {
@@ -112,7 +112,7 @@ export default function CompleteProfilePage() {
       jerseyNumber: jerseyNumber.trim() === "" ? undefined : jerseyNumber,
     });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "তথ্য সঠিক নয়");
+      setError(parsed.error.issues[0]?.message ?? t("invalidInfo"));
       return null;
     }
     return parsed.data;
@@ -260,7 +260,7 @@ export default function CompleteProfilePage() {
             <>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-crimson-500 mb-5">
                 <Sparkles className="h-3.5 w-3.5" />
-                Player Profile
+                {t("playerProfileEyebrow" as MessageKey)}
               </span>
               {/* Top Skip Action Bar Above Card */}
               <div className="-mt-10 -mr-3 flex justify-end">
@@ -325,7 +325,7 @@ export default function CompleteProfilePage() {
                           }`}
                         >
                           <Upload className="h-3 w-3" />
-                          আপলোড
+                          {t("upload")}
                         </button>
                         <button
                           type="button"
@@ -366,7 +366,7 @@ export default function CompleteProfilePage() {
                                 className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-status-red/15 px-2.5 py-1 text-xs font-medium text-status-red transition hover:bg-status-red/25"
                               >
                                 <X className="h-3 w-3" />
-                                মুছে ফেলুন
+                                {t("removePhoto")}
                               </button>
                             </div>
                           </div>
@@ -376,7 +376,7 @@ export default function CompleteProfilePage() {
                             <span className="mt-1.5 text-xs font-semibold text-foreground">
                               {uploading
                                 ? t("uploadingImage" as MessageKey)
-                                : "ছবি নির্বাচন করতে ক্লিক করুন"}
+                                : t("selectPhotoClick")}
                             </span>
                             <input
                               ref={fileInputRef}
@@ -441,10 +441,10 @@ export default function CompleteProfilePage() {
                             <div className="flex items-center justify-between">
                               <div>
                                 <p className="text-sm font-semibold text-foreground">
-                                  {opt.label}
+                                  {lang === "bn" ? opt.bn : opt.label}
                                 </p>
                                 <p className="text-[11px] text-muted-foreground">
-                                  {opt.bn}
+                                  {lang === "bn" ? opt.label : opt.bn}
                                 </p>
                               </div>
                               <span

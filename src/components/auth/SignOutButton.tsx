@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { logoutApi } from "@/lib/api";
+import { useLanguage } from "@/components/language/LanguageProvider";
 
 export default function SignOutButton() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
 
   async function handleSignOut() {
@@ -34,7 +36,7 @@ export default function SignOutButton() {
       className="flex items-center gap-2 rounded-full bg-crimson-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
     >
       <LogOut className="h-4 w-4" aria-hidden />
-      {loading ? "সাইন আউট হচ্ছে…" : "সাইন আউট"}
+      {loading ? t("signingOut") : t("signOut")}
     </button>
   );
 }

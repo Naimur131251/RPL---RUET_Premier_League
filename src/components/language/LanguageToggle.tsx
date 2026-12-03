@@ -22,11 +22,11 @@ export default function LanguageToggle({
 
   return (
     <div
-      className="flex items-center gap-1 rounded-full border border-slate-500 p-1"
+      className="flex items-center gap-1 rounded-full border border-border p-1"
       role="group"
       aria-label={t("language")}
     >
-      <Languages className="ml-1.5 h-4 w-4 text-slate-300" aria-hidden />
+      <Languages className="ml-1.5 h-4 w-4 text-muted-foreground" aria-hidden />
       <button
         type="button"
         onClick={() => choose("bn")}
@@ -34,7 +34,7 @@ export default function LanguageToggle({
         className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
           lang === "bn"
             ? "bg-gold-400 text-navy-950"
-            : "text-slate-200 hover:bg-navy-900"
+            : "text-muted-foreground hover:bg-navy-900 hover:text-white"
         }`}
       >
         {t("bangla")}
@@ -46,7 +46,7 @@ export default function LanguageToggle({
         className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
           lang === "en"
             ? "bg-gold-400 text-navy-950"
-            : "text-slate-200 hover:bg-navy-900"
+            : "text-muted-foreground hover:bg-navy-900 hover:text-white"
         }`}
       >
         {t("english")}

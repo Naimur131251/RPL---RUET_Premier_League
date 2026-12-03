@@ -246,7 +246,7 @@ export default function PlayerTeamClient() {
                       <p className="text-xl font-black text-foreground">
                         {squad.length}{" "}
                         <span className="text-xs font-medium text-muted-foreground">
-                          Members
+                          {t("members")}
                         </span>
                       </p>
                     </div>
@@ -276,14 +276,14 @@ export default function PlayerTeamClient() {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="স্কোয়াডে খেলোয়াড় খুঁজুন…"
+                    placeholder={t("searchSquadPlaceholder")}
                     className="w-full rounded-2xl border border-border bg-card py-2.5 pr-10 pl-10 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-crimson-500 focus:ring-2 focus:ring-crimson-500/20"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      aria-label="Clear search"
+                      aria-label={t("clearSearch")}
                       className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-background hover:text-foreground"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -304,7 +304,7 @@ export default function PlayerTeamClient() {
                       }`}
                     >
                       <LayoutGrid className="h-3.5 w-3.5" />
-                      <span>সবাই</span>
+                      <span>{t("viewEveryone")}</span>
                     </button>
                     <button
                       type="button"
@@ -316,7 +316,7 @@ export default function PlayerTeamClient() {
                       }`}
                     >
                       <ListFilter className="h-3.5 w-3.5" />
-                      <span>রোল অনুযায়ী</span>
+                      <span>{t("viewByRole")}</span>
                     </button>
                   </div>
                 )}
@@ -334,7 +334,10 @@ export default function PlayerTeamClient() {
                         : "border-border bg-card text-muted-foreground hover:border-gold-400 hover:text-foreground"
                     }`}
                   >
-                    সব পজিশন ({squad.length})
+                    {t("allPositionsCount").replace(
+                      "{count}",
+                      String(squad.length),
+                    )}
                   </button>
                   {availablePositions.map((pos) => (
                     <button
@@ -361,7 +364,7 @@ export default function PlayerTeamClient() {
               ) : filteredSquad.length === 0 ? (
                 <div className="rounded-2xl border border-border bg-card p-8 text-center">
                   <p className="text-sm font-medium text-muted-foreground">
-                    কোনো খেলোয়াড় পাওয়া যায়নি
+                    {t("noPlayersFoundText")}
                   </p>
                   <button
                     type="button"
@@ -371,7 +374,7 @@ export default function PlayerTeamClient() {
                     }}
                     className="mt-3 rounded-full border border-border px-4 py-1.5 text-xs font-semibold text-crimson-500 transition hover:border-crimson-500"
                   >
-                    ফিল্টার রিসেট করুন
+                    {t("resetFilter")}
                   </button>
                 </div>
               ) : viewMode === "grid" ? (
@@ -424,12 +427,12 @@ export default function PlayerTeamClient() {
           >
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <span className="text-xs font-bold uppercase tracking-wider text-crimson-500">
-                Squad Member
+                {t("squadMember")}
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedMember(null)}
-                aria-label="Close"
+                aria-label={t("close")}
                 className="rounded-full p-1 text-muted-foreground transition hover:bg-background hover:text-foreground"
               >
                 <X className="h-4 w-4" />
@@ -461,7 +464,7 @@ export default function PlayerTeamClient() {
                 <div className="rounded-xl border border-border bg-background/60 p-3">
                   <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
                     <Shield className="h-3 w-3 text-crimson-500" />
-                    Position
+                    {t("position")}
                   </p>
                   <p className="mt-1 text-xs font-bold text-foreground">
                     {selectedMember.position ?? "—"}
@@ -470,7 +473,7 @@ export default function PlayerTeamClient() {
                 <div className="rounded-xl border border-border bg-background/60 p-3">
                   <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
                     <Award className="h-3 w-3 text-gold-400" />
-                    Roles
+                    {t("roles")}
                   </p>
                   <p className="mt-1 text-xs font-bold uppercase text-foreground">
                     {(selectedMember.roles ?? []).join(", ") || "—"}
@@ -483,7 +486,7 @@ export default function PlayerTeamClient() {
                 onClick={() => setSelectedMember(null)}
                 className="mt-5 w-full rounded-xl bg-crimson-600 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
               >
-                বন্ধ করুন
+                {t("close")}
               </button>
             </div>
           </div>

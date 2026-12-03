@@ -326,7 +326,7 @@ export default function ForgotPinPage() {
                   type="password"
                   inputMode="numeric"
                   autoComplete="new-password"
-                  placeholder="৪ ডিজিটের পিন"
+                  placeholder={t("pinPlaceholder")}
                   maxLength={4}
                   value={newPin}
                   onChange={(event) => setNewPin(event.target.value)}
@@ -349,7 +349,7 @@ export default function ForgotPinPage() {
                   type="password"
                   inputMode="numeric"
                   autoComplete="new-password"
-                  placeholder="৪ ডিজিটের পিন"
+                  placeholder={t("pinPlaceholder")}
                   maxLength={4}
                   value={confirmPin}
                   onChange={(event) => setConfirmPin(event.target.value)}

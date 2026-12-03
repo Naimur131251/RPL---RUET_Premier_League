@@ -285,27 +285,29 @@ export default function AccountSettings() {
   }
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-6 shadow">
-      <h2 className="text-lg font-semibold">{t("accountSection")}</h2>
+    <section className="rounded-2xl border border-border bg-card p-6 text-foreground shadow-sm">
+      <h2 className="text-lg font-semibold text-foreground">
+        {t("accountSection")}
+      </h2>
 
       {notice && (
-        <p className="mt-4 rounded-xl border border-status-green/30 bg-status-green/10 px-4 py-3 text-sm text-status-green">
+        <p className="mt-4 rounded-xl border border-emerald-600/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-status-green/30 dark:bg-status-green/10 dark:text-status-green">
           {notice}
         </p>
       )}
 
-      <div className="mt-4 flex flex-col gap-4">
+      <div className="mt-4 flex flex-col gap-3.5">
         {/* Email */}
-        <div className="rounded-xl bg-card-elevated px-4 py-3">
+        <div className="rounded-xl border border-border/60 bg-card-elevated px-4 py-3">
           {rowHeader(
-            <Mail className="h-4 w-4" aria-hidden />,
+            <Mail className="h-4 w-4 text-muted-foreground" aria-hidden />,
             t("email"),
             me.email ?? "—",
             "email",
           )}
           {openForm === "email" && (
-            <div className="mt-4 border-t border-border pt-4">
-              <p className="mb-3 text-sm font-semibold">
+            <div className="mt-4 border-t border-border/80 pt-4">
+              <p className="mb-3 text-sm font-semibold text-foreground">
                 {t("accountChangeEmail")}
               </p>
               {emailStep === "enter" ? (
@@ -340,12 +342,12 @@ export default function AccountSettings() {
                   onSubmit={handleEmailConfirm}
                   className="flex flex-col gap-3"
                 >
-                  <div className="flex items-start gap-3 rounded-xl border border-gold-400/40 bg-gold-400/10 px-4 py-3">
+                  <div className="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 dark:border-gold-400/40 dark:bg-gold-400/10">
                     <Mail
-                      className="mt-0.5 h-5 w-5 shrink-0 text-gold-400"
+                      className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-gold-400"
                       aria-hidden
                     />
-                    <p className="text-sm font-medium">
+                    <p className="text-sm font-medium text-foreground">
                       {fill(t("codeSentToEmail"), { email: newEmail })}
                     </p>
                   </div>
@@ -375,9 +377,9 @@ export default function AccountSettings() {
         </div>
 
         {/* Phone */}
-        <div className="rounded-xl bg-card-elevated px-4 py-3">
+        <div className="rounded-xl border border-border/60 bg-card-elevated px-4 py-3">
           {rowHeader(
-            <Phone className="h-4 w-4" aria-hidden />,
+            <Phone className="h-4 w-4 text-muted-foreground" aria-hidden />,
             t("phone"),
             me.phoneNumber ?? "—",
             "phone",
@@ -385,9 +387,11 @@ export default function AccountSettings() {
           {openForm === "phone" && (
             <form
               onSubmit={handleChangePhone}
-              className="mt-4 flex flex-col gap-3 border-t border-border pt-4"
+              className="mt-4 flex flex-col gap-3 border-t border-border/80 pt-4"
             >
-              <p className="text-sm font-semibold">{t("accountChangePhone")}</p>
+              <p className="text-sm font-semibold text-foreground">
+                {t("accountChangePhone")}
+              </p>
               <div>
                 <label htmlFor="acct-new-phone" className={labelClass}>
                   {t("accountNewPhone")}
@@ -431,9 +435,9 @@ export default function AccountSettings() {
         </div>
 
         {/* PIN */}
-        <div className="rounded-xl bg-card-elevated px-4 py-3">
+        <div className="rounded-xl border border-border/60 bg-card-elevated px-4 py-3">
           {rowHeader(
-            <KeyRound className="h-4 w-4" aria-hidden />,
+            <KeyRound className="h-4 w-4 text-muted-foreground" aria-hidden />,
             t("accountPin"),
             "••••",
             "pin",
@@ -441,9 +445,11 @@ export default function AccountSettings() {
           {openForm === "pin" && (
             <form
               onSubmit={handleChangePin}
-              className="mt-4 flex flex-col gap-3 border-t border-border pt-4"
+              className="mt-4 flex flex-col gap-3 border-t border-border/80 pt-4"
             >
-              <p className="text-sm font-semibold">{t("accountChangePin")}</p>
+              <p className="text-sm font-semibold text-foreground">
+                {t("accountChangePin")}
+              </p>
               <div>
                 <label htmlFor="acct-new-pin" className={labelClass}>
                   {t("forgotPinNewPin")}

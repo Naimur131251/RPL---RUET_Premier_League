@@ -16,6 +16,14 @@
   --foreground: #f8fafc;
   --muted-foreground: #b6c2d6;
   --border: #1e3a5f;
+  /* Chrome surfaces (public header/footer, dashboard sidebar and
+     mobile bars) — navy in dark, white in light, so the theme toggle
+     restyles the frame of the app too, not just the content. */
+  --chrome: #0a1931;
+  --chrome-foreground: #f8fafc;
+  --chrome-muted: #b6c2d6;
+  --chrome-border: #1e3a5f;
+  --chrome-hover: #0f2547;
 }
 
 html.light {
@@ -25,6 +33,11 @@ html.light {
   --foreground: #0a1931;
   --muted-foreground: #51617a;
   --border: #dbe4ef;
+  --chrome: #ffffff;
+  --chrome-foreground: #0a1931;
+  --chrome-muted: #51617a;
+  --chrome-border: #dbe4ef;
+  --chrome-hover: #eef3f9;
 }
 
 @theme inline {
@@ -34,6 +47,11 @@ html.light {
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-chrome: var(--chrome);
+  --color-chrome-foreground: var(--chrome-foreground);
+  --color-chrome-muted: var(--chrome-muted);
+  --color-chrome-border: var(--chrome-border);
+  --color-chrome-hover: var(--chrome-hover);
 }
 
 @theme {

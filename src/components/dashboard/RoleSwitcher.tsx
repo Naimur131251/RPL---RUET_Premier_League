@@ -8,7 +8,10 @@ import {
   hasRole,
   type Role,
 } from "@/lib/roles";
-import { useLanguage, type MessageKey } from "@/components/language/LanguageProvider";
+import {
+  useLanguage,
+  type MessageKey,
+} from "@/components/language/LanguageProvider";
 
 const DASHBOARD_LABEL_KEYS: Record<Role, MessageKey> = {
   admin: "adminDashboard",
@@ -46,7 +49,7 @@ export default function RoleSwitcher({ roles }: { roles: string[] }) {
             className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
               active
                 ? "bg-gold-400 text-navy-950"
-                : "border border-slate-500 text-slate-100 hover:bg-navy-900"
+                : "border border-chrome-border text-chrome-muted hover:bg-chrome-hover hover:text-chrome-foreground"
             }`}
           >
             {t(DASHBOARD_LABEL_KEYS[role])}

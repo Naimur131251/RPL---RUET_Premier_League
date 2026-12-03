@@ -26,7 +26,6 @@ import type { Language } from "@/components/language/LanguageProvider";
 export default function SettingsPanel() {
   const { t } = useLanguage();
   const chatIconOn = useChatIconVisible();
-  // Web Push (Pack 9): null until the browser state has been read.
   const [pushState, setPushState] = useState<PushState | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
 
@@ -42,8 +41,6 @@ export default function SettingsPanel() {
 
   const pushOn = pushState === "on";
 
-  // The subscribe path requests notification permission, so it must
-  // run inside this click handler (browser gesture requirement).
   async function togglePush() {
     if (pushBusy || pushState === null || pushState === "unsupported") return;
     setPushBusy(true);
@@ -64,9 +61,6 @@ export default function SettingsPanel() {
     void patchPreferences({ language });
   }
 
-  // Chat bubble toggle: applies on this device at once (the bubble
-  // listens to the same store) and is PATCHed to the server
-  // best-effort, like theme/language. Default is ON.
   function toggleChatIcon() {
     const next = !chatIconOn;
     setChatIconLocal(next);
@@ -75,22 +69,38 @@ export default function SettingsPanel() {
 
   return (
     <>
-      <section className="rounded-2xl border border-border bg-card p-6 shadow mb-5">
-        <h2 className="text-lg font-semibold">{t("settings")}</h2>
-        <div className="mt-4 flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-4 rounded-xl bg-card-elevated px-4 py-3">
-            <span className="text-sm font-medium">{t("language")}</span>
+      <section className="mb-5 rounded-2xl border border-border bg-card p-6 text-foreground shadow-sm">
+        <h2 className="text-lg font-semibold text-foreground">
+          {t("settings")}
+        </h2>
+
+        <div className="mt-4 flex flex-col gap-3.5">
+          {/* Language */}
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-card-elevated px-4 py-3">
+            <span className="text-sm font-medium text-foreground">
+              {t("language")}
+            </span>
             <span className="[&_div]:border-border">
               <LanguageToggle onToggle={persistLanguage} />
             </span>
           </div>
-          <div className="flex items-center justify-between gap-4 rounded-xl bg-card-elevated px-4 py-3">
-            <span className="text-sm font-medium">{t("theme")}</span>
-            <ThemeToggle onToggle={persistTheme} />
+
+          {/* Theme */}
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-card-elevated px-4 py-3">
+            <span className="text-sm font-medium text-foreground">
+              {t("theme")}
+            </span>
+            <span className="[&_button]:text-foreground [&_div]:border-border [&_div]:bg-slate-200/70 dark:[&_div]:bg-slate-800">
+              <ThemeToggle onToggle={persistTheme} />
+            </span>
           </div>
-          <div className="flex items-center justify-between gap-4 rounded-xl bg-card-elevated px-4 py-3">
-            <span className="text-sm font-medium">{t("chatIcon")}</span>
-            <span className="flex items-center gap-2">
+
+          {/* Chat Icon Toggle */}
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-card-elevated px-4 py-3">
+            <span className="text-sm font-medium text-foreground">
+              {t("chatIcon")}
+            </span>
+            <span className="flex items-center gap-2.5">
               <span className="text-xs font-medium text-muted-foreground">
                 {chatIconOn ? t("on") : t("off")}
               </span>
@@ -100,24 +110,28 @@ export default function SettingsPanel() {
                 aria-checked={chatIconOn}
                 aria-label={t("chatIcon")}
                 onClick={toggleChatIcon}
-                className={`relative h-7 w-12 shrink-0 rounded-full transition ${
-                  chatIconOn ? "bg-crimson-600" : "bg-slate-500/40"
+                className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-600/50 ${
+                  chatIconOn
+                    ? "bg-crimson-600"
+                    : "bg-slate-300 dark:bg-slate-600/60"
                 }`}
               >
                 <span
-                  className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
-                    chatIconOn ? "left-6" : "left-1"
+                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-all ${
+                    chatIconOn ? "left-6" : "left-0.5"
                   }`}
                 />
               </button>
             </span>
           </div>
-          <div className="rounded-xl bg-card-elevated px-4 py-3">
+
+          {/* Push Notifications */}
+          <div className="rounded-xl border border-border/60 bg-card-elevated px-4 py-3">
             <div className="flex items-center justify-between gap-4">
-              <span className="text-sm font-medium">
+              <span className="text-sm font-medium text-foreground">
                 {t("pushNotifications")}
               </span>
-              <span className="flex items-center gap-2">
+              <span className="flex items-center gap-2.5">
                 <span className="text-xs font-medium text-muted-foreground">
                   {pushOn ? t("on") : t("off")}
                 </span>
@@ -132,33 +146,37 @@ export default function SettingsPanel() {
                     pushState === null ||
                     pushState === "unsupported"
                   }
-                  className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-50 ${
-                    pushOn ? "bg-crimson-600" : "bg-slate-500/40"
+                  className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-600/50 disabled:cursor-not-allowed disabled:opacity-50 ${
+                    pushOn
+                      ? "bg-crimson-600"
+                      : "bg-slate-300 dark:bg-slate-600/60"
                   }`}
                 >
                   <span
-                    className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
-                      pushOn ? "left-6" : "left-1"
+                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-all ${
+                      pushOn ? "left-6" : "left-0.5"
                     }`}
                   />
                 </button>
               </span>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
+
+            <p className="mt-1.5 text-xs text-muted-foreground">
               {t("pushNotificationsHint")}
             </p>
+
             {pushState === "unsupported" && (
-              <p className="mt-1 text-xs text-status-amber">
+              <p className="mt-1.5 text-xs font-medium text-amber-600 dark:text-status-amber">
                 {t("pushUnsupported")}
               </p>
             )}
             {pushState === "denied" && (
-              <p className="mt-1 text-xs text-status-red">
+              <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-status-red">
                 {t("pushPermissionDenied")}
               </p>
             )}
             {pushState === "not_configured" && (
-              <p className="mt-1 text-xs text-status-amber">
+              <p className="mt-1.5 text-xs font-medium text-amber-600 dark:text-status-amber">
                 {t("pushNotConfigured")}
               </p>
             )}

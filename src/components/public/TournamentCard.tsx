@@ -96,7 +96,7 @@ export default function TournamentCard({
             </span>
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                সময়কাল
+                {t("periodLabel")}
               </p>
               <p className="truncate font-semibold">
                 {formatDate(tournament.startDate, lang)} —{" "}

@@ -148,7 +148,7 @@ export default function LoginPage() {
     setError(null);
     const parsed = loginPinSchema.safeParse({ phoneNumber, pin });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "তথ্য সঠিক নয়");
+      setError(parsed.error.issues[0]?.message ?? t("invalidInfo"));
       return;
     }
     setLoading(true);
@@ -171,13 +171,13 @@ export default function LoginPage() {
           startLock(data.retryAfterSeconds);
           return;
         }
-        setError(data.error ?? "সাইন ইন করা যায়নি, আবার চেষ্টা করুন");
+        setError(data.error ?? t("signInFailedRetry"));
         return;
       }
       writeLockUntil(0);
     } catch {
       setLoading(false);
-      setError("সার্ভারের সাথে যোগাযোগ করা যাচ্ছে না, আবার চেষ্টা করুন");
+      setError(t("serverUnreachable"));
       return;
     }
 
@@ -189,9 +189,7 @@ export default function LoginPage() {
     const sessionToken = sessionData?.session?.token;
     if (!sessionToken) {
       setLoading(false);
-      setError(
-        "সেশন তৈরি হয়েছে, কিন্তু টোকেন পাওয়া যায়নি — আবার চেষ্টা করুন",
-      );
+      setError(t("sessionTokenMissing"));
       return;
     }
 
@@ -208,14 +206,11 @@ export default function LoginPage() {
       // Dev-only situation: Better Auth login itself succeeded, only
       // the Express/JWT side is not wired to a database yet. Keep the
       // Phase 2 behaviour (land on /player) and say so once there.
-      window.sessionStorage.setItem(
-        LOGIN_MESSAGE_KEY,
-        "ডেভ মোড: API সার্ভারের database configure করা হয়নি, তাই JWT exchange হয়নি — তবে Better Auth লগ ইন সফল হয়েছে।",
-      );
+      window.sessionStorage.setItem(LOGIN_MESSAGE_KEY, t("devDbNotConfigured"));
     } else if (outcome.status === "error") {
       window.sessionStorage.setItem(
         LOGIN_MESSAGE_KEY,
-        `ডেভ মোড: JWT exchange সম্পন্ন হয়নি (${outcome.message}) — তবে Better Auth লগ ইন সফল হয়েছে।`,
+        t("devExchangeFailed").replace("{message}", outcome.message),
       );
     }
     goToDashboard();
@@ -234,9 +229,7 @@ export default function LoginPage() {
       setConflict(null);
       setPendingSessionToken(null);
       setPin("");
-      setInfo(
-        "লগ ইন বাতিল করা হয়েছে — আগের ডিভাইসে অ্যাকাউন্টটি লগ ইন অবস্থাতেই আছে।",
-      );
+      setInfo(t("loginCancelled"));
     }
   }
 
@@ -256,8 +249,8 @@ export default function LoginPage() {
       // dialog open with an explanation instead of stranding the user.
       setError(
         outcome.status === "db_not_configured"
-          ? "API সার্ভারের database configure করা হয়নি — Swap করা যাচ্ছে না।"
-          : `Swap করা যায়নি: ${outcome.message}`,
+          ? t("swapDbNotConfigured")
+          : t("swapFailed").replace("{message}", outcome.message),
       );
       return;
     }
@@ -273,9 +266,9 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-12">
       <section className="rounded-2xl border border-border bg-card p-6 shadow sm:p-8">
-        <h1 className="text-2xl font-bold">সাইন ইন</h1>
+        <h1 className="text-2xl font-bold">{t("signIn")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          ফোন নম্বর ও আপনার ৪ ডিজিটের পিন দিয়ে সাইন ইন করুন।
+          {t("loginSubtitle")}
         </p>
 
         {displayInfo && (
@@ -287,7 +280,7 @@ export default function LoginPage() {
         <form onSubmit={handleLogin} className="mt-6 flex flex-col gap-4">
           <div>
             <label htmlFor="phone" className={labelClass}>
-              ফোন নম্বর
+              {t("phone")}
             </label>
             <div className="relative">
               <Phone
@@ -306,13 +299,13 @@ export default function LoginPage() {
               />
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর
+              {t("forgotPinPhoneHint")}
             </p>
           </div>
 
           <div>
             <label htmlFor="pin" className={labelClass}>
-              পিন
+              {t("pinLabel")}
             </label>
             <div className="relative">
               <KeyRound
@@ -324,7 +317,7 @@ export default function LoginPage() {
                 type="password"
                 inputMode="numeric"
                 autoComplete="current-password"
-                placeholder="৪ ডিজিটের পিন"
+                placeholder={t("pinPlaceholder")}
                 maxLength={4}
                 value={pin}
                 onChange={(event) => setPin(event.target.value)}
@@ -362,17 +355,17 @@ export default function LoginPage() {
             disabled={loading || lockSecondsLeft > 0}
             className="rounded-full bg-crimson-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
           >
-            {loading ? "সাইন ইন করা হচ্ছে…" : "সাইন ইন করুন"}
+            {loading ? t("signingIn") : t("signInNow")}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          অ্যাকাউন্ট নেই?{" "}
+          {t("noAccount")}{" "}
           <Link
             href="/register"
             className="font-semibold text-crimson-500 underline-offset-4 hover:underline"
           >
-            নিবন্ধন করুন
+            {t("register")}
           </Link>
         </p>
       </section>
@@ -393,7 +386,7 @@ export default function LoginPage() {
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background px-4">
           <SuccessTick className="h-28 w-28" />
           <p className="mt-5 text-center text-sm font-semibold text-foreground">
-            সাইন ইন সফল হয়েছে! ড্যাশবোর্ডে নেওয়া হচ্ছে…
+            {t("loginSuccessRedirect")}
           </p>
         </div>
       )}

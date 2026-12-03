@@ -27,17 +27,17 @@ export default function ThemeToggle({
     <button
       type="button"
       onClick={handleClick}
-      className="flex items-center gap-2 rounded-full px-7 py-2 text-sm font-semibold text-white transition hover:bg-crimson-500"
+      className="flex items-center gap-2 rounded-full px-7 py-2 text-sm font-semibold text-foreground transition hover:bg-crimson-500 hover:text-white"
       aria-label={t("theme")}
     >
       {theme === "dark" ? (
         <>
-          <Sun className="h-4 w-4" aria-hidden /> 
+          <Sun className="h-4 w-4" aria-hidden />
           {t("light")}
         </>
       ) : (
         <>
-          <Moon className="h-4 w-4" aria-hidden /> 
+          <Moon className="h-4 w-4" aria-hidden />
           {t("dark")}
         </>
       )}
