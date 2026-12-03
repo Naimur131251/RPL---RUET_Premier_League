@@ -148,7 +148,6 @@
   "latestResults": "সর্বশেষ ফলাফল",
   "light": "লাইট",
   "loading": "লোড হচ্ছে…",
-  "loading_rpl": "লোড হচ্ছে",
   "logoUrl": "লোগোর URL",
   "losses": "হার",
   "manageMatches": "ম্যাচ পরিচালনা",
@@ -168,7 +167,7 @@
   "myTeam": "আমার দল",
   "name": "নাম",
   "needsAttention": "মনোযোগ দরকার",
-  "news": "খবর / ঘোষণা",
+  "news": "ঘোষণা",
   "next": "পরের",
   "noActivity": "এখনো কোনো কার্যকলাপ নেই।",
   "noLogs": "কোনো লগ পাওয়া যায়নি।",
@@ -807,5 +806,7 @@
   "teamNamePlaceholder": "টিমের নাম লিখুন",
   "teamDescPlaceholder": "টিম সম্পর্কে সংক্ষিপ্ত বিবরণ…",
   "periodLabel": "সময়কাল",
-  "viewEveryone": "সবাই"
+  "viewEveryone": "সবাই",
+  "developedBy": "ডেভেলপ করেছেন",
+  "developerBadge": "ডেভেলপার"
 }

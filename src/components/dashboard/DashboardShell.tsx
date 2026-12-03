@@ -329,7 +329,9 @@ function ShellInner({
             <Link href="/">
               <div className="text-base font-extrabold leading-tight text-amber-600 dark:text-gold-400">
                 {t("appName")}
-                <div className="font-normal text-base">RUET Premier League</div>
+                <div className="font-normal text-xs">
+                  RUET Premier League
+                </div>  
               </div>
             </Link>
             <NotificationBell role={role} userId={userId} />
@@ -355,7 +357,10 @@ function ShellInner({
         {/* Mobile top bar */}
         <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-chrome-border bg-chrome px-4 py-3 text-chrome-foreground md:hidden">
           <p className="truncate text-sm font-extrabold text-amber-600 dark:text-gold-400">
-            <Link href="/">{t("appName")}</Link>
+            <Link href="/">
+              {t("appName")} -{" "}
+              <span className="font-normal text-xs">RUET Premier League</span>
+            </Link>
           </p>
           <div className="flex items-center gap-1">
             <NotificationBell role={role} userId={userId} />

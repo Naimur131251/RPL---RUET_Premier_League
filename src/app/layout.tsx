@@ -11,6 +11,7 @@ import {
 } from "@/components/language/LanguageProvider";
 import PreferencesSync from "@/components/settings/PreferencesSync";
 import PwaRegister from "@/components/PwaRegister";
+import SplashScreen from "@/components/SplashScreen";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -75,6 +76,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {/* Phase 11: register the service worker (production
                 only). Renders nothing. */}
             <PwaRegister />
+            {/* Animated splash: once per app session, over the first
+                screen (the phone's static PWA splash cannot animate). */}
+            <SplashScreen />
             {children}
           </LanguageProvider>
         </ThemeProvider>

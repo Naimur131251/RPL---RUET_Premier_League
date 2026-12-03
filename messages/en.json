@@ -148,7 +148,6 @@
   "latestResults": "Latest Results",
   "light": "Light",
   "loading": "Loading…",
-  "loading_rpl": "LOADING RPL",
   "logoUrl": "Logo URL",
   "losses": "Losses",
   "manageMatches": "Manage Matches",
@@ -168,7 +167,7 @@
   "myTeam": "My Team",
   "name": "Name",
   "needsAttention": "Needs attention",
-  "news": "News / Announcements",
+  "news": "Announcements",
   "next": "Next",
   "noActivity": "No activity yet.",
   "noLogs": "No logs found.",
@@ -807,5 +806,7 @@
   "teamNamePlaceholder": "Enter the team name",
   "teamDescPlaceholder": "A short description of the team…",
   "periodLabel": "Period",
-  "viewEveryone": "Everyone"
+  "viewEveryone": "Everyone",
+  "developedBy": "Developed by",
+  "developerBadge": "Developer"
 }
