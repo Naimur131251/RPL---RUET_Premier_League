@@ -146,6 +146,23 @@ export const loginPinSchema = z.object({
 });
 
 /**
+ * Forgot PIN (Pack 9) — step 1 asks only for the phone number
+ * (POST /api/forgot-pin/request); step 2 submits the email code and
+ * the new PIN (POST /api/forgot-pin/reset). The body field is named
+ * `phone` (not `phoneNumber`) per the route contract; the rules are
+ * the shared ones above.
+ */
+export const forgotPinRequestSchema = z.object({
+  phone: phoneSchema,
+});
+
+export const forgotPinResetSchema = z.object({
+  phone: phoneSchema,
+  otp: otpCodeSchema,
+  newPin: pinSchema,
+});
+
+/**
  * Legacy phone-OTP login schemas — no longer used by the login UI
  * since the switch to phone + PIN (2026-11-28). Kept because the
  * shared OTP schema above still backs the email-verification code

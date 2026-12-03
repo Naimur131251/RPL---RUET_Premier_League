@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -39,6 +39,7 @@ import {
   type MessageKey,
 } from "@/components/language/LanguageProvider";
 import { roleLabel, type Role } from "@/lib/roles";
+import { ensurePushSubscription } from "@/lib/push-api";
 
 /**
  * Dashboard shell (Phase 7, extended for Admin in Phase 8 and the
@@ -277,6 +278,13 @@ function ShellInner({
   const { t } = useLanguage();
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+
+  // Pack 9: keep this browser's Web Push subscription alive after
+  // login — silent and best-effort; it only acts when notification
+  // permission was already granted (see lib/push-api.ts).
+  useEffect(() => {
+    void ensurePushSubscription();
+  }, []);
   const base = `/${role}`;
   const nav = NAV_BY_ROLE[role];
   const bottomHrefs = BOTTOM_HREFS[role];

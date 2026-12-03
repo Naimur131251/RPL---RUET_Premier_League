@@ -87,6 +87,38 @@ export function verificationCodeEmailHtml(code: string): string {
         </tr>`);
 }
 
+/** Forgot-PIN mail (Pack 9) — the email-OTP "forget-password" code. */
+export function pinResetEmailHtml(code: string): string {
+  return layout(`
+        <tr>
+          <td align="center" style="padding:30px 32px 6px;">
+            <div style="font-family:${FONT};font-size:20px;font-weight:700;color:#0a1931;">পিন রিসেট কোড</div>
+            <div style="font-family:${FONT};font-size:14px;line-height:1.7;color:#5b6b82;padding-top:8px;">
+              RPL Tournament Management System-এ আপনার পিন রিসেট করতে নিচের কোডটি ব্যবহার করুন:
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:18px 32px 6px;">
+            <table role="presentation" cellpadding="0" cellspacing="0">
+              <tr>
+                <td align="center" style="background-color:#0f2547;border-radius:12px;padding:16px 34px;">
+                  <span style="font-family:'Courier New',monospace;font-size:34px;font-weight:700;letter-spacing:10px;color:#facc15;">${escapeHtml(code)}</span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:14px 32px 8px;">
+            <div style="font-family:${FONT};font-size:13px;line-height:1.7;color:#5b6b82;">
+              কোডটি <strong style="color:#d91e2a;">৫ মিনিট</strong> পর্যন্ত কার্যকর থাকবে।<br />
+              আপনি পিন রিসেটের অনুরোধ না করে থাকলে এই মেইলটি উপেক্ষা করুন — আপনার পিন আগেরটাই থাকবে।
+            </div>
+          </td>
+        </tr>`);
+}
+
 /** Link-based verification mail (Better Auth core fallback flow). */
 export function verificationLinkEmailHtml(options: {
   name: string;

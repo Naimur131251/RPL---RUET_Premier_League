@@ -26,7 +26,7 @@ self.addEventListener("install", (event) => {
       const cache = await caches.open(CACHE_NAME);
       await cache.addAll(PRECACHE);
       await self.skipWaiting();
-    })()
+    })(),
   );
 });
 
@@ -37,10 +37,61 @@ self.addEventListener("activate", (event) => {
       await Promise.all(
         keys
           .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
+          .map((key) => caches.delete(key)),
       );
       await self.clients.claim();
-    })()
+    })(),
+  );
+});
+
+// --- Web Push (Pack 9) -----------------------------------------------------
+// The Express server pushes { title, body, link } when a notification
+// is created for this user (see server section 8l). Show it with the
+// PWA icon; a tap focuses the app at the notification's link (or the
+// player home when the notification has no link).
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { body: event.data ? event.data.text() : "" };
+  }
+  const title = payload.title || "RPL — RUET Premier League";
+  const options = {
+    body: payload.body || "",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    data: { link: payload.link || "/player" },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const link =
+    (event.notification.data && event.notification.data.link) || "/player";
+  const target = new URL(link, self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      for (const client of windows) {
+        if (client.url === target && "focus" in client) {
+          return client.focus();
+        }
+      }
+      for (const client of windows) {
+        if ("focus" in client) {
+          await client.focus();
+          if ("navigate" in client) return client.navigate(target);
+          return;
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(target);
+    })(),
   );
 });
 
@@ -69,7 +120,7 @@ self.addEventListener("fetch", (event) => {
           if (offline) return offline;
           throw new Error("Offline and no fallback cached.");
         }
-      })()
+      })(),
     );
     return;
   }
@@ -86,7 +137,7 @@ self.addEventListener("fetch", (event) => {
         const fresh = await fetch(request);
         cache.put(request, fresh.clone());
         return fresh;
-      })()
+      })(),
     );
   }
 });

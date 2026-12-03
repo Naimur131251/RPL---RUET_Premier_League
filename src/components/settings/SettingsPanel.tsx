@@ -1,10 +1,17 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import LanguageToggle from "@/components/language/LanguageToggle";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { patchPreferences } from "@/lib/api";
 import { setChatIconLocal, useChatIconVisible } from "@/lib/chat-icon-pref";
+import {
+  getPushState,
+  subscribeToPush,
+  unsubscribeFromPush,
+  type PushState,
+} from "@/lib/push-api";
 import type { Theme } from "@/components/theme/ThemeProvider";
 import type { Language } from "@/components/language/LanguageProvider";
 
@@ -18,6 +25,35 @@ import type { Language } from "@/components/language/LanguageProvider";
 export default function SettingsPanel() {
   const { t } = useLanguage();
   const chatIconOn = useChatIconVisible();
+  // Web Push (Pack 9): null until the browser state has been read.
+  const [pushState, setPushState] = useState<PushState | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getPushState().then((state) => {
+      if (!cancelled) setPushState(state);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const pushOn = pushState === "on";
+
+  // The subscribe path requests notification permission, so it must
+  // run inside this click handler (browser gesture requirement).
+  async function togglePush() {
+    if (pushBusy || pushState === null || pushState === "unsupported") return;
+    setPushBusy(true);
+    try {
+      setPushState(
+        pushOn ? await unsubscribeFromPush() : await subscribeToPush(),
+      );
+    } finally {
+      setPushBusy(false);
+    }
+  }
 
   function persistTheme(theme: Theme) {
     void patchPreferences({ theme });
@@ -73,6 +109,55 @@ export default function SettingsPanel() {
               />
             </button>
           </span>
+        </div>
+        <div className="rounded-xl bg-card-elevated px-4 py-3">
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-sm font-medium">
+              {t("pushNotifications")}
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="text-xs font-medium text-muted-foreground">
+                {pushOn ? t("on") : t("off")}
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={pushOn}
+                aria-label={t("pushNotifications")}
+                onClick={() => void togglePush()}
+                disabled={
+                  pushBusy || pushState === null || pushState === "unsupported"
+                }
+                className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-50 ${
+                  pushOn ? "bg-crimson-600" : "bg-slate-500/40"
+                }`}
+              >
+                <span
+                  className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                    pushOn ? "left-6" : "left-1"
+                  }`}
+                />
+              </button>
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t("pushNotificationsHint")}
+          </p>
+          {pushState === "unsupported" && (
+            <p className="mt-1 text-xs text-status-amber">
+              {t("pushUnsupported")}
+            </p>
+          )}
+          {pushState === "denied" && (
+            <p className="mt-1 text-xs text-status-red">
+              {t("pushPermissionDenied")}
+            </p>
+          )}
+          {pushState === "not_configured" && (
+            <p className="mt-1 text-xs text-status-amber">
+              {t("pushNotConfigured")}
+            </p>
+          )}
         </div>
       </div>
     </section>

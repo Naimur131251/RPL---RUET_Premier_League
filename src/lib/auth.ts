@@ -6,6 +6,7 @@ import { MongoClient } from "mongodb";
 import { dbName } from "./mongodb";
 import { sendMail } from "./mail";
 import {
+  pinResetEmailHtml,
   verificationCodeEmailHtml,
   verificationLinkEmailHtml,
 } from "./mail-templates";
@@ -95,6 +96,12 @@ export const auth = betterAuth({
     // before the user ever signs in with phone + PIN, so this never
     // blocks a legitimate user.
     requireEmailVerification: true,
+    // The credential in this app IS the 4-digit PIN (see the header
+    // comment), so the minimum length is 4 — Better Auth's default
+    // of 8 would make the email-OTP password reset reject every PIN
+    // (resetPasswordEmailOTP asserts this minimum). Sign-up is
+    // unaffected: it uses a 64-char random internal credential.
+    minPasswordLength: 4,
   },
 
   emailVerification: {
@@ -205,6 +212,19 @@ export const auth = betterAuth({
               `RPL Tournament Management System-এ নিবন্ধনের জন্য আপনার ইমেইল যাচাইকরণ কোড:\n\n` +
               `${otp}\n\nকোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে।`,
             html: verificationCodeEmailHtml(otp),
+          });
+        } else if (type === "forget-password") {
+          // Forgot PIN (Pack 9): POST /api/forgot-pin/request asked
+          // the plugin for a reset code — mail it for real, with the
+          // same 5-minute validity the plugin enforces (expiresIn).
+          await sendMail({
+            to: email,
+            subject: "RPL — পিন রিসেট কোড",
+            text:
+              `RPL Tournament Management System-এ আপনার পিন রিসেট কোড:\n\n` +
+              `${otp}\n\nকোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে।\n` +
+              `আপনি পিন রিসেটের অনুরোধ না করে থাকলে এই মেইলটি উপেক্ষা করুন।`,
+            html: pinResetEmailHtml(otp),
           });
         } else {
           console.log(

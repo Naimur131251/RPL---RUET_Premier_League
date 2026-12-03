@@ -12,6 +12,7 @@ import {
   swapDevice,
   type ExistingDevice,
 } from "@/lib/api";
+import { useLanguage } from "@/components/language/LanguageProvider";
 import DeviceLimitDialog from "@/components/auth/DeviceLimitDialog";
 import {
   LOGIN_MESSAGE_KEY,
@@ -45,6 +46,7 @@ import SuccessTick from "@/components/auth/SuccessTick";
  */
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [phoneNumber, setPhoneNumber] = useState("");
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -256,6 +258,14 @@ export default function LoginPage() {
                 className={`${inputClass} pl-10`}
               />
             </div>
+            <p className="mt-2 text-right">
+              <Link
+                href="/forgot-pin"
+                className="text-sm font-medium text-crimson-500 underline-offset-4 hover:underline"
+              >
+                {t("forgotPin")}
+              </Link>
+            </p>
           </div>
 
           {error && (
