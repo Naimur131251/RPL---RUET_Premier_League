@@ -1,4 +1,5 @@
 import { getDeviceId, getDeviceInfo } from "./device";
+import { authClient } from "./auth-client";
 
 /**
  * Express API client for the Phase 3 JWT + device-limit flow.
@@ -139,6 +140,42 @@ export async function swapDevice(
   }
 }
 
+// --- session self-heal -------------------------------------------------------
+
+let healInFlight: Promise<boolean> | null = null;
+
+/**
+ * Self-heal (2026-12-03, the occasional-NO_SESSION fix): the JWT pair
+ * can vanish while the Better Auth session is still alive — a lost
+ * refresh race wipes it, or a renew attempt hits an unreachable
+ * server. Instead of surfacing "No API session available", quietly
+ * redo the login page's exchange against the live session and store
+ * the fresh pair. Concurrent callers share one in-flight heal.
+ *
+ * A 409 DEVICE_LIMIT is NEVER auto-resolved (no silent swap): the
+ * heal simply fails and callers keep their signed-out behavior until
+ * the user logs in and chooses. Exchange success also re-checks the
+ * account status server-side, exactly like a fresh login.
+ */
+async function healSession(): Promise<boolean> {
+  if (!healInFlight) {
+    healInFlight = (async () => {
+      try {
+        const { data } = await authClient.getSession();
+        const sessionToken = data?.session?.token;
+        if (!sessionToken) return false;
+        const outcome = await exchangeSession(sessionToken);
+        return outcome.status === "ok";
+      } catch {
+        return false;
+      } finally {
+        healInFlight = null;
+      }
+    })();
+  }
+  return healInFlight;
+}
+
 /** Rotate the token pair. Returns false when the refresh is rejected. */
 export async function refreshTokens(): Promise<boolean> {
   const refreshToken = getRefreshToken();
@@ -189,16 +226,26 @@ export async function logoutApi(): Promise<void> {
  * is no valid session with the API.
  */
 export async function fetchMe(): Promise<ApiMe | null> {
-  const accessToken = getAccessToken();
-  if (!accessToken) return null;
+  let accessToken = getAccessToken();
+  if (!accessToken) {
+    // No stored pair — heal from the live Better Auth session first.
+    if (await healSession()) accessToken = getAccessToken();
+    if (!accessToken) return null;
+  }
   try {
     let response = await fetch(`${API_URL}/auth/me`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    if (response.status === 401 && (await refreshTokens())) {
-      response = await fetch(`${API_URL}/auth/me`, {
-        headers: { Authorization: `Bearer ${getAccessToken()}` },
-      });
+    if (response.status === 401) {
+      // Refresh first; if the refresh itself was rejected (the pair
+      // is gone), fall back to a session heal before giving up.
+      if (!(await refreshTokens())) await healSession();
+      const recovered = getAccessToken();
+      if (recovered && recovered !== accessToken) {
+        response = await fetch(`${API_URL}/auth/me`, {
+          headers: { Authorization: `Bearer ${recovered}` },
+        });
+      }
     }
     if (!response.ok) return null;
     const data = (await response.json()) as { user: ApiMe };
@@ -223,19 +270,26 @@ async function authorizedFetch(
   path: string,
   init: RequestInit = {},
 ): Promise<Response | null> {
-  const accessToken = getAccessToken();
-  if (!accessToken) return null;
+  let accessToken = getAccessToken();
+  if (!accessToken) {
+    // No stored pair — heal from the live Better Auth session first.
+    if (await healSession()) accessToken = getAccessToken();
+    if (!accessToken) return null;
+  }
   const withAuth = (token: string): RequestInit => ({
     ...init,
     headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` },
   });
   try {
     let response = await fetch(`${API_URL}${path}`, withAuth(accessToken));
-    if (response.status === 401 && (await refreshTokens())) {
-      response = await fetch(
-        `${API_URL}${path}`,
-        withAuth(getAccessToken() as string),
-      );
+    if (response.status === 401) {
+      // Refresh first; if the refresh itself was rejected (the pair
+      // is gone), fall back to a session heal before giving up.
+      if (!(await refreshTokens())) await healSession();
+      const recovered = getAccessToken();
+      if (recovered && recovered !== accessToken) {
+        response = await fetch(`${API_URL}${path}`, withAuth(recovered));
+      }
     }
     return response;
   } catch {
