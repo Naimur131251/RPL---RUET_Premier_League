@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { CheckCircle2, KeyRound, Mail, Phone } from "lucide-react";
 import { useLanguage } from "@/components/language/LanguageProvider";
@@ -21,12 +21,61 @@ import {
  * POSTs /api/forgot-pin/reset, which swaps the credential hash.
  * The card, fields and 6-box code input mirror the login/register
  * pages so the flow feels native.
+ *
+ * Pack 10: step 2 opens with a highlighted line (Mail icon) naming
+ * the MASKED email the code went to — the full address is never
+ * shown, so knowing someone's phone number cannot reveal it.
+ * Step 1 shows the same masked destination live, as soon as a full
+ * number is typed (POST /api/forgot-pin/lookup — display only, it
+ * sends nothing).
  */
+
+/** {placeholder} substitution, same helper shape as NotificationList. */
+function fill(
+  template: string,
+  data: Record<string, string | number | boolean | null>,
+): string {
+  return template.replace(/\{(\w+)\}/g, (_m, key: string) => {
+    const value = data[key];
+    return value == null || value === "" ? "—" : String(value);
+  });
+}
 export default function ForgotPinPage() {
   const { t } = useLanguage();
   const [step, setStep] = useState<"phone" | "reset" | "done">("phone");
   const [phone, setPhone] = useState("");
   const [maskedEmail, setMaskedEmail] = useState<string | null>(null);
+  // Step 1 live lookup: the masked email the code WILL go to.
+  const [lookupEmail, setLookupEmail] = useState<string | null>(null);
+
+  // Debounced by 600ms; every setState happens inside a timer/fetch
+  // callback. An invalid or unknown number simply keeps it hidden.
+  useEffect(() => {
+    if (step !== "phone") return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (!forgotPinRequestSchema.safeParse({ phone }).success) {
+        setLookupEmail(null);
+        return;
+      }
+      void fetch("/api/forgot-pin/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+      })
+        .then((response) => response.json())
+        .then((data: { maskedEmail?: string | null }) => {
+          if (!cancelled) setLookupEmail(data.maskedEmail ?? null);
+        })
+        .catch(() => {
+          if (!cancelled) setLookupEmail(null);
+        });
+    }, 600);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [phone, step]);
   const [code, setCode] = useState("");
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
@@ -147,6 +196,18 @@ export default function ForgotPinPage() {
               </p>
             </div>
 
+            {lookupEmail && (
+              <div className="flex items-start gap-3 rounded-xl border border-gold-400/40 bg-gold-400/10 px-4 py-3">
+                <Mail
+                  className="mt-0.5 h-5 w-5 shrink-0 text-gold-400"
+                  aria-hidden
+                />
+                <p className="text-sm font-medium">
+                  {fill(t("codeWillGoToEmail"), { email: lookupEmail })}
+                </p>
+              </div>
+            )}
+
             {error && (
               <p className="rounded-xl bg-status-red/15 px-4 py-2.5 text-sm text-status-red">
                 {error}
@@ -165,11 +226,17 @@ export default function ForgotPinPage() {
 
         {step === "reset" && (
           <form onSubmit={handleReset} className="mt-6 flex flex-col gap-4">
-            <p className="rounded-xl border border-status-green/30 bg-status-green/10 px-4 py-3 text-sm text-status-green">
-              {maskedEmail
-                ? t("forgotPinCodeSent").replace("{email}", maskedEmail)
-                : t("forgotPinCodeSentGeneric")}
-            </p>
+            <div className="flex items-start gap-3 rounded-xl border border-gold-400/40 bg-gold-400/10 px-4 py-3">
+              <Mail
+                className="mt-0.5 h-5 w-5 shrink-0 text-gold-400"
+                aria-hidden
+              />
+              <p className="text-sm font-medium">
+                {maskedEmail
+                  ? fill(t("codeSentToEmail"), { email: maskedEmail })
+                  : t("forgotPinCodeSentGeneric")}
+              </p>
+            </div>
 
             <div>
               <label htmlFor="reset-code-0" className={labelClass}>
@@ -203,9 +270,7 @@ export default function ForgotPinPage() {
                       aria-label={`${t("forgotPinCodeLabel")} ${idx + 1}`}
                       value={digit}
                       onChange={(e) => {
-                        const val = e.target.value
-                          .replace(/\D/g, "")
-                          .slice(-1);
+                        const val = e.target.value.replace(/\D/g, "").slice(-1);
                         const chars = code.padEnd(6, " ").split("");
                         chars[idx] = val || " ";
                         setCode(chars.join("").trimEnd());

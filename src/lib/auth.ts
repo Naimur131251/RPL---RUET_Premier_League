@@ -200,6 +200,15 @@ export const auth = betterAuth({
       expiresIn: 300, // 5 minutes
       allowedAttempts: 3,
       storeOTP: "hashed",
+      // Settings → change email (Pack 10) rides the plugin's
+      // dedicated change-email endpoints
+      // (auth.api.requestEmailChangeEmailOTP / changeEmailEmailOTP),
+      // which stay disabled unless this flag is on (verified in the
+      // installed plugin source: both endpoints throw
+      // "Change email with OTP is disabled" without it).
+      changeEmail: {
+        enabled: true,
+      },
       // Any core email-verification trigger also becomes code-based,
       // consistent with the registration UX.
       overrideDefaultEmailVerification: true,
@@ -211,6 +220,20 @@ export const auth = betterAuth({
             text:
               `RPL Tournament Management System-এ নিবন্ধনের জন্য আপনার ইমেইল যাচাইকরণ কোড:\n\n` +
               `${otp}\n\nকোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে।`,
+            html: verificationCodeEmailHtml(otp),
+          });
+        } else if (type === "change-email") {
+          // Settings → change email (Pack 10): the plugin's
+          // change-email flow sends its code with this type — mail
+          // it for real with the branded code template, like the
+          // registration code.
+          await sendMail({
+            to: email,
+            subject: "RPL — ইমেইল পরিবর্তনের যাচাইকরণ কোড",
+            text:
+              `RPL Tournament Management System-এ আপনার ইমেইল পরিবর্তনের যাচাইকরণ কোড:\n\n` +
+              `${otp}\n\nকোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে।\n` +
+              `আপনি এই পরিবর্তনের অনুরোধ না করে থাকলে এই মেইলটি উপেক্ষা করুন।`,
             html: verificationCodeEmailHtml(otp),
           });
         } else if (type === "forget-password") {

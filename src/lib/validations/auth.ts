@@ -163,6 +163,31 @@ export const forgotPinResetSchema = z.object({
 });
 
 /**
+ * Settings → Account (Pack 10) — change email step 1 asks for the
+ * new address (POST /api/account/change-email/request); step 2
+ * submits it again with the code mailed to it
+ * (POST /api/account/change-email).
+ */
+export const changeEmailRequestSchema = z.object({
+  newEmail: gmailSchema,
+});
+
+export const changeEmailSchema = z.object({
+  newEmail: gmailSchema,
+  otp: otpCodeSchema,
+});
+
+/**
+ * Settings → Account (Pack 10) — change phone is a single step
+ * (POST /api/account/change-phone) guarded by the current PIN
+ * instead of a mailed code.
+ */
+export const changePhoneSchema = z.object({
+  newPhone: phoneSchema,
+  currentPin: pinSchema,
+});
+
+/**
  * Legacy phone-OTP login schemas — no longer used by the login UI
  * since the switch to phone + PIN (2026-11-28). Kept because the
  * shared OTP schema above still backs the email-verification code

@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { KeyRound, Phone } from "lucide-react";
@@ -44,6 +49,40 @@ import SuccessTick from "@/components/auth/SuccessTick";
  * night). The redirect waits ~4.6s — the video's full length — so
  * the sequence, fade-out included, can finish first.
  */
+/** sessionStorage key for an in-progress PIN lock countdown. */
+const PIN_LOCK_KEY = "rpl:pin-lock-until";
+
+// The lock deadline lives in sessionStorage (it must survive a
+// refresh); useSyncExternalStore reads it without setState-in-effect.
+const lockListeners = new Set<() => void>();
+
+function subscribeLock(onChange: () => void) {
+  lockListeners.add(onChange);
+  return () => {
+    lockListeners.delete(onChange);
+  };
+}
+
+function readLockUntil(): number {
+  const stored = Number(window.sessionStorage.getItem(PIN_LOCK_KEY) ?? 0);
+  return stored > Date.now() ? stored : 0;
+}
+
+function writeLockUntil(until: number) {
+  if (until > 0) {
+    window.sessionStorage.setItem(PIN_LOCK_KEY, String(until));
+  } else {
+    window.sessionStorage.removeItem(PIN_LOCK_KEY);
+  }
+  lockListeners.forEach((listener) => listener());
+}
+
+function formatLockClock(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { t } = useLanguage();
@@ -58,6 +97,30 @@ export default function LoginPage() {
   );
   const [swapping, setSwapping] = useState(false);
   const [success, setSuccess] = useState(false);
+  // PIN brute-force lock countdown (the server enforces the lock in
+  // /api/pin-login; this only displays the remaining time).
+  const lockUntil = useSyncExternalStore(subscribeLock, readLockUntil, () => 0);
+  const [nowMs, setNowMs] = useState(0);
+
+  // While a lock is running, re-render twice a second so the
+  // countdown ticks (setState inside timer callbacks is fine).
+  useEffect(() => {
+    if (!lockUntil) return;
+    const kick = window.setTimeout(() => setNowMs(Date.now()), 0);
+    const timer = window.setInterval(() => setNowMs(Date.now()), 500);
+    return () => {
+      window.clearTimeout(kick);
+      window.clearInterval(timer);
+    };
+  }, [lockUntil]);
+
+  const lockSecondsLeft =
+    lockUntil && nowMs ? Math.max(0, Math.ceil((lockUntil - nowMs) / 1000)) : 0;
+
+  function startLock(retryAfterSeconds: number) {
+    setNowMs(Date.now());
+    writeLockUntil(Date.now() + retryAfterSeconds * 1000);
+  }
 
   // Login success: show the coded tick animation (a frame-by-frame
   // copy of Coder's video — 4.56s including the end fade-out), then
@@ -81,6 +144,7 @@ export default function LoginPage() {
 
   async function handleLogin(event: FormEvent) {
     event.preventDefault();
+    if (lockUntil > Date.now()) return;
     setError(null);
     const parsed = loginPinSchema.safeParse({ phoneNumber, pin });
     if (!parsed.success) {
@@ -96,12 +160,21 @@ export default function LoginPage() {
       });
       const data = (await response.json().catch(() => ({}))) as {
         error?: string;
+        code?: string;
+        retryAfterSeconds?: number;
       };
       if (!response.ok) {
         setLoading(false);
+        if (data.code === "PIN_LOCKED" && data.retryAfterSeconds) {
+          // Locked out — the countdown box takes over from the
+          // generic error line.
+          startLock(data.retryAfterSeconds);
+          return;
+        }
         setError(data.error ?? "সাইন ইন করা যায়নি, আবার চেষ্টা করুন");
         return;
       }
+      writeLockUntil(0);
     } catch {
       setLoading(false);
       setError("সার্ভারের সাথে যোগাযোগ করা যাচ্ছে না, আবার চেষ্টা করুন");
@@ -268,15 +341,25 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {error && (
-            <p className="rounded-xl bg-status-red/15 px-4 py-2.5 text-sm text-status-red">
-              {error}
-            </p>
+          {lockSecondsLeft > 0 ? (
+            <div className="rounded-xl bg-status-red/15 px-4 py-3 text-center text-status-red">
+              <p className="text-sm font-semibold">{t("pinLockedTitle")}</p>
+              <p className="mt-1 font-mono text-3xl font-bold tabular-nums tracking-widest">
+                {formatLockClock(lockSecondsLeft)}
+              </p>
+              <p className="mt-1 text-xs">{t("pinLockedWait")}</p>
+            </div>
+          ) : (
+            error && (
+              <p className="rounded-xl bg-status-red/15 px-4 py-2.5 text-sm text-status-red">
+                {error}
+              </p>
+            )
           )}
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || lockSecondsLeft > 0}
             className="rounded-full bg-crimson-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
           >
             {loading ? "সাইন ইন করা হচ্ছে…" : "সাইন ইন করুন"}
