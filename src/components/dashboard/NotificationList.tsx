@@ -17,7 +17,6 @@ import {
   Megaphone,
   Radio,
   Shield,
-  Sparkles,
   Trash2,
   Trophy,
   UserCog,
@@ -85,7 +84,6 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
   team_decision: Shield,
   squad_request_submitted: UserPlus,
   squad_request_decision: UserPlus,
-  ai_image_ready: Sparkles,
 };
 
 const TYPE_TITLE_KEYS: Record<string, MessageKey> = {
@@ -106,7 +104,6 @@ const TYPE_TITLE_KEYS: Record<string, MessageKey> = {
   team_decision: "notifTeamDecisionTitle",
   squad_request_submitted: "notifSquadRequestSubmittedTitle",
   squad_request_decision: "notifSquadRequestDecisionTitle",
-  ai_image_ready: "notifAiImageReadyTitle",
 };
 
 const TYPE_BODY_KEYS: Record<string, MessageKey> = {
@@ -127,7 +124,6 @@ const TYPE_BODY_KEYS: Record<string, MessageKey> = {
   team_decision: "notifTeamDecisionBody",
   squad_request_submitted: "notifSquadRequestSubmittedBody",
   squad_request_decision: "notifSquadRequestDecisionBody",
-  ai_image_ready: "notifAiImageReadyBody",
 };
 
 /** Enum values that must be localized before template substitution. */
