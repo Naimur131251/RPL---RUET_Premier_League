@@ -20,6 +20,7 @@ import LanguageToggle from "@/components/language/LanguageToggle";
 import { useSession } from "@/lib/auth-client";
 import { ALL_ROLES, dashboardPathForRole, hasRole } from "@/lib/roles";
 import SignOutButton from "@/components/auth/SignOutButton";
+import InstallAppButton from "@/components/InstallAppButton";
 
 const NAV_LINKS: { href: string; key: MessageKey }[] = [
   { href: "/", key: "home" },
@@ -273,6 +274,7 @@ export default function PublicHeader() {
 
           {/* Right: toggles (desktop) + avatar or sign-in actions */}
           <div className="flex items-center gap-2">
+            <InstallAppButton />
             {!sessionPending && !user && (
               <div className="hidden items-center gap-2 md:flex [&_button]:text-chrome-foreground">
                 <LanguageToggle />

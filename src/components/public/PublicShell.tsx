@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import PublicHeader from "./PublicHeader";
 import PublicFooter from "./PublicFooter";
 import FloatingChat from "@/components/chat/FloatingChat";
+import InstallPrompt from "@/components/InstallPrompt";
 
 /**
  * Shell for all public pages (Phase 5): public header + footer and a
@@ -45,6 +46,11 @@ export default function PublicShell({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <FloatingChat />
         </Suspense>
+        {/* The PWA install banner also shows on public pages, so a
+            first-time visitor can install before ever logging in. It
+            renders only while the browser offers an install and the
+            visitor has not dismissed it before. */}
+        <InstallPrompt />
       </div>
     </QueryClientProvider>
   );

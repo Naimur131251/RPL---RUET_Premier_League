@@ -1,19 +1,24 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Download, X } from "lucide-react";
 import { useLanguage } from "@/components/language/LanguageProvider";
+import { useInstallPrompt } from "./useInstallPrompt";
 
 /**
- * Phase 11 — PWA install banner (mounted in the dashboard shell
- * only, not on public pages).
+ * Phase 11 — PWA install banner (mounted in the dashboard shell and
+ * on public pages via the public shell).
  *
- * Captures the browser's `beforeinstallprompt` event and shows a
- * dismissible banner with an Install button. Dismissal is remembered
- * in localStorage ("rpl-install-dismissed") — a plain UI preference,
- * like the theme/language choices; it also hides permanently once
- * the `appinstalled` event fires. Browsers that never fire
+ * Shows a dismissible banner with an Install button while the browser
+ * offers an install — the captured `beforeinstallprompt` event lives
+ * in the shared useInstallPrompt store, which the header's install
+ * button uses too. Dismissal is remembered in localStorage
+ * ("rpl-install-dismissed") — a plain UI preference, like the
+ * theme/language choices; it also hides permanently once the
+ * `appinstalled` event fires. Browsers that never fire
  * beforeinstallprompt (e.g. iOS Safari) simply never see the banner.
+ * Dismissing hides only this banner — the prompt itself stays
+ * available to the header install button.
  */
 
 const DISMISS_KEY = "rpl-install-dismissed";
@@ -39,62 +44,36 @@ function markDismissed() {
   try {
     window.localStorage.setItem(DISMISS_KEY, "1");
   } catch {
-    // Storage unavailable — the in-session state still hides it.
+    // Storage unavailable — the banner simply stays available.
   }
   window.dispatchEvent(new Event(DISMISS_EVENT));
 }
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
-
 export default function InstallPrompt() {
   const { t } = useLanguage();
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(
-    null
-  );
+  const { canInstall, install: promptInstall } = useInstallPrompt();
   const dismissed = useSyncExternalStore(
     subscribeDismissed,
     () => window.localStorage.getItem(DISMISS_KEY) === "1",
-    () => true
+    () => true,
   );
 
   useEffect(() => {
-    const onBeforeInstall = (event: Event) => {
-      event.preventDefault();
-      setDeferred(event as BeforeInstallPromptEvent);
-    };
-    const onInstalled = () => {
-      setDeferred(null);
-      markDismissed();
-    };
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    const onInstalled = () => markDismissed();
     window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
+    return () => window.removeEventListener("appinstalled", onInstalled);
   }, []);
 
-  if (!deferred || dismissed) return null;
+  if (!canInstall || dismissed) return null;
 
   const dismiss = () => {
     markDismissed();
-    setDeferred(null);
   };
 
   const install = async () => {
-    try {
-      await deferred.prompt();
-      const choice = await deferred.userChoice;
-      if (choice.outcome === "accepted") {
-        setDeferred(null);
-      } else {
-        dismiss();
-      }
-    } catch {
-      setDeferred(null);
+    const outcome = await promptInstall();
+    if (outcome === "dismissed") {
+      dismiss();
     }
   };
 

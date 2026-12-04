@@ -10,10 +10,10 @@ import type { MetadataRoute } from "next";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "RPL Tournament Management System",
+    name: "RUET Premier League",
     short_name: "RPL",
     description:
-      "RPL (RUET Premier League) — role-based tournament management system",
+      "RUET Premier League (RPL) — role-based tournament management system",
     start_url: "/",
     scope: "/",
     display: "standalone",
