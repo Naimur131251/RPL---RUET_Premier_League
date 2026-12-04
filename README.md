@@ -19,7 +19,8 @@ A complete cricket tournament experience — from team management and fixtures t
 
 <br/>
 
-**🌐 Live Demo:** _Add your deployment URL here_
+**🌐 Live Demo:** _https://ruet-premier-league.vercel.app_
+**🌐 Live Server Demo:** _https://rpl-api-lc6k.onrender.com_
 
 </div>
 
