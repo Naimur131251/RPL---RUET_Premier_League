@@ -49,6 +49,8 @@ export interface SquadUser {
   name: string | null;
   image: string | null;
   position: string | null;
+  /** Category Pick letter ("A"–"J") or null when uncategorized. */
+  category: string | null;
   roles: string[];
   status: string;
   /** Present only when the requester is an admin. */
@@ -80,6 +82,8 @@ export interface Player {
   name: string | null;
   image: string | null;
   position: string | null;
+  /** Category Pick letter ("A"–"J") or null when uncategorized. */
+  category: string | null;
   roles: string[];
   teamId: string | null;
   teamName: string | null;
@@ -189,7 +193,7 @@ export class CoreApiError extends Error {
     message: string,
     status: number,
     code: string | null,
-    issues?: unknown
+    issues?: unknown,
   ) {
     super(message);
     this.name = "CoreApiError";
@@ -200,7 +204,7 @@ export class CoreApiError extends Error {
 }
 
 function buildQuery(
-  params: Record<string, string | boolean | undefined>
+  params: Record<string, string | boolean | undefined>,
 ): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -223,7 +227,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new CoreApiError(
       "No API session available (not signed in or API unreachable).",
       0,
-      "NO_SESSION"
+      "NO_SESSION",
     );
   }
   const data = (await response.json().catch(() => ({}))) as Record<
@@ -235,7 +239,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       (data.message as string) ?? `API error (HTTP ${response.status})`,
       response.status,
       (data.code as string) ?? null,
-      data.issues
+      data.issues,
     );
   }
   return data as T;
@@ -255,9 +259,7 @@ export function getTeam(id: string): Promise<TeamDetails> {
   return request(`/teams/${encodeURIComponent(id)}`);
 }
 
-export function createTeam(
-  input: CreateTeamInput
-): Promise<{ team: Team }> {
+export function createTeam(input: CreateTeamInput): Promise<{ team: Team }> {
   return request("/teams", {
     method: "POST",
     body: JSON.stringify(input),
@@ -266,7 +268,7 @@ export function createTeam(
 
 export function updateTeam(
   id: string,
-  patch: UpdateTeamInput
+  patch: UpdateTeamInput,
 ): Promise<{ team: Team }> {
   return request(`/teams/${encodeURIComponent(id)}`, {
     method: "PATCH",
@@ -276,7 +278,7 @@ export function updateTeam(
 
 export function setTeamStatus(
   id: string,
-  status: TeamStatus
+  status: TeamStatus,
 ): Promise<{ team: Team }> {
   return request(`/teams/${encodeURIComponent(id)}/status`, {
     method: "PATCH",
@@ -291,7 +293,7 @@ export function setTeamStatus(
  */
 export function addPlayerToTeam(
   teamId: string,
-  playerId: string
+  playerId: string,
 ): Promise<{ player: SquadUser; teamId: string }> {
   return request(`/teams/${encodeURIComponent(teamId)}/players`, {
     method: "POST",
@@ -301,16 +303,16 @@ export function addPlayerToTeam(
 
 export function removePlayerFromTeam(
   teamId: string,
-  playerId: string
+  playerId: string,
 ): Promise<{ ok: boolean }> {
   return request(
     `/teams/${encodeURIComponent(teamId)}/players/${encodeURIComponent(playerId)}`,
-    { method: "DELETE" }
+    { method: "DELETE" },
   );
 }
 
 export function getTeamMemberships(
-  teamId: string
+  teamId: string,
 ): Promise<{ memberships: Membership[] }> {
   return request(`/teams/${encodeURIComponent(teamId)}/memberships`);
 }
@@ -330,7 +332,7 @@ export interface CaptainCreateTeamInput {
 
 /** Captain self-service team creation — the team starts "pending". */
 export function createTeamAsCaptain(
-  input: CaptainCreateTeamInput
+  input: CaptainCreateTeamInput,
 ): Promise<{ team: Team }> {
   return request("/teams", {
     method: "POST",
@@ -355,7 +357,7 @@ export interface SquadRequest {
 /** Ask an admin to add this (free) player to the captain's team. */
 export function createSquadRequest(
   teamId: string,
-  playerId: string
+  playerId: string,
 ): Promise<{ request: SquadRequest }> {
   return request(`/teams/${encodeURIComponent(teamId)}/squad-requests`, {
     method: "POST",
@@ -364,19 +366,27 @@ export function createSquadRequest(
 }
 
 export function listSquadRequests(
-  teamId: string
+  teamId: string,
 ): Promise<{ requests: SquadRequest[] }> {
   return request(`/teams/${encodeURIComponent(teamId)}/squad-requests`);
+}
+
+/**
+ * Category Pick rules, readable by any signed-in role: how many
+ * players a captain may take from one category (1 or 2).
+ */
+export function getSquadRules(): Promise<{ categoryPickLimit: number }> {
+  return request("/squad-rules");
 }
 
 /** Cancel one of the captain's own PENDING requests. */
 export function cancelSquadRequest(
   teamId: string,
-  requestId: string
+  requestId: string,
 ): Promise<{ ok: boolean }> {
   return request(
     `/teams/${encodeURIComponent(teamId)}/squad-requests/${encodeURIComponent(requestId)}`,
-    { method: "DELETE" }
+    { method: "DELETE" },
   );
 }
 
@@ -391,9 +401,7 @@ export function listPlayers(params?: {
   return request(`/players${buildQuery(params ?? {})}`);
 }
 
-export function getPlayer(
-  id: string
-): Promise<{ player: PlayerDetails }> {
+export function getPlayer(id: string): Promise<{ player: PlayerDetails }> {
   return request(`/players/${encodeURIComponent(id)}`);
 }
 
@@ -408,13 +416,13 @@ export function listTournaments(params?: {
 }
 
 export function getTournament(
-  id: string
+  id: string,
 ): Promise<{ tournament: TournamentDetails }> {
   return request(`/tournaments/${encodeURIComponent(id)}`);
 }
 
 export function createTournament(
-  input: CreateTournamentInput
+  input: CreateTournamentInput,
 ): Promise<{ tournament: Tournament }> {
   return request("/tournaments", {
     method: "POST",
@@ -424,7 +432,7 @@ export function createTournament(
 
 export function updateTournament(
   id: string,
-  patch: UpdateTournamentInput
+  patch: UpdateTournamentInput,
 ): Promise<{ tournament: Tournament }> {
   return request(`/tournaments/${encodeURIComponent(id)}`, {
     method: "PATCH",
@@ -434,7 +442,7 @@ export function updateTournament(
 
 export function setTournamentStatus(
   id: string,
-  status: TournamentStatusTarget
+  status: TournamentStatusTarget,
 ): Promise<{ tournament: Tournament }> {
   return request(`/tournaments/${encodeURIComponent(id)}/status`, {
     method: "PATCH",
@@ -478,7 +486,7 @@ export interface Application {
 /** Apply the captain's own team to a tournament (one click). */
 export function applyToTournament(
   tournamentId: string,
-  teamId?: string
+  teamId?: string,
 ): Promise<{ application: Application }> {
   return request(`/tournaments/${encodeURIComponent(tournamentId)}/apply`, {
     method: "POST",
@@ -488,10 +496,10 @@ export function applyToTournament(
 
 /** The captain's team's latest application for a tournament, or null. */
 export function getMyApplication(
-  tournamentId: string
+  tournamentId: string,
 ): Promise<{ application: Application | null }> {
   return request(
-    `/tournaments/${encodeURIComponent(tournamentId)}/my-application`
+    `/tournaments/${encodeURIComponent(tournamentId)}/my-application`,
   );
 }
 
@@ -499,13 +507,11 @@ export function getMyApplication(
  * Teams holding an APPROVED application for a tournament — the only
  * teams fixtures may be built from (admin/moderator match forms).
  */
-export function listApprovedApplicants(
-  tournamentId: string
-): Promise<{
+export function listApprovedApplicants(tournamentId: string): Promise<{
   teams: { teamId: string; teamName: string | null; logoUrl: string | null }[];
 }> {
   return request(
-    `/tournaments/${encodeURIComponent(tournamentId)}/approved-applicants`
+    `/tournaments/${encodeURIComponent(tournamentId)}/approved-applicants`,
   );
 }
 

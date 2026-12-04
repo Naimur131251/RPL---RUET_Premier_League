@@ -80,6 +80,7 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   TOURNAMENT_NOT_FOUND: "errTournamentNotFound",
   // Modification Round 2 (captain team creation + squad requests).
   CAPTAIN_HAS_TEAM: "errCaptainHasTeam",
+  CATEGORY_LIMIT_REACHED: "errCategoryLimitReached",
   PLAYER_REQUEST_PENDING: "errPlayerRequestPending",
   ALREADY_REQUESTED: "errAlreadyRequested",
   REQUEST_NOT_PENDING: "errRequestNotPending",
@@ -93,7 +94,7 @@ const ERROR_KEYS: Record<string, MessageKey> = {
 /** Map any thrown error (usually CoreApiError) to a localized message. */
 export function errorMessage(
   t: (key: MessageKey) => string,
-  error: unknown
+  error: unknown,
 ): string {
   if (error instanceof CoreApiError) {
     if (error.code && ERROR_KEYS[error.code]) return t(ERROR_KEYS[error.code]);
@@ -287,7 +288,8 @@ export function ResultsList({ results }: { results: DashboardResult[] }) {
           >
             <div className="min-w-0">
               <p className="truncate font-semibold">
-                {r.teamA?.name ?? "—"} <span className="text-crimson-500">vs</span>{" "}
+                {r.teamA?.name ?? "—"}{" "}
+                <span className="text-crimson-500">vs</span>{" "}
                 {r.teamB?.name ?? "—"}
               </p>
               <p className="text-xs text-muted-foreground">

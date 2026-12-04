@@ -131,10 +131,11 @@ export default function PublicHeader() {
       {profileOpen && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-2xl"
+          className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-black/10 bg-white/92 text-foreground shadow-[0_10px_35px_rgba(0,0,0,0.14)] backdrop-blur-2xl transition-all dark:border-white/15 dark:bg-navy-950/92 dark:shadow-[0_10px_35px_rgba(0,0,0,0.5)]"
         >
-          <div className="flex items-center gap-3 border-b border-border px-4 py-3.5">
-            <span className="block h-10 w-10 shrink-0 overflow-hidden rounded-lg">
+          {/* ইউজার ইনফো হেডার */}
+          <div className="flex items-center gap-3 border-b border-black/10 px-4 py-3.5 dark:border-white/10">
+            <span className="block h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-black/10 dark:border-white/15">
               {user.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -143,7 +144,7 @@ export default function PublicHeader() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="flex h-full w-full items-center justify-center bg-chrome-hover text-xs font-bold text-gold-500 dark:text-gold-400">
+                <span className="flex h-full w-full items-center justify-center bg-black/5 text-xs font-bold text-amber-600 dark:bg-white/10 dark:text-gold-400">
                   {initials}
                 </span>
               )}
@@ -157,6 +158,8 @@ export default function PublicHeader() {
               </span>
             </span>
           </div>
+
+          {/* নেভিগেশন লিংকসমূহ */}
           <nav className="p-2" aria-label={t("profile")}>
             <Link
               href={dashboardHref}
@@ -183,17 +186,23 @@ export default function PublicHeader() {
               {t("settings")}
             </Link>
           </nav>
-          <div className="space-y-1 border-t border-border p-2">
+
+          {/* ভাষা ও থিম টগল */}
+          <div className="space-y-1 border-t border-black/10 p-2 dark:border-white/10">
             <div className="flex items-center justify-between gap-2 px-3 py-1.5">
               <span className="text-sm font-medium">{t("language")}</span>
               <LanguageToggle />
             </div>
             <div className="flex items-center justify-between gap-2 px-3 py-1.5">
               <span className="text-sm font-medium">{t("theme")}</span>
-              <ThemeToggle />
+              <span className="[&_button]:text-foreground [&_div]:border-black/10 [&_div]:bg-black/5 dark:[&_div]:border-white/15 dark:[&_div]:bg-white/10">
+                <ThemeToggle />
+              </span>
             </div>
           </div>
-          <div className="border-t border-border p-2 [&_button]:w-full [&_button]:justify-center">
+
+          {/* সাইন আউট বাটন */}
+          <div className="border-t border-black/10 p-2 dark:border-white/10 [&_button]:w-full [&_button]:justify-center">
             <SignOutButton />
           </div>
         </div>
@@ -202,139 +211,154 @@ export default function PublicHeader() {
   ) : null;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-chrome-border bg-chrome text-chrome-foreground shadow-lg">
-      <div className="relative mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        {/* Left: hamburger on mobile/tablet, full brand on desktop */}
-        <div className="flex items-center">
-          <button
-            type="button"
-            className="flex items-center justify-center rounded-lg p-1.5 transition hover:bg-chrome-hover lg:hidden"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            aria-label={t("menu")}
-          >
-            {open ? (
-              <X className="h-6 w-6" aria-hidden />
-            ) : (
-              <Menu className="h-6 w-6" aria-hidden />
-            )}
-          </button>
-          <Link href="/" className="hidden items-center gap-3 lg:flex">
-            {/* <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-crimson-600 text-white">
-              <Trophy className="h-5 w-5" aria-hidden />
-            </span> */}
-            <span className="leading-tight">
-              <span className="block text-xl font-black tracking-wide text-gold-500 dark:text-gold-400">
-                RPL
-              </span>
-              <span className="block text-xs text-chrome-muted">
-                {t("heroTagline")}
-              </span>
-            </span>
-          </Link>
-        </div>
-
-        {/* Center brand — mobile/tablet only */}
-        <Link
-          href="/"
-          className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center leading-none lg:hidden"
-        >
-          <span className="text-xl font-black tracking-[0.2em] text-gold-500 dark:text-gold-400">
-            RPL
-          </span>
-          <span className="mt-1 text-[10px] font-medium tracking-wider text-chrome-muted">
-            {t("heroTagline")}
-          </span>
-        </Link>
-
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Public">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={linkClass(link.href)}
+    <>
+      <header className="sticky top-0 z-40 border-b border-black/10 bg-white/60 text-chrome-foreground shadow-[0_4px_30px_rgba(0,0,0,0.06)] backdrop-blur-xl transition-all dark:border-white/10 dark:bg-navy-950/60 dark:shadow-[0_4px_30px_rgba(0,0,0,0.3)]">
+        <div className="relative mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          {/* Left: hamburger on mobile/tablet, full brand on desktop */}
+          <div className="flex items-center">
+            <button
+              type="button"
+              className="flex items-center justify-center rounded-xl border border-black/10 bg-white/50 p-2 shadow-sm backdrop-blur-md transition-all hover:bg-white/80 active:scale-95 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/20 lg:hidden"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              aria-label={t("menu")}
             >
-              {t(link.key)}
+              {open ? (
+                <X className="h-6 w-6" aria-hidden />
+              ) : (
+                <Menu className="h-6 w-6" aria-hidden />
+              )}
+            </button>
+
+            {/* ডেস্কটপ ব্র্যান্ড লোগো ও ট্যাগলাইন */}
+            <Link href="/" className="hidden items-center gap-3 lg:flex">
+              <div className="leading-tight">
+                <span className="block text-xl font-black tracking-wide text-amber-600 dark:text-gold-400">
+                  RPL
+                </span>
+                <div className="block text-xs text-chrome-muted">
+                  {t("heroTagline")}
+                </div>
+              </div>
             </Link>
-          ))}
-        </nav>
+          </div>
 
-        {/* Right: toggles (desktop) + avatar or sign-in actions */}
-        <div className="flex items-center gap-2">
-          {!sessionPending && !user && (
-            <div className="hidden items-center gap-2 md:flex">
-              <LanguageToggle />
-              <ThemeToggle />
+          {/* Center brand — mobile/tablet only */}
+          <Link
+            href="/"
+            className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center leading-none lg:hidden"
+          >
+            <span className="text-xl font-black tracking-[0.2em] text-amber-600 dark:text-gold-400">
+              RPL
+            </span>
+            <div className="mt-1 text-[10px] font-medium tracking-wider text-chrome-muted">
+              {t("heroTagline")}
             </div>
-          )}
-          {sessionPending ? (
-            <span
-              className="block h-9 w-9 shrink-0 animate-pulse rounded-lg bg-chrome-hover sm:h-10 sm:w-10 sm:rounded-xl"
-              aria-hidden
-            />
-          ) : user ? (
-            avatar
-          ) : (
-            <>
-              <Link
-                href="/login"
-                className="hidden rounded-full border border-chrome-border px-4 py-2 text-sm font-semibold text-chrome-foreground transition hover:bg-chrome-hover md:inline-flex"
-              >
-                {t("signIn")}
-              </Link>
-              <Link
-                href="/register"
-                className="hidden rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-navy-950 transition hover:bg-gold-500 md:inline-flex"
-              >
-                {t("register")}
-              </Link>
-              <Link
-                href="/login"
-                className="rounded-full border border-chrome-border px-3.5 py-1.5 text-sm font-semibold text-chrome-foreground md:hidden"
-              >
-                {t("signIn")}
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
+          </Link>
 
-      {open && (
-        <div className="border-t border-chrome-border px-4 pb-4 pt-2 lg:hidden">
-          <nav className="flex flex-col gap-1" aria-label="Public mobile">
+          <nav
+            className="hidden items-center gap-1 lg:flex"
+            aria-label="Public"
+          >
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 className={linkClass(link.href)}
-                onClick={() => setOpen(false)}
               >
                 {t(link.key)}
               </Link>
             ))}
           </nav>
-          {!user && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <LanguageToggle />
-              <ThemeToggle />
-              <Link
-                href="/login"
-                className="rounded-full border border-chrome-border px-4 py-2 text-sm font-semibold text-chrome-foreground"
-                onClick={() => setOpen(false)}
-              >
-                {t("signIn")}
-              </Link>
-              <Link
-                href="/register"
-                className="rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-navy-950"
-                onClick={() => setOpen(false)}
-              >
-                {t("register")}
-              </Link>
-            </div>
-          )}
+
+          {/* Right: toggles (desktop) + avatar or sign-in actions */}
+          <div className="flex items-center gap-2">
+            {!sessionPending && !user && (
+              <div className="hidden items-center gap-2 md:flex [&_button]:text-chrome-foreground">
+                <LanguageToggle />
+                <ThemeToggle />
+              </div>
+            )}
+            {sessionPending ? (
+              <span
+                className="block h-9 w-9 shrink-0 animate-pulse rounded-lg bg-black/10 dark:bg-white/10 sm:h-10 sm:w-10 sm:rounded-xl"
+                aria-hidden
+              />
+            ) : user ? (
+              avatar
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="hidden rounded-full border border-black/10 bg-white/50 px-4 py-2 text-sm font-semibold text-chrome-foreground backdrop-blur-md transition hover:bg-white/80 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/20 md:inline-flex"
+                >
+                  {t("signIn")}
+                </Link>
+                <Link
+                  href="/register"
+                  className="hidden rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-navy-950 shadow-sm transition hover:bg-gold-500 md:inline-flex"
+                >
+                  {t("register")}
+                </Link>
+                <Link
+                  href="/login"
+                  className="rounded-full border border-black/10 bg-white/50 px-3.5 py-1.5 text-sm font-semibold text-chrome-foreground backdrop-blur-md dark:border-white/15 dark:bg-white/10 md:hidden"
+                >
+                  {t("signIn")}
+                </Link>
+              </>
+            )}
+          </div>
         </div>
+      </header>
+
+      {/* Mobile Dropdown Menu + Outside Click Overlay */}
+      {open && (
+        <>
+          {/* বাইরে ক্লিক করলে মেনু বন্ধ করার অদৃশ্য লেয়ার */}
+          <div
+            className="fixed inset-0 z-20 bg-black/10 backdrop-blur-[2px] lg:hidden"
+            onClick={() => setOpen(false)}
+            aria-hidden="true"
+          />
+
+          {/* গ্লাসমরফিজম মেনু প্যানেল */}
+          <div className="fixed inset-x-0 top-16.25 z-30 border-b border-black/10 bg-white/70 px-4 pb-5 pt-3 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-navy-950/70 lg:hidden">
+            <nav className="flex flex-col gap-1.5" aria-label="Public mobile">
+              {NAV_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={linkClass(link.href)}
+                  onClick={() => setOpen(false)}
+                >
+                  {t(link.key)}
+                </Link>
+              ))}
+            </nav>
+            {!user && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-black/10 pt-3 dark:border-white/10 [&_button]:text-chrome-foreground">
+                <LanguageToggle />
+                <ThemeToggle />
+                <Link
+                  href="/login"
+                  className="rounded-full border border-black/10 bg-white/50 px-4 py-2 text-sm font-semibold text-chrome-foreground backdrop-blur-md dark:border-white/15 dark:bg-white/10"
+                  onClick={() => setOpen(false)}
+                >
+                  {t("signIn")}
+                </Link>
+                <Link
+                  href="/register"
+                  className="rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-navy-950 shadow-sm"
+                  onClick={() => setOpen(false)}
+                >
+                  {t("register")}
+                </Link>
+              </div>
+            )}
+          </div>
+        </>
       )}
-    </header>
+    </>
   );
 }

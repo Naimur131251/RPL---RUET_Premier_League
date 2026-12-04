@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   changeUserStatus,
+  getAdminSquadRules,
   listAdminUsers,
+  updateAdminSquadRules,
   type AdminUser,
   type UserStatus,
 } from "@/lib/admin-api";
@@ -18,12 +16,7 @@ import { EmptyState } from "@/components/public/EmptyState";
 import { formatDate } from "@/components/public/public-utils";
 import { roleLabel } from "@/lib/roles";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import {
-  ConfirmDialog,
-  PageTitle,
-  QueryState,
-  errorMessage,
-} from "../shared";
+import { ConfirmDialog, PageTitle, QueryState, errorMessage } from "../shared";
 import {
   ChangeRoleDialog,
   FeedbackBanner,
@@ -154,6 +147,8 @@ export default function AdminPlayersClient() {
     <>
       <PageTitle>{t("playerManagement")}</PageTitle>
 
+      <SquadRulesCard />
+
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         <input
           type="search"
@@ -213,13 +208,18 @@ export default function AdminPlayersClient() {
                     <th className="px-4 py-3 font-semibold">{t("roles")}</th>
                     <th className="px-4 py-3 font-semibold">{t("status")}</th>
                     <th className="px-4 py-3 font-semibold">{t("team")}</th>
-                    <th className="px-4 py-3 font-semibold">{t("joinedDate")}</th>
+                    <th className="px-4 py-3 font-semibold">
+                      {t("joinedDate")}
+                    </th>
                     <th className="px-4 py-3 font-semibold">{t("actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {users.map((user) => (
-                    <tr key={user.id} className="border-t border-border bg-card">
+                    <tr
+                      key={user.id}
+                      className="border-t border-border bg-card"
+                    >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           {user.image ? (
@@ -235,7 +235,9 @@ export default function AdminPlayersClient() {
                             </span>
                           )}
                           <div className="min-w-0">
-                            <p className="truncate font-semibold">{user.name}</p>
+                            <p className="truncate font-semibold">
+                              {user.name}
+                            </p>
                             <p className="truncate text-xs text-muted-foreground">
                               {user.email}
                             </p>
@@ -290,8 +292,8 @@ export default function AdminPlayersClient() {
             {/* Pagination */}
             <div className="mt-5 flex items-center justify-between gap-3 text-sm">
               <p className="text-muted-foreground">
-                {t("total")}: {data?.total ?? 0} · {t("page")}{" "}
-                {data?.page ?? 1} / {totalPages}
+                {t("total")}: {data?.total ?? 0} · {t("page")} {data?.page ?? 1}{" "}
+                / {totalPages}
               </p>
               <div className="flex gap-2">
                 <button
@@ -342,5 +344,74 @@ export default function AdminPlayersClient() {
         onConfirm={() => statusAction && statusMutation.mutate(statusAction)}
       />
     </>
+  );
+}
+
+/**
+ * Category Pick rules (top card): how many players a captain may
+ * take from ONE category — a segmented 1 / 2 control backed by
+ * GET/PATCH /admin/squad-rules. Takes effect immediately for new
+ * squad requests and approvals.
+ */
+function SquadRulesCard() {
+  const { t } = useLanguage();
+  const queryClient = useQueryClient();
+  const [savedNote, setSavedNote] = useState(false);
+
+  const rulesQuery = useQuery({
+    queryKey: ["admin-squad-rules"],
+    queryFn: getAdminSquadRules,
+  });
+  const mutation = useMutation({
+    mutationFn: (limit: number) => updateAdminSquadRules(limit),
+    onSuccess: () => {
+      setSavedNote(true);
+      void queryClient.invalidateQueries({ queryKey: ["admin-squad-rules"] });
+      void queryClient.invalidateQueries({ queryKey: ["squad-rules"] });
+    },
+    onError: () => setSavedNote(false),
+  });
+  const current = rulesQuery.data?.categoryPickLimit ?? 2;
+
+  return (
+    <section className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow">
+      <div className="min-w-0">
+        <h3 className="text-sm font-bold">{t("squadRules")}</h3>
+        <p className="text-xs text-muted-foreground">
+          {t("categoryPickLimitLabel")}
+        </p>
+      </div>
+      <div className="ml-auto flex items-center gap-2">
+        {[1, 2].map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={current === n}
+            disabled={mutation.isPending || rulesQuery.isPending}
+            onClick={() => {
+              setSavedNote(false);
+              mutation.mutate(n);
+            }}
+            className={
+              current === n
+                ? "rounded-full bg-gold-400 px-4 py-2 text-sm font-bold text-navy-950"
+                : "rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400 disabled:opacity-60"
+            }
+          >
+            {n}
+          </button>
+        ))}
+        {savedNote && !mutation.isPending && (
+          <span className="text-xs font-semibold text-status-green">
+            {t("saved")}
+          </span>
+        )}
+        {mutation.isError && (
+          <span className="text-xs font-semibold text-status-red">
+            {errorMessage(t, mutation.error)}
+          </span>
+        )}
+      </div>
+    </section>
   );
 }

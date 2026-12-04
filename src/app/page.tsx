@@ -102,31 +102,51 @@ function HomeContent() {
           className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-crimson-500/25 blur-3xl"
         />
 
+        {/* ডানপাশে বড় জলছাপ হিসেবে Season 09 (ডেস্কটপে প্রিমিয়াম স্পোর্টস লুক দেবে) */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-4 -bottom-6 hidden select-none text-[130px] font-black leading-none tracking-tighter text-white/4 lg:block"
+        >
+          S09
+        </div>
+
         <div className="relative max-w-2xl">
-          {/* ৩. অ্যাপ ব্যাজ + চলমান ট্রফি অ্যানিমেশন */}
-          <motion.span
+          {/* ৩. অ্যাপ ব্যাজ + হাইলাইটেড SEASON 9 LIVE ব্যাজ */}
+          <motion.div
             initial={{ opacity: 0, x: -12 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className="inline-flex items-center gap-2 rounded-full border border-gold-400/30 bg-gold-400/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-gold-400 shadow-sm backdrop-blur-sm"
+            className="flex flex-wrap items-center gap-2.5"
           >
-            <motion.span
-              animate={{
-                rotate: [0, -14, 14, -8, 8, 0],
-                scale: [1, 1.12, 1],
-              }}
-              transition={{
-                duration: 3.5,
-                repeat: Infinity,
-                repeatDelay: 1.5,
-                ease: "easeInOut",
-              }}
-              className="inline-flex"
-            >
-              <Trophy className="h-3.5 w-3.5" aria-hidden />
-            </motion.span>
-            {t("appName")}
-          </motion.span>
+            {/* মূল RPL ব্যাজ */}
+            <span className="inline-flex items-center gap-2 rounded-full border border-gold-400/30 bg-gold-400/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-gold-400 shadow-sm backdrop-blur-sm">
+              <motion.span
+                animate={{
+                  rotate: [0, -14, 14, -8, 8, 0],
+                  scale: [1, 1.12, 1],
+                }}
+                transition={{
+                  duration: 3.5,
+                  repeat: Infinity,
+                  repeatDelay: 1.5,
+                  ease: "easeInOut",
+                }}
+                className="inline-flex"
+              >
+                <Trophy className="h-3.5 w-3.5" aria-hidden />
+              </motion.span>
+              <span>{t("appName")}</span>
+            </span>
+
+            {/* হাইলাইটেড Season 9 Live ব্যাজ */}
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.2)] backdrop-blur-sm">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              </span>
+              <span>Season 9 • Upcoming</span>
+            </span>
+          </motion.div>
 
           {/* ৪. মেইন হিরো হেডিং */}
           <motion.h1
@@ -139,14 +159,14 @@ function HomeContent() {
           </motion.h1>
 
           {/* ৫. সাবটাইটেল */}
-          <motion.p
+          <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.3 }}
             className="mt-4 text-base leading-relaxed text-slate-200 sm:text-lg"
           >
             {t("heroSubtitle")}
-          </motion.p>
+          </motion.div>
 
           {/* ৬. CTA বাটন (অটো শাইন + চলমান অ্যারো বাউন্স) */}
           <motion.div

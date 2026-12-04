@@ -24,6 +24,7 @@ import {
   type MessageKey,
 } from "@/components/language/LanguageProvider";
 import { fetchPlayerStats } from "@/lib/public-api";
+import { getTeam } from "@/lib/core-api";
 import {
   PlayerBadges,
   PlayerStatsTables,
@@ -94,6 +95,14 @@ export default function ProfileClient({
   const [image, setImage] = useState(user.image ?? "");
   const [imageMode, setImageMode] = useState<"upload" | "url">("upload");
   const [uploading, setUploading] = useState(false);
+  // The profile stores only the team id — resolve the team's name for
+  // display so the Team row never shows a raw database id.
+  const teamQuery = useQuery({
+    queryKey: ["profile-team", user.teamId],
+    queryFn: () => getTeam(user.teamId as string),
+    enabled: !!user.teamId,
+  });
+  const teamName = teamQuery.data?.team?.name ?? null;
 
   const [feedback, setFeedback] = useState<{
     kind: "ok" | "error";
@@ -416,7 +425,11 @@ export default function ProfileClient({
                         {t("team")}
                       </span>
                       <span className="font-semibold text-foreground">
-                        {user.teamId ?? "—"}
+                        {user.teamId
+                          ? teamQuery.isLoading
+                            ? "…"
+                            : (teamName ?? "—")
+                          : "—"}
                       </span>
                     </div>
                   </div>

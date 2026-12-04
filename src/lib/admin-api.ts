@@ -33,6 +33,8 @@ export interface AdminUser {
   phoneNumber: string | null;
   image: string | null;
   position: string | null;
+  /** Category Pick letter ("A"–"J") or null when uncategorized. */
+  category: string | null;
   roles: string[];
   status: string;
   teamId: string | null;
@@ -87,10 +89,7 @@ export interface AdminStats {
   recentActivities: ActivityLog[];
 }
 
-export type AnnouncementStatus =
-  | "draft"
-  | "published"
-  | "unpublished";
+export type AnnouncementStatus = "draft" | "published" | "unpublished";
 
 export interface AdminAnnouncement {
   id: string;
@@ -139,7 +138,7 @@ export type ApplicationDecision = "approved" | "rejected";
 // --- request plumbing (mirrors lib/core-api.ts) --------------------------------
 
 function buildQuery(
-  params: Record<string, string | number | boolean | undefined>
+  params: Record<string, string | number | boolean | undefined>,
 ): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -162,7 +161,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new CoreApiError(
       "No API session available (not signed in or API unreachable).",
       0,
-      "NO_SESSION"
+      "NO_SESSION",
     );
   }
   const data = (await response.json().catch(() => ({}))) as Record<
@@ -174,7 +173,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       (data.message as string) ?? `API error (HTTP ${response.status})`,
       response.status,
       (data.code as string) ?? null,
-      data.issues
+      data.issues,
     );
   }
   return data as T;
@@ -194,7 +193,12 @@ export function listAdminUsers(params?: {
   status?: string;
   page?: number;
   limit?: number;
-}): Promise<{ users: AdminUser[]; total: number; page: number; limit: number }> {
+}): Promise<{
+  users: AdminUser[];
+  total: number;
+  page: number;
+  limit: number;
+}> {
   return request(`/admin/users${buildQuery(params ?? {})}`);
 }
 
@@ -205,7 +209,7 @@ export function getAdminUser(id: string): Promise<AdminUserDetails> {
 /** Set a user's EXTRA roles; the server composes ["player", ...extras]. */
 export function changeUserRoles(
   id: string,
-  extraRoles: ExtraRole[]
+  extraRoles: ExtraRole[],
 ): Promise<{ user: AdminUser }> {
   return request(`/admin/users/${encodeURIComponent(id)}/roles`, {
     method: "PATCH",
@@ -215,7 +219,7 @@ export function changeUserRoles(
 
 export function changeUserStatus(
   id: string,
-  status: UserStatus
+  status: UserStatus,
 ): Promise<{ user: AdminUser }> {
   return request(`/admin/users/${encodeURIComponent(id)}/status`, {
     method: "PATCH",
@@ -225,7 +229,12 @@ export function changeUserStatus(
 
 export function updateAdminUser(
   id: string,
-  patch: { name?: string; position?: string; image?: string }
+  patch: {
+    name?: string;
+    position?: string;
+    image?: string;
+    category?: string | null;
+  },
 ): Promise<{ user: AdminUser }> {
   return request(`/admin/users/${encodeURIComponent(id)}`, {
     method: "PATCH",
@@ -236,10 +245,15 @@ export function updateAdminUser(
 /** Assign / switch / remove (teamId null) a user's team — admin only. */
 export function setUserTeam(
   id: string,
-  teamId: string | null
+  teamId: string | null,
 ): Promise<{
   user: AdminUser;
-  team: { id: string; name: string | null; logoUrl: string | null; status: string | null } | null;
+  team: {
+    id: string;
+    name: string | null;
+    logoUrl: string | null;
+    status: string | null;
+  } | null;
 }> {
   return request(`/admin/users/${encodeURIComponent(id)}/team`, {
     method: "PATCH",
@@ -256,10 +270,10 @@ export interface AdminApplication extends Application {
 
 /** Every application for one tournament, newest first. */
 export function listTournamentApplications(
-  tournamentId: string
+  tournamentId: string,
 ): Promise<{ applications: AdminApplication[] }> {
   return request(
-    `/admin/tournaments/${encodeURIComponent(tournamentId)}/applications`
+    `/admin/tournaments/${encodeURIComponent(tournamentId)}/applications`,
   );
 }
 
@@ -275,7 +289,7 @@ export function listAdminApplications(params?: {
 export function decideApplication(
   id: string,
   decision: ApplicationDecision,
-  reason?: string
+  reason?: string,
 ): Promise<{ application: Application }> {
   return request(`/admin/applications/${encodeURIComponent(id)}/decision`, {
     method: "PATCH",
@@ -294,7 +308,7 @@ export interface AdminSquadRequest extends SquadRequest {
 
 /** The review queue; pass status "pending" for what needs a decision. */
 export function listAdminSquadRequests(
-  status?: string
+  status?: string,
 ): Promise<{ requests: AdminSquadRequest[] }> {
   return request(`/admin/squad-requests${buildQuery({ status })}`);
 }
@@ -305,11 +319,29 @@ export function listAdminSquadRequests(
  */
 export function decideSquadRequest(
   id: string,
-  decision: "approved" | "rejected"
+  decision: "approved" | "rejected",
 ): Promise<{ request: AdminSquadRequest }> {
   return request(`/admin/squad-requests/${encodeURIComponent(id)}/decision`, {
     method: "PATCH",
     body: JSON.stringify({ decision }),
+  });
+}
+
+// --- squad rules (Category Pick) -------------------------------------------------
+
+/** The admin view of the category pick limit (1 or 2). */
+export function getAdminSquadRules(): Promise<{
+  categoryPickLimit: number;
+}> {
+  return request("/admin/squad-rules");
+}
+
+export function updateAdminSquadRules(
+  categoryPickLimit: number,
+): Promise<{ categoryPickLimit: number }> {
+  return request("/admin/squad-rules", {
+    method: "PATCH",
+    body: JSON.stringify({ categoryPickLimit }),
   });
 }
 
@@ -323,7 +355,7 @@ export function listAdminAnnouncements(params?: {
 }
 
 export function createAnnouncement(
-  input: CreateAnnouncementInput
+  input: CreateAnnouncementInput,
 ): Promise<{ announcement: AdminAnnouncement }> {
   return request("/announcements", {
     method: "POST",
@@ -333,7 +365,7 @@ export function createAnnouncement(
 
 export function updateAnnouncement(
   id: string,
-  patch: UpdateAnnouncementInput
+  patch: UpdateAnnouncementInput,
 ): Promise<{ announcement: AdminAnnouncement }> {
   return request(`/announcements/${encodeURIComponent(id)}`, {
     method: "PATCH",
@@ -343,7 +375,7 @@ export function updateAnnouncement(
 
 export function setAnnouncementStatus(
   id: string,
-  status: AnnouncementStatus
+  status: AnnouncementStatus,
 ): Promise<{ announcement: AdminAnnouncement }> {
   return request(`/announcements/${encodeURIComponent(id)}/status`, {
     method: "PATCH",
@@ -366,7 +398,12 @@ export function listActivityLogs(params?: {
   userId?: string;
   page?: number;
   limit?: number;
-}): Promise<{ logs: ActivityLog[]; total: number; page: number; limit: number }> {
+}): Promise<{
+  logs: ActivityLog[];
+  total: number;
+  page: number;
+  limit: number;
+}> {
   return request(`/admin/activity-logs${buildQuery(params ?? {})}`);
 }
 
@@ -377,7 +414,7 @@ export function getAdminSettings(): Promise<{ settings: AdminSettings }> {
 }
 
 export function patchAdminSettings(
-  patch: Partial<AdminSettings>
+  patch: Partial<AdminSettings>,
 ): Promise<{ settings: AdminSettings }> {
   return request("/admin/settings", {
     method: "PATCH",

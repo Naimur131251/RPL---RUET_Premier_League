@@ -13,6 +13,11 @@ import {
   ListFilter,
   UserCheck,
   Award,
+  Tag,
+  Hash,
+  Zap,
+  Target,
+  Phone,
 } from "lucide-react";
 import { getPlayerDashboard, getTeam } from "@/lib/core-api";
 import { StatusBadge } from "@/components/public/TournamentCard";
@@ -25,6 +30,12 @@ type SquadMember = {
   name?: string | null;
   image?: string | null;
   position?: string | null;
+  nickname?: string | null;
+  battingStyle?: string | null;
+  bowlingStyle?: string | null;
+  jerseyNumber?: number | string | null;
+  category?: string | null;
+  phoneNumber?: string | null;
   roles: string[];
 };
 
@@ -456,6 +467,12 @@ export default function PlayerTeamClient() {
               <h4 className="mt-3 text-xl font-extrabold text-foreground">
                 {selectedMember.name}
               </h4>
+              {selectedMember.nickname &&
+                selectedMember.nickname !== selectedMember.name && (
+                  <p className="mt-0.5 text-sm font-semibold text-gold-500">
+                    {`"${selectedMember.nickname}"`}
+                  </p>
+                )}
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {selectedMember.position ?? "Player"}
               </p>
@@ -479,6 +496,56 @@ export default function PlayerTeamClient() {
                     {(selectedMember.roles ?? []).join(", ") || "—"}
                   </p>
                 </div>
+                <div className="rounded-xl border border-border bg-background/60 p-3">
+                  <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
+                    <Tag className="h-3 w-3 text-gold-400" />
+                    {t("category")}
+                  </p>
+                  <p className="mt-1 text-xs font-bold text-gold-500">
+                    {selectedMember.category ?? "—"}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-border bg-background/60 p-3">
+                  <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
+                    <Hash className="h-3 w-3 text-crimson-500" />
+                    {t("jerseyNumber")}
+                  </p>
+                  <p className="mt-1 text-xs font-bold text-foreground">
+                    {selectedMember.jerseyNumber ?? "—"}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-border bg-background/60 p-3">
+                  <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
+                    <Zap className="h-3 w-3 text-crimson-500" />
+                    {t("battingStyle")}
+                  </p>
+                  <p className="mt-1 text-xs font-bold text-foreground">
+                    {selectedMember.battingStyle ?? "—"}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-border bg-background/60 p-3">
+                  <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
+                    <Target className="h-3 w-3 text-gold-400" />
+                    {t("bowlingStyle")}
+                  </p>
+                  <p className="mt-1 text-xs font-bold text-foreground">
+                    {selectedMember.bowlingStyle ?? "—"}
+                  </p>
+                </div>
+                {selectedMember.phoneNumber && (
+                  <div className="col-span-2 rounded-xl border border-border bg-background/60 p-3">
+                    <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
+                      <Phone className="h-3 w-3 text-crimson-500" />
+                      {t("phone")}
+                    </p>
+                    <a
+                      href={`tel:${selectedMember.phoneNumber}`}
+                      className="mt-1 block text-xs font-bold text-foreground transition hover:text-crimson-500"
+                    >
+                      {selectedMember.phoneNumber}
+                    </a>
+                  </div>
+                )}
               </div>
 
               <button

@@ -1,15 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   cancelSquadRequest,
   createSquadRequest,
   getCaptainDashboard,
+  getSquadRules,
   getTeam,
   listPlayers,
   listSquadRequests,
@@ -53,6 +50,25 @@ import {
  * PLAYER_REQUEST_PENDING / ALREADY_REQUESTED), surfaced here via
  * the shared error mapping.
  */
+const CATEGORY_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+
+/** A stored category value → its letter, or null (uncategorized). */
+function categoryOf(value: string | null | undefined): string | null {
+  const c = (value ?? "").trim().toUpperCase();
+  return CATEGORY_LETTERS.includes(c) ? c : null;
+}
+
+/** Small gold letter chip shown next to a categorized player's name. */
+function CategoryChip({ value }: { value: string | null | undefined }) {
+  const letter = categoryOf(value);
+  if (!letter) return null;
+  return (
+    <span className="shrink-0 rounded-md bg-gold-400 px-1.5 py-0.5 text-[11px] font-black text-navy-950">
+      {letter}
+    </span>
+  );
+}
+
 export default function CaptainSquadClient() {
   const { t } = useLanguage();
   const { data, isPending, error } = useQuery({
@@ -95,9 +111,10 @@ function SquadManager({ teamId }: { teamId: string }) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  const [feedback, setFeedback] = useState<
-    { kind: "ok" | "error"; text: string } | null
-  >(null);
+  const [feedback, setFeedback] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
   const [pendingRemove, setPendingRemove] = useState<SquadUser | null>(null);
 
   const squadQuery = useQuery({
@@ -112,6 +129,11 @@ function SquadManager({ teamId }: { teamId: string }) {
     queryKey: ["squad-requests", teamId],
     queryFn: () => listSquadRequests(teamId),
   });
+  const rulesQuery = useQuery({
+    queryKey: ["squad-rules"],
+    queryFn: getSquadRules,
+  });
+  const categoryLimit = rulesQuery.data?.categoryPickLimit ?? 2;
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["team", teamId] });
@@ -128,17 +150,18 @@ function SquadManager({ teamId }: { teamId: string }) {
       setFeedback({ kind: "ok", text: t("squadRequestSent") });
       invalidate();
     },
-    onError: (err) => setFeedback({ kind: "error", text: errorMessage(t, err) }),
+    onError: (err) =>
+      setFeedback({ kind: "error", text: errorMessage(t, err) }),
   });
 
   const cancelMutation = useMutation({
-    mutationFn: (requestId: string) =>
-      cancelSquadRequest(teamId, requestId),
+    mutationFn: (requestId: string) => cancelSquadRequest(teamId, requestId),
     onSuccess: () => {
       setFeedback({ kind: "ok", text: t("squadRequestCancelled") });
       invalidate();
     },
-    onError: (err) => setFeedback({ kind: "error", text: errorMessage(t, err) }),
+    onError: (err) =>
+      setFeedback({ kind: "error", text: errorMessage(t, err) }),
   });
 
   const removeMutation = useMutation({
@@ -157,12 +180,12 @@ function SquadManager({ teamId }: { teamId: string }) {
   const squad = squadQuery.data?.squad ?? [];
   const allPlayers = playersQuery.data?.players ?? [];
   const pendingRequests = (requestsQuery.data?.requests ?? []).filter(
-    (r) => r.status === "pending"
+    (r) => r.status === "pending",
   );
   const requestedPlayerIds = new Set(
     pendingRequests
       .map((r) => r.playerId)
-      .filter((id): id is string => id !== null)
+      .filter((id): id is string => id !== null),
   );
   // Without a search term the picker lists free players; while
   // searching it shows every match so taken players are visible too.
@@ -178,6 +201,115 @@ function SquadManager({ teamId }: { teamId: string }) {
       : p.teamId === teamId
         ? "own"
         : "other";
+
+  // Category Pick: my usage per category counts confirmed members
+  // plus my pending requests — the same numbers the server enforces
+  // when a request is created. A category at the limit renders full:
+  // its request buttons disable (the server also answers 409).
+  const usageByCategory = new Map<string, number>();
+  for (const member of squad) {
+    const c = categoryOf(member.category);
+    if (c) usageByCategory.set(c, (usageByCategory.get(c) ?? 0) + 1);
+  }
+  for (const request of pendingRequests) {
+    const c = request.player ? categoryOf(request.player.category) : null;
+    if (c) usageByCategory.set(c, (usageByCategory.get(c) ?? 0) + 1);
+  }
+  const pickerGroups: { letter: string | null; players: Player[] }[] = [];
+  for (const letter of CATEGORY_LETTERS) {
+    const inCategory = pickerPlayers.filter(
+      (p) => categoryOf(p.category) === letter,
+    );
+    if (inCategory.length) pickerGroups.push({ letter, players: inCategory });
+  }
+  const uncategorized = pickerPlayers.filter((p) => !categoryOf(p.category));
+  if (uncategorized.length)
+    pickerGroups.push({ letter: null, players: uncategorized });
+
+  const playerRow = (p: Player, sectionFull: boolean) => {
+    const rel = relation(p);
+    return (
+      <div
+        key={p.id}
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 ${
+          rel === "requested" ? "opacity-60" : ""
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{p.name}</p>
+            <p className="text-xs text-muted-foreground">{p.position ?? "—"}</p>
+          </div>
+          <CategoryChip value={p.category} />
+        </div>
+        {rel === "free" &&
+          (sectionFull ? (
+            <span className="flex items-center gap-2">
+              <span className="rounded-full bg-status-green px-2.5 py-0.5 text-xs font-semibold text-white">
+                {t("freePlayer")}
+              </span>
+              <button
+                type="button"
+                disabled
+                title={t("categoryFull")}
+                className="cursor-not-allowed rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold opacity-50"
+              >
+                {t("requestAdd")}
+              </button>
+            </span>
+          ) : (
+            <span className="flex items-center gap-2">
+              <span className="rounded-full bg-status-green px-2.5 py-0.5 text-xs font-semibold text-white">
+                {t("freePlayer")}
+              </span>
+              <button
+                type="button"
+                disabled={requestMutation.isPending}
+                onClick={() => {
+                  setFeedback(null);
+                  requestMutation.mutate(p.id);
+                }}
+                className="rounded-full bg-crimson-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+              >
+                {t("requestAdd")}
+              </button>
+            </span>
+          ))}
+        {rel === "requested" && (
+          <span className="flex items-center gap-2">
+            <StatusBadge status="pending" />
+            <button
+              type="button"
+              disabled
+              className="cursor-not-allowed rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold opacity-50"
+            >
+              {t("requested")}
+            </button>
+          </span>
+        )}
+        {rel === "own" && (
+          <span className="rounded-full bg-card-elevated px-2.5 py-0.5 text-xs font-semibold">
+            {t("inYourTeam")}
+          </span>
+        )}
+        {rel === "other" && (
+          <span className="flex items-center gap-2">
+            <span className="rounded-full bg-status-amber px-2.5 py-0.5 text-xs font-semibold text-white">
+              {t("inAnotherTeam")}: {p.teamName ?? "—"}
+            </span>
+            <button
+              type="button"
+              disabled
+              title={t("onlyAdminCanSwitch")}
+              className="cursor-not-allowed rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold opacity-50"
+            >
+              {t("requestAdd")}
+            </button>
+          </span>
+        )}
+      </div>
+    );
+  };
 
   return (
     <>
@@ -205,7 +337,10 @@ function SquadManager({ teamId }: { teamId: string }) {
                     </span>
                   )}
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{member.name}</p>
+                    <p className="flex items-center gap-2 font-semibold">
+                      <span className="truncate">{member.name}</span>
+                      <CategoryChip value={member.category} />
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       {member.position ?? "—"} · {member.roles.join(", ")}
                     </p>
@@ -226,7 +361,9 @@ function SquadManager({ teamId }: { teamId: string }) {
         )}
       </Section>
 
-      <Section title={`${t("pendingRequestsTitle")} (${pendingRequests.length})`}>
+      <Section
+        title={`${t("pendingRequestsTitle")} (${pendingRequests.length})`}
+      >
         {requestsQuery.isPending ? (
           <TableSkeleton rows={2} />
         ) : pendingRequests.length ? (
@@ -266,75 +403,39 @@ function SquadManager({ teamId }: { teamId: string }) {
             {feedback.text}
           </p>
         )}
-        <div className="mt-4 space-y-2">
+        <div className="mt-4 space-y-5">
           {playersQuery.isPending ? (
             <TableSkeleton rows={3} />
-          ) : pickerPlayers.length ? (
-            pickerPlayers.map((p) => {
-              const rel = relation(p);
+          ) : pickerGroups.length ? (
+            pickerGroups.map((group) => {
+              const used = group.letter
+                ? (usageByCategory.get(group.letter) ?? 0)
+                : 0;
+              const full = group.letter !== null && used >= categoryLimit;
               return (
-                <div
-                  key={p.id}
-                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 ${
-                    rel === "requested" ? "opacity-60" : ""
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{p.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {p.position ?? "—"}
-                    </p>
+                <div key={group.letter ?? "others"}>
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <h4 className="text-sm font-bold">
+                      {group.letter
+                        ? `${t("category")} ${group.letter}`
+                        : t("others")}
+                    </h4>
+                    {group.letter && (
+                      <span className="text-xs text-muted-foreground">
+                        {t("categoryQuota")
+                          .replace("{count}", String(used))
+                          .replace("{limit}", String(categoryLimit))}
+                      </span>
+                    )}
+                    {full && (
+                      <span className="rounded-full bg-status-red px-2.5 py-0.5 text-xs font-semibold text-white">
+                        {t("categoryFull")}
+                      </span>
+                    )}
                   </div>
-                  {rel === "free" && (
-                    <span className="flex items-center gap-2">
-                      <span className="rounded-full bg-status-green px-2.5 py-0.5 text-xs font-semibold text-white">
-                        {t("freePlayer")}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={requestMutation.isPending}
-                        onClick={() => {
-                          setFeedback(null);
-                          requestMutation.mutate(p.id);
-                        }}
-                        className="rounded-full bg-crimson-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
-                      >
-                        {t("requestAdd")}
-                      </button>
-                    </span>
-                  )}
-                  {rel === "requested" && (
-                    <span className="flex items-center gap-2">
-                      <StatusBadge status="pending" />
-                      <button
-                        type="button"
-                        disabled
-                        className="cursor-not-allowed rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold opacity-50"
-                      >
-                        {t("requested")}
-                      </button>
-                    </span>
-                  )}
-                  {rel === "own" && (
-                    <span className="rounded-full bg-card-elevated px-2.5 py-0.5 text-xs font-semibold">
-                      {t("inYourTeam")}
-                    </span>
-                  )}
-                  {rel === "other" && (
-                    <span className="flex items-center gap-2">
-                      <span className="rounded-full bg-status-amber px-2.5 py-0.5 text-xs font-semibold text-white">
-                        {t("inAnotherTeam")}: {p.teamName ?? "—"}
-                      </span>
-                      <button
-                        type="button"
-                        disabled
-                        title={t("onlyAdminCanSwitch")}
-                        className="cursor-not-allowed rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold opacity-50"
-                      >
-                        {t("requestAdd")}
-                      </button>
-                    </span>
-                  )}
+                  <div className={`space-y-2 ${full ? "opacity-60" : ""}`}>
+                    {group.players.map((p) => playerRow(p, full))}
+                  </div>
                 </div>
               );
             })
@@ -391,7 +492,10 @@ function PendingRequestRow({
           </span>
         )}
         <div className="min-w-0">
-          <p className="truncate font-semibold">{player?.name ?? "—"}</p>
+          <p className="flex items-center gap-2 font-semibold">
+            <span className="truncate">{player?.name ?? "—"}</span>
+            <CategoryChip value={player?.category} />
+          </p>
           <p className="text-xs text-muted-foreground">
             {player?.position ?? "—"}
           </p>

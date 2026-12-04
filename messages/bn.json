@@ -809,5 +809,12 @@
   "periodLabel": "সময়কাল",
   "viewEveryone": "সবাই",
   "developedBy": "ডেভেলপ করেছেন",
-  "developerBadge": "ডেভেলপার"
+  "developerBadge": "ডেভেলপার",
+  "categoryFull": "পূর্ণ",
+  "categoryQuota": "এই ক্যাটাগরি থেকে তোমার দলে: {count} / {limit}",
+  "others": "অন্যান্য",
+  "squadRules": "স্কোয়াড নিয়ম",
+  "categoryPickLimitLabel": "একটি ক্যাটাগরি থেকে একজন ক্যাপ্টেন সর্বোচ্চ যতজন খেলোয়াড় নিতে পারবে",
+  "categorySaved": "ক্যাটাগরি সংরক্ষণ হয়েছে।",
+  "errCategoryLimitReached": "এই ক্যাটাগরির সীমা পূর্ণ হয়ে গেছে।"
 }

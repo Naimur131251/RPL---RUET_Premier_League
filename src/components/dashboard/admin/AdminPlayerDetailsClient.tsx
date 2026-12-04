@@ -2,11 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   changeUserStatus,
   getAdminUser,
@@ -87,6 +83,18 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
       }),
     onSuccess: () => {
       setFeedback({ kind: "ok", text: t("userUpdated") });
+      invalidate();
+    },
+    onError: (err) =>
+      setFeedback({ kind: "error", text: errorMessage(t, err) }),
+  });
+
+  // Category Pick: the letter select saves on change, on its own —
+  // it is not part of the profile edit form below.
+  const categoryMutation = useMutation({
+    mutationFn: (category: string | null) => updateAdminUser(id, { category }),
+    onSuccess: () => {
+      setFeedback({ kind: "ok", text: t("categorySaved") });
       invalidate();
     },
     onError: (err) =>
@@ -218,6 +226,33 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
 
             {/* Edit permitted fields */}
             <Section title={t("editUser")}>
+              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow">
+                <label
+                  htmlFor="player-category"
+                  className="text-sm font-semibold"
+                >
+                  {t("category")}
+                </label>
+                <select
+                  id="player-category"
+                  value={user.category ?? ""}
+                  disabled={categoryMutation.isPending}
+                  onChange={(e) => {
+                    setFeedback(null);
+                    categoryMutation.mutate(e.target.value || null);
+                  }}
+                  className="rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold outline-none transition focus:border-gold-400 disabled:opacity-60"
+                >
+                  <option value="">—</option>
+                  {["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"].map(
+                    (letter) => (
+                      <option key={letter} value={letter}>
+                        {letter}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </div>
               <form
                 className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow"
                 onSubmit={(e) => {
