@@ -6,17 +6,20 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   Clock,
   MessageCircle,
+  Reply,
   Send,
   Shield,
   Trash2,
   Users,
   WifiOff,
+  X,
 } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import { useLanguage } from "@/components/language/LanguageProvider";
@@ -27,6 +30,8 @@ import {
   markChatRead,
   sendChatMessage,
   type ChatGroup,
+  type ChatGroupMember,
+  type ChatMention,
   type ChatMessage,
 } from "@/lib/chat-api";
 import {
@@ -56,6 +61,14 @@ import { joinChatRoom } from "@/lib/chat-socket";
  * network allows, with the server deduping retries by clientId.
  * Live messages arrive over the chat Socket.io room; a slow poll
  * runs underneath in case the socket join was refused.
+ *
+ * Pack 15: deleting happens ONLY from the hold/right-click action
+ * sheet (no inline trash icon); a horizontal swipe on a bubble (or
+ * the sheet's Reply option) starts a reply, shown as a preview bar
+ * over the composer and rendered as a quote from the server's
+ * snapshot; typing @ opens a member popup and picked mentions are
+ * sent as ids, validated + snapshotted server-side, and rendered
+ * highlighted.
  */
 
 function newClientId(): string {
@@ -156,6 +169,45 @@ function initials(name: string | null): string {
     .toUpperCase();
 }
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Pack 15 — render a message body with its validated @-mentions
+ * highlighted (gold, semibold). Matching uses the { id, name }
+ * snapshots the server stored on the message, longest names first
+ * so "Md Naimur" wins over "Naimur"; anything that is not an exact
+ * "@Name" occurrence stays plain text.
+ */
+function renderMessageText(message: ChatMessage, mine: boolean): ReactNode {
+  const names = [
+    ...new Set(
+      (message.mentions ?? [])
+        .map((m) => m.name)
+        .filter((n): n is string => !!n),
+    ),
+  ].sort((a, b) => b.length - a.length);
+  if (names.length === 0) return message.text;
+  const pattern = new RegExp(
+    `(@(?:${names.map(escapeRegExp).join("|")}))`,
+    "g",
+  );
+  return message.text.split(pattern).map((part, index) => {
+    if (part.startsWith("@") && names.includes(part.slice(1))) {
+      return (
+        <span
+          key={index}
+          className={`font-semibold ${mine ? "text-gold-400" : "text-gold-500"}`}
+        >
+          {part}
+        </span>
+      );
+    }
+    return <span key={index}>{part}</span>;
+  });
+}
+
 export default function ChatClient({
   moderate = false,
   variant = "page",
@@ -185,12 +237,34 @@ export default function ChatClient({
   const [threadError, setThreadError] = useState(false);
   const [draft, setDraft] = useState("");
   const [online, setOnline] = useState(true);
-  // Message action sheet (long-press on a deletable message).
+  // Message action sheet (long-press / right-click on a message).
   const [menuMessage, setMenuMessage] = useState<ChatMessage | null>(null);
+  // Pack 15 — the message the draft is a reply to, the mentions
+  // picked for the draft, and the open @-token in the composer
+  // (its start index in the draft + the query typed after the @).
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [draftMentions, setDraftMentions] = useState<ChatMention[]>([]);
+  const [mentionState, setMentionState] = useState<{
+    start: number;
+    query: string;
+  } | null>(null);
+  // Pack 15 — the bubble currently being swipe-dragged (reply
+  // gesture) and its horizontal offset in px.
+  const [drag, setDrag] = useState<{ id: string; dx: number } | null>(null);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const pressTimerRef = useRef<number | null>(null);
-  const pressPosRef = useRef<{ x: number; y: number } | null>(null);
+  // One pointer gesture per bubble: "press" (may become a long-press
+  // or a drag), "drag" (horizontal reply swipe), "dead" (vertical
+  // scroll / other movement — ignore until the pointer lifts).
+  const gestureRef = useRef<{
+    messageId: string;
+    startX: number;
+    startY: number;
+    mode: "press" | "drag" | "dead";
+    fired: boolean;
+  } | null>(null);
   const stickRef = useRef(true);
   const flushingRef = useRef(false);
   const selectedRef = useRef<string | null>(null);
@@ -255,6 +329,10 @@ export default function ChatClient({
             entry.groupKey,
             entry.text,
             entry.clientId,
+            {
+              replyToId: entry.replyToId ?? null,
+              mentions: (entry.mentions ?? []).map((m) => m.id),
+            },
           );
           await removeOutbox(entry.clientId);
           await cacheMessages([message]);
@@ -297,6 +375,10 @@ export default function ChatClient({
       text: entry.text,
       clientId: entry.clientId,
       createdAt: entry.queuedAt,
+      replyToId: entry.replyToId ?? null,
+      replyToName: entry.replyToName ?? null,
+      replyToText: entry.replyToText ?? null,
+      mentions: entry.mentions ?? [],
       pending: true,
     }));
     setThread((prev) => mergeMessages(prev, pending));
@@ -313,6 +395,10 @@ export default function ChatClient({
     async (groupKey: string) => {
       setSelectedKey(groupKey);
       setMenuMessage(null);
+      // A reply target / mention draft belongs to one group only.
+      setReplyTo(null);
+      setDraftMentions([]);
+      setMentionState(null);
       setThread([]);
       setHasMore(false);
       setThreadError(false);
@@ -401,6 +487,11 @@ export default function ChatClient({
     event.preventDefault();
     const text = draft.trim();
     if (!text || !selectedKey || !myId) return;
+    // Pack 15: only mentions whose "@Name" survived into the final
+    // text are sent (a picked name the user later deleted is dropped).
+    const finalMentions = draftMentions.filter(
+      (m) => m.name && text.includes(`@${m.name}`),
+    );
     const entry: OutboxEntry = {
       clientId: newClientId(),
       groupKey: selectedKey,
@@ -409,8 +500,15 @@ export default function ChatClient({
       senderName: myName,
       senderImage: myImage,
       queuedAt: new Date().toISOString(),
+      replyToId: replyTo?.id ?? null,
+      replyToName: replyTo?.senderName ?? null,
+      replyToText: replyTo ? replyTo.text.slice(0, 120) : null,
+      mentions: finalMentions,
     };
     setDraft("");
+    setReplyTo(null);
+    setDraftMentions([]);
+    setMentionState(null);
     stickRef.current = true;
     setThread((prev) =>
       mergeMessages(prev, [
@@ -424,6 +522,10 @@ export default function ChatClient({
           text: entry.text,
           clientId: entry.clientId,
           createdAt: entry.queuedAt,
+          replyToId: entry.replyToId ?? null,
+          replyToName: entry.replyToName ?? null,
+          replyToText: entry.replyToText ?? null,
+          mentions: entry.mentions ?? [],
           pending: true,
         },
       ]),
@@ -463,45 +565,139 @@ export default function ChatClient({
     }
   }
 
-  // --- long-press → delete option (touch-first) --------------------------------
-  // Holding a deletable message for ~500ms (without moving — a move
-  // means the user is scrolling) opens the action sheet below. The
-  // browser's own long-press menu / text callout is suppressed on
-  // these bubbles so the hold is not hijacked.
+  // --- message gestures: long-press sheet + swipe-to-reply --------------
+  // One pointer gesture per bubble, three outcomes:
+  //   * hold ~500ms without moving → the action sheet (Reply/Delete);
+  //   * a mostly-HORIZONTAL drag past ~10px cancels the long-press and
+  //     becomes a reply swipe — the bubble follows the finger, and
+  //     crossing ~56px arms the reply (Messenger-style);
+  //   * anything mostly vertical is the message list scrolling: the
+  //     gesture dies and the scroll is left alone. The bubble carries
+  //     `touch-action: pan-y`, so the browser itself reserves vertical
+  //     pans for scrolling and only horizontal movement streams in as
+  //     pointer events. The browser's own long-press menu / text
+  //     callout is suppressed on these bubbles so neither gesture is
+  //     hijacked.
 
-  function cancelPress() {
-    if (pressTimerRef.current !== null) {
-      window.clearTimeout(pressTimerRef.current);
-      pressTimerRef.current = null;
+  function buzz(ms: number) {
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      navigator.vibrate?.(ms);
     }
-    pressPosRef.current = null;
   }
 
-  function startPress(event: React.PointerEvent, message: ChatMessage) {
+  function cancelPressTimer() {
     if (pressTimerRef.current !== null) {
       window.clearTimeout(pressTimerRef.current);
       pressTimerRef.current = null;
     }
-    pressPosRef.current = { x: event.clientX, y: event.clientY };
+  }
+
+  function beginReply(message: ChatMessage) {
+    setReplyTo(message);
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  function startGesture(event: React.PointerEvent, message: ChatMessage) {
+    if (message.pending) return;
+    cancelPressTimer();
+    gestureRef.current = {
+      messageId: message.id,
+      startX: event.clientX,
+      startY: event.clientY,
+      mode: "press",
+      fired: false,
+    };
     pressTimerRef.current = window.setTimeout(() => {
       pressTimerRef.current = null;
-      pressPosRef.current = null;
-      if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-        navigator.vibrate?.(15);
+      const gesture = gestureRef.current;
+      if (
+        gesture &&
+        gesture.messageId === message.id &&
+        gesture.mode === "press"
+      ) {
+        buzz(15);
+        setMenuMessage(message);
       }
-      setMenuMessage(message);
     }, 500);
   }
 
-  function movePress(event: React.PointerEvent) {
-    const start = pressPosRef.current;
-    if (!start) return;
-    if (
-      Math.abs(event.clientX - start.x) > 8 ||
-      Math.abs(event.clientY - start.y) > 8
-    ) {
-      cancelPress();
+  function moveGesture(event: React.PointerEvent, message: ChatMessage) {
+    const gesture = gestureRef.current;
+    if (!gesture || gesture.messageId !== message.id) return;
+    const dx = event.clientX - gesture.startX;
+    const dy = event.clientY - gesture.startY;
+    if (gesture.mode === "press") {
+      if (Math.abs(dx) <= 10 && Math.abs(dy) <= 10) return;
+      cancelPressTimer();
+      gesture.mode = dx > 10 && Math.abs(dx) > Math.abs(dy) ? "drag" : "dead";
+      if (gesture.mode === "dead") return;
     }
+    if (gesture.mode === "drag") {
+      setDrag({ id: message.id, dx: Math.max(0, Math.min(dx, 88)) });
+      if (dx >= 56 && !gesture.fired) {
+        gesture.fired = true;
+        buzz(10);
+        beginReply(message);
+      }
+    }
+  }
+
+  function endGesture() {
+    cancelPressTimer();
+    gestureRef.current = null;
+    setDrag(null);
+  }
+
+  // --- @-mention composer state -------------------------------------------
+  // The popup tracks the @-token ending at the caret: an "@" at the
+  // start of the draft or right after a space, plus whatever was
+  // typed after it (names may contain spaces, so the query can too;
+  // it just filters the member list by substring).
+
+  function updateMention(value: string, caret: number | null) {
+    if (caret == null) {
+      setMentionState(null);
+      return;
+    }
+    const upto = value.slice(0, caret);
+    const at = upto.lastIndexOf("@");
+    if (at < 0) {
+      setMentionState(null);
+      return;
+    }
+    if (at > 0 && !/\s/.test(upto[at - 1])) {
+      setMentionState(null);
+      return;
+    }
+    const query = upto.slice(at + 1);
+    if (query.length > 30 || query.startsWith(" ") || query.includes("@")) {
+      setMentionState(null);
+      return;
+    }
+    setMentionState({ start: at, query });
+  }
+
+  function selectMention(member: ChatGroupMember) {
+    if (!mentionState || !member.name) return;
+    const caret = inputRef.current?.selectionStart ?? draft.length;
+    const insert = `@${member.name} `;
+    const next =
+      draft.slice(0, mentionState.start) + insert + draft.slice(caret);
+    setDraft(next);
+    setDraftMentions((prev) =>
+      prev.some((m) => m.id === member.id)
+        ? prev
+        : [...prev, { id: member.id, name: member.name }],
+    );
+    setMentionState(null);
+    const pos = mentionState.start + insert.length;
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(pos, pos);
+      }
+    });
   }
 
   // --- render ------------------------------------------------------------------------------
@@ -523,6 +719,23 @@ export default function ChatClient({
       items: groups.filter((g) => g.type === "team"),
     },
   ].filter((section) => section.items.length > 0);
+
+  // Pack 15 — @-mention popup candidates: the open group's members
+  // (from the server summary), minus me — you cannot mention
+  // yourself — with a name, filtered by the current @-query.
+  const mentionMatches =
+    mentionState && selectedGroup
+      ? (selectedGroup.members ?? [])
+          .filter(
+            (m) =>
+              m.id !== myId &&
+              !!m.name &&
+              m.name
+                .toLowerCase()
+                .includes(mentionState.query.trim().toLowerCase()),
+          )
+          .slice(0, 6)
+      : [];
 
   return (
     <div
@@ -647,7 +860,12 @@ export default function ChatClient({
               <div className="flex items-center gap-3 border-b border-border px-4 py-3">
                 <button
                   type="button"
-                  onClick={() => setSelectedKey(null)}
+                  onClick={() => {
+                    setSelectedKey(null);
+                    setReplyTo(null);
+                    setDraftMentions([]);
+                    setMentionState(null);
+                  }}
                   className={`rounded-full p-1.5 text-muted-foreground transition hover:bg-background hover:text-foreground ${panel ? "" : "md:hidden"}`}
                   aria-label={t("chatBackToList")}
                 >
@@ -704,7 +922,16 @@ export default function ChatClient({
                 <div className="space-y-3">
                   {thread.map((message) => {
                     const mine = message.senderId === myId;
-                    const canDelete = !message.pending && (mine || moderate);
+                    // Pack 15: every sent message is actionable (hold /
+                    // right-click → sheet, swipe → reply); the sheet's
+                    // Delete option still obeys the own/admin rule.
+                    // There is NO inline delete icon anymore — the
+                    // sheet is the only delete path.
+                    const canAct = !message.pending;
+                    const mentionedMe =
+                      !mine &&
+                      (message.mentions ?? []).some((m) => m.id === myId);
+                    const dragging = drag?.id === message.id;
                     return (
                       <div
                         key={message.id}
@@ -730,20 +957,33 @@ export default function ChatClient({
                               ? "rounded-br-md bg-crimson-600 text-white"
                               : "rounded-bl-md bg-background text-foreground"
                           } ${message.pending ? "opacity-70" : ""} ${
-                            canDelete
-                              ? "select-none [-webkit-touch-callout:none]"
+                            canAct
+                              ? "select-none [touch-action:pan-y] [-webkit-touch-callout:none]"
                               : ""
+                          } ${dragging ? "" : "transition-transform duration-200"} ${
+                            mentionedMe ? "border-l-4 border-l-gold-400" : ""
                           }`}
-                          {...(canDelete
+                          style={
+                            dragging
+                              ? { transform: `translateX(${drag.dx}px)` }
+                              : undefined
+                          }
+                          title={
+                            mentionedMe ? t("chatMentionedYou") : undefined
+                          }
+                          {...(canAct
                             ? {
                                 onPointerDown: (e: React.PointerEvent) =>
-                                  startPress(e, message),
-                                onPointerMove: movePress,
-                                onPointerUp: cancelPress,
-                                onPointerLeave: cancelPress,
-                                onPointerCancel: cancelPress,
-                                onContextMenu: (e: React.MouseEvent) =>
-                                  e.preventDefault(),
+                                  startGesture(e, message),
+                                onPointerMove: (e: React.PointerEvent) =>
+                                  moveGesture(e, message),
+                                onPointerUp: endGesture,
+                                onPointerLeave: endGesture,
+                                onPointerCancel: endGesture,
+                                onContextMenu: (e: React.MouseEvent) => {
+                                  e.preventDefault();
+                                  setMenuMessage(message);
+                                },
                               }
                             : {})}
                         >
@@ -762,8 +1002,24 @@ export default function ChatClient({
                               )}
                             </p>
                           )}
+                          {message.replyToId && (
+                            <div
+                              className={`mb-1.5 rounded-lg border-l-[3px] px-2 py-1.5 ${
+                                mine
+                                  ? "border-gold-400 bg-white/10"
+                                  : "border-crimson-500 bg-card/70"
+                              }`}
+                            >
+                              <p className="text-[11px] font-bold leading-tight">
+                                {message.replyToName}
+                              </p>
+                              <p className="mt-0.5 line-clamp-2 text-xs leading-snug opacity-80">
+                                {message.replyToText}
+                              </p>
+                            </div>
+                          )}
                           <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
-                            {message.text}
+                            {renderMessageText(message, mine)}
                           </p>
                           <p
                             className={`mt-1 flex items-center gap-1 text-[10px] ${
@@ -778,20 +1034,6 @@ export default function ChatClient({
                             ) : (
                               formatTime(message.createdAt)
                             )}
-                            {canDelete && (
-                              <button
-                                type="button"
-                                onClick={() => void handleDelete(message)}
-                                aria-label={t("chatDeleteMessage")}
-                                className={`ml-1 rounded p-0.5 transition ${
-                                  mine
-                                    ? "text-white/70 hover:text-white"
-                                    : "text-muted-foreground hover:text-status-red"
-                                }`}
-                              >
-                                <Trash2 className="h-3 w-3" aria-hidden />
-                              </button>
-                            )}
                           </p>
                         </div>
                       </div>
@@ -800,33 +1042,123 @@ export default function ChatClient({
                 </div>
               </div>
 
-              <form
-                onSubmit={handleSend}
-                className="flex items-center gap-2 border-t border-border px-3 py-3"
-              >
-                <input
-                  type="text"
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder={t("chatTypeMessage")}
-                  maxLength={1000}
-                  className="flex-1 rounded-full border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-crimson-500"
-                />
-                <button
-                  type="submit"
-                  disabled={!draft.trim() || !myId}
-                  aria-label={t("chatSend")}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-crimson-600 text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500 disabled:pointer-events-none disabled:opacity-50"
+              <div className="relative">
+                {/* Pack 15 — @-mention popup: floats above the composer
+                    while an @-token is open. onMouseDown (not onClick)
+                    so the pick lands before the input can lose its
+                    caret; the ✕ closes it without picking. */}
+                {mentionState && mentionMatches.length > 0 && (
+                  <div className="absolute inset-x-0 bottom-full z-30 max-h-60 overflow-y-auto border-t border-border bg-card shadow-[0_-10px_28px_rgba(0,0,0,0.28)]">
+                    <button
+                      type="button"
+                      aria-label={t("cancel")}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setMentionState(null);
+                      }}
+                      className="absolute right-2 top-2 z-10 rounded-full p-1 text-muted-foreground transition hover:bg-background hover:text-foreground"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden />
+                    </button>
+                    {mentionMatches.map((member) => (
+                      <button
+                        key={member.id}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          selectMention(member);
+                        }}
+                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left transition hover:bg-background"
+                      >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-navy-900 text-[11px] font-bold text-gold-400">
+                          {member.image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={member.image}
+                              alt=""
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            initials(member.name)
+                          )}
+                        </span>
+                        <span className="truncate text-sm font-medium text-foreground">
+                          {member.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Pack 15 — reply preview bar: who is being replied
+                    to + a one-line excerpt, ✕ cancels the reply. */}
+                {replyTo && (
+                  <div className="flex items-center gap-2.5 border-t border-border bg-background/70 px-4 py-2">
+                    <Reply
+                      className="h-4 w-4 shrink-0 text-crimson-500"
+                      aria-hidden
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-bold text-crimson-500">
+                        {replyTo.senderName}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {replyTo.text}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setReplyTo(null)}
+                      aria-label={t("cancel")}
+                      className="shrink-0 rounded-full p-1 text-muted-foreground transition hover:bg-card hover:text-foreground"
+                    >
+                      <X className="h-4 w-4" aria-hidden />
+                    </button>
+                  </div>
+                )}
+
+                <form
+                  onSubmit={handleSend}
+                  className="flex items-center gap-2 border-t border-border px-3 py-3"
                 >
-                  <Send className="h-4.5 w-4.5" aria-hidden />
-                </button>
-              </form>
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={draft}
+                    onChange={(e) => {
+                      setDraft(e.target.value);
+                      updateMention(e.target.value, e.target.selectionStart);
+                    }}
+                    onSelect={(e) =>
+                      updateMention(draft, e.currentTarget.selectionStart)
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setMentionState(null);
+                    }}
+                    placeholder={t("chatTypeMessage")}
+                    maxLength={1000}
+                    className="flex-1 rounded-full border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-crimson-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!draft.trim() || !myId}
+                    aria-label={t("chatSend")}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-crimson-600 text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500 disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    <Send className="h-4.5 w-4.5" aria-hidden />
+                  </button>
+                </form>
+              </div>
             </>
           )}
         </section>
       </div>
 
-      {/* Long-press action sheet: delete for everyone (both sides). */}
+      {/* Message action sheet (Pack 15): the ONLY delete path — opened
+          by holding a message or right-clicking it. Reply is offered
+          for every message; Delete only for your own messages (or any
+          message with the admin `moderate` flag), same rule as the
+          server enforces. */}
       {menuMessage && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/60 p-4 sm:items-center"
@@ -838,16 +1170,30 @@ export default function ChatClient({
           >
             <button
               type="button"
-              className="flex w-full items-center gap-2 px-4 py-3.5 text-sm font-semibold text-status-red transition hover:bg-background"
+              className="flex w-full items-center gap-2 px-4 py-3.5 text-sm font-semibold text-foreground transition hover:bg-background"
               onClick={() => {
                 const target = menuMessage;
                 setMenuMessage(null);
-                void handleDelete(target);
+                beginReply(target);
               }}
             >
-              <Trash2 className="h-4 w-4" aria-hidden />
-              {t("chatDeleteMessage")}
+              <Reply className="h-4 w-4" aria-hidden />
+              {t("chatReply")}
             </button>
+            {(menuMessage.senderId === myId || moderate) && (
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 border-t border-border px-4 py-3.5 text-sm font-semibold text-status-red transition hover:bg-background"
+                onClick={() => {
+                  const target = menuMessage;
+                  setMenuMessage(null);
+                  void handleDelete(target);
+                }}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden />
+                {t("chatDeleteMessage")}
+              </button>
+            )}
             <button
               type="button"
               className="flex w-full items-center gap-2 border-t border-border px-4 py-3.5 text-sm text-foreground transition hover:bg-background"

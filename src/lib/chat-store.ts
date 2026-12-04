@@ -1,4 +1,4 @@
-import type { ChatGroup, ChatMessage } from "./chat-api";
+import type { ChatGroup, ChatMention, ChatMessage } from "./chat-api";
 
 /**
  * Offline layer for group chat (Modification Round 4) — a tiny
@@ -28,6 +28,17 @@ export interface OutboxEntry {
   senderName: string | null;
   senderImage: string | null;
   queuedAt: string;
+  /**
+   * Pack 15 — a queued message keeps its reply target and mentions
+   * so the flush sends them and the pending bubble can render the
+   * quote/highlights before the server copy exists. The reply name
+   * and excerpt here are only the pending render's stand-ins; the
+   * server re-snapshots them from the target on send.
+   */
+  replyToId?: string | null;
+  replyToName?: string | null;
+  replyToText?: string | null;
+  mentions?: ChatMention[];
 }
 
 function openDb(): Promise<IDBDatabase | null> {
@@ -58,7 +69,7 @@ function openDb(): Promise<IDBDatabase | null> {
 async function run<T>(
   storeName: string,
   mode: IDBTransactionMode,
-  fn: (store: IDBObjectStore) => IDBRequest<T> | void
+  fn: (store: IDBObjectStore) => IDBRequest<T> | void,
 ): Promise<T | null> {
   const db = await openDb();
   if (!db) return null;
@@ -94,7 +105,7 @@ export async function cacheGroups(groups: ChatGroup[]): Promise<void> {
 
 export async function readCachedGroups(): Promise<ChatGroup[]> {
   const result = await run<ChatGroup[]>("groups", "readonly", (store) =>
-    store.getAll()
+    store.getAll(),
   );
   return result ?? [];
 }
@@ -116,14 +127,14 @@ export async function cacheMessages(messages: ChatMessage[]): Promise<void> {
 }
 
 export async function readCachedMessages(
-  groupKey: string
+  groupKey: string,
 ): Promise<ChatMessage[]> {
   const result = await run<ChatMessage[]>("messages", "readonly", (store) =>
-    store.index("groupKey").getAll(groupKey)
+    store.index("groupKey").getAll(groupKey),
   );
   const messages = result ?? [];
   messages.sort((a, b) =>
-    String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? ""))
+    String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? "")),
   );
   return messages;
 }
@@ -140,7 +151,7 @@ export async function enqueueOutbox(entry: OutboxEntry): Promise<void> {
 
 export async function listOutbox(): Promise<OutboxEntry[]> {
   const result = await run<OutboxEntry[]>("outbox", "readonly", (store) =>
-    store.getAll()
+    store.getAll(),
   );
   const entries = result ?? [];
   entries.sort((a, b) => a.queuedAt.localeCompare(b.queuedAt));

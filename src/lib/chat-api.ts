@@ -16,6 +16,12 @@ import { CoreApiError } from "./core-api";
 
 // --- types (mirror the server shapes in server/index.js) ----------------------
 
+/** A validated @-mention, snapshotted by the server as { id, name }. */
+export interface ChatMention {
+  id: string;
+  name: string | null;
+}
+
 export interface ChatMessage {
   id: string;
   groupKey: string;
@@ -27,8 +33,25 @@ export interface ChatMessage {
   text: string;
   clientId: string | null;
   createdAt: string | null;
+  /**
+   * Pack 15 — reply snapshot: the target message's id plus the
+   * sender name and text excerpt the SERVER froze at send time, so
+   * the quote renders even if the target is later deleted.
+   */
+  replyToId: string | null;
+  replyToName: string | null;
+  replyToText: string | null;
+  /** Pack 15 — validated @-mentions ({ id, name } snapshots). */
+  mentions: ChatMention[];
   /** Client-only: true while the message sits in the offline outbox. */
   pending?: boolean;
+}
+
+/** One group member for the @-mention popup (id/name/image only). */
+export interface ChatGroupMember {
+  id: string;
+  name: string | null;
+  image: string | null;
 }
 
 export interface ChatGroup {
@@ -38,6 +61,12 @@ export interface ChatGroup {
   /** Team name for team groups; null for the captains group. */
   title: string | null;
   memberCount: number;
+  /**
+   * Pack 15 — the group's members (derived server-side). Optional in
+   * the type because group objects cached in IndexedDB by older
+   * builds do not carry it yet; the UI reads it defensively.
+   */
+  members?: ChatGroupMember[];
   lastMessage: ChatMessage | null;
   unreadCount: number;
 }
@@ -61,7 +90,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new CoreApiError(
       "No API session available (not signed in or API unreachable).",
       0,
-      "NO_SESSION"
+      "NO_SESSION",
     );
   }
   const data = (await response.json().catch(() => ({}))) as Record<
@@ -73,7 +102,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       (data.message as string) ?? `API error (HTTP ${response.status})`,
       response.status,
       (data.code as string) ?? null,
-      data.issues
+      data.issues,
     );
   }
   return data as T;
@@ -91,25 +120,33 @@ export function fetchChatUnreadTotal(): Promise<{ count: number }> {
 
 export function fetchChatMessages(
   groupKey: string,
-  opts?: { before?: string; limit?: number }
+  opts?: { before?: string; limit?: number },
 ): Promise<ChatMessagesResult> {
   const search = new URLSearchParams();
   if (opts?.before) search.set("before", opts.before);
   if (opts?.limit) search.set("limit", String(opts.limit));
   const qs = search.toString();
   return request(
-    `/chats/${encodeURIComponent(groupKey)}/messages${qs ? `?${qs}` : ""}`
+    `/chats/${encodeURIComponent(groupKey)}/messages${qs ? `?${qs}` : ""}`,
   );
 }
 
 export function sendChatMessage(
   groupKey: string,
   text: string,
-  clientId: string
+  clientId: string,
+  opts?: { replyToId?: string | null; mentions?: string[] },
 ): Promise<{ message: ChatMessage; deduped?: boolean }> {
   return request(`/chats/${encodeURIComponent(groupKey)}/messages`, {
     method: "POST",
-    body: JSON.stringify({ text, clientId }),
+    body: JSON.stringify({
+      text,
+      clientId,
+      ...(opts?.replyToId ? { replyToId: opts.replyToId } : {}),
+      ...(opts?.mentions && opts.mentions.length > 0
+        ? { mentions: opts.mentions }
+        : {}),
+    }),
   });
 }
 
@@ -121,10 +158,10 @@ export function markChatRead(groupKey: string): Promise<{ ok: boolean }> {
 
 export function deleteChatMessage(
   groupKey: string,
-  messageId: string
+  messageId: string,
 ): Promise<{ ok: boolean }> {
   return request(
     `/chats/${encodeURIComponent(groupKey)}/messages/${encodeURIComponent(messageId)}`,
-    { method: "DELETE" }
+    { method: "DELETE" },
   );
 }
