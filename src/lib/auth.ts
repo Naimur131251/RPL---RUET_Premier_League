@@ -49,6 +49,10 @@ import {
 
 const mongoUri = process.env.MONGODB_URI;
 
+declare global {
+  var _rplAuthMongoClient: MongoClient | undefined;
+}
+
 function createDatabase() {
   if (!mongoUri) {
     console.warn(
@@ -63,15 +67,27 @@ function createDatabase() {
       verification: [],
     });
   }
-  const client = new MongoClient(mongoUri, {
-    // Same serverless guardrails as lib/mongodb.ts: small pool, idle
-    // sockets close, so many warm Vercel instances cannot exhaust the
-    // Atlas free-tier connection cap (a refused first connection
-    // permanently closes this client's topology for the instance).
-    maxPoolSize: 10,
-    maxIdleTimeMS: 60_000,
-    serverSelectionTimeoutMS: 30_000,
-  });
+  // ONE client per serverless container, cached on globalThis exactly
+  // like lib/mongodb.ts. On Vercel every route bundle evaluates this
+  // module separately, so an uncached client meant a separate
+  // connection pool per function; during a deploy, old and new
+  // instances together could exhaust the Atlas connection cap, and a
+  // refused first connection permanently closes that client's topology
+  // — the recurring MongoTopologyClosedError on session fetches, which
+  // then fails every request that warm instance serves. Sharing one
+  // client per container keeps the fleet's connection count far below
+  // the cap.
+  if (!globalThis._rplAuthMongoClient) {
+    globalThis._rplAuthMongoClient = new MongoClient(mongoUri, {
+      // Same serverless guardrails as lib/mongodb.ts: small pool, idle
+      // sockets close, so many warm Vercel instances cannot exhaust the
+      // Atlas free-tier connection cap.
+      maxPoolSize: 10,
+      maxIdleTimeMS: 60_000,
+      serverSelectionTimeoutMS: 30_000,
+    });
+  }
+  const client = globalThis._rplAuthMongoClient;
   const db = client.db(dbName);
   return mongodbAdapter(db, {
     client,
