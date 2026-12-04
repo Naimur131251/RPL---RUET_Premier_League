@@ -4,6 +4,8 @@ import { useEffect, useSyncExternalStore } from "react";
 import { Download, X } from "lucide-react";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { useInstallPrompt } from "./useInstallPrompt";
+import Icon from "../../public/icons/apple-touch-icon.png";
+import Image from "next/image";
 
 /**
  * Phase 11 — PWA install banner (mounted in the dashboard shell and
@@ -80,9 +82,7 @@ export default function InstallPrompt() {
   return (
     <div className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md rounded-2xl border border-white/10 bg-navy-950 p-4 text-white shadow-2xl md:bottom-6">
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-400 font-extrabold text-navy-950">
-          R
-        </span>
+        <Image src={Icon} alt="Logo" width={50} height={50} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold">{t("installTitle")}</p>
           <p className="mt-0.5 text-sm text-slate-300">{t("installBody")}</p>

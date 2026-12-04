@@ -69,26 +69,49 @@ export default function CaptainDashboardClient() {
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <StatCard label={t("squadCount")} value={data.squadCount} />
-                <StatCard
-                  label={t("pendingApplications")}
-                  value={
-                    data.applications.filter((a) => a.status === "pending")
-                      .length
-                  }
-                />
-                <StatCard
-                  label={t("upcomingMatches")}
-                  value={data.upcomingMatches.length}
-                />
-                <StatCard
-                  label={t("teamRanking")}
-                  value={
-                    data.teamStanding
-                      ? `${data.teamStanding.row.points} ${t("points")}`
-                      : "—"
-                  }
-                />
+                <Link
+                  href="/captain/squad"
+                  className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+                >
+                  <StatCard label={t("squadCount")} value={data.squadCount} />
+                </Link>
+
+                <Link
+                  href="/captain/tournaments"
+                  className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+                >
+                  <StatCard
+                    label={t("pendingApplications")}
+                    value={
+                      data.applications.filter((a) => a.status === "pending")
+                        .length
+                    }
+                  />
+                </Link>
+
+                <Link
+                  href="/captain/matches"
+                  className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+                >
+                  <StatCard
+                    label={t("upcomingMatches")}
+                    value={data.upcomingMatches.length}
+                  />
+                </Link>
+
+                <Link
+                  href="/captain/standings"
+                  className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+                >
+                  <StatCard
+                    label={t("teamRanking")}
+                    value={
+                      data.teamStanding
+                        ? `${data.teamStanding.row.points} ${t("points")}`
+                        : "—"
+                    }
+                  />
+                </Link>
               </div>
 
               {/* <Section title={t("quickActions")}>

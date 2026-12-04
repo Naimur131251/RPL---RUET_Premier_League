@@ -41,19 +41,42 @@ export default function ModeratorDashboardClient() {
         {data && (
           <>
             <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatCard
-                label={t("assignedUpcoming")}
-                value={data.counts.assignedUpcoming}
-              />
-              <StatCard label={t("liveNow")} value={data.counts.liveNow} />
-              <StatCard
-                label={t("pendingResults")}
-                value={data.myResults.pending}
-              />
-              <StatCard
-                label={t("myOpenReports")}
-                value={data.myReports.open}
-              />
+              <Link
+                href="/moderator/matches/manage"
+                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+              >
+                <StatCard
+                  label={t("assignedUpcoming")}
+                  value={data.counts.assignedUpcoming}
+                />
+              </Link>
+
+              <Link
+                href="/moderator/live"
+                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+              >
+                <StatCard label={t("liveNow")} value={data.counts.liveNow} />
+              </Link>
+
+              <Link
+                href="/moderator/results"
+                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+              >
+                <StatCard
+                  label={t("pendingResults")}
+                  value={data.myResults.pending}
+                />
+              </Link>
+
+              <Link
+                href="/moderator/reports"
+                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+              >
+                <StatCard
+                  label={t("myOpenReports")}
+                  value={data.myReports.open}
+                />
+              </Link>
             </div>
 
             {/* <Section title={t("quickActions")}>
@@ -210,7 +233,9 @@ function DashboardMatchRow({ match }: { match: AuthMatch }) {
         {match.venue ? ` · ${match.venue}` : ""}
       </p>
       <p className="mt-1 text-sm">
-        <span className="font-medium text-muted-foreground">{t("scorer")}: </span>
+        <span className="font-medium text-muted-foreground">
+          {t("scorer")}:{" "}
+        </span>
         {match.scorer
           ? mine
             ? t("lockActiveYou")
@@ -243,7 +268,8 @@ function ResultRow({ result }: { result: MatchResult }) {
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3">
       <div className="min-w-0">
         <p className="truncate font-semibold">
-          {result.teamA?.name ?? "—"} <span className="text-crimson-500">vs</span>{" "}
+          {result.teamA?.name ?? "—"}{" "}
+          <span className="text-crimson-500">vs</span>{" "}
           {result.teamB?.name ?? "—"}
         </p>
         <p className="text-xs text-muted-foreground">

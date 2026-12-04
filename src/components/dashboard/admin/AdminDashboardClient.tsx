@@ -29,23 +29,42 @@ export default function AdminDashboardClient() {
         {data && (
           <>
             <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <StatCard label={t("totalPlayers")} value={data.totals.players} />
-              <div className="rounded-2xl border border-border bg-card p-5 shadow">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {t("totalCaptains")} ({t("totalTeams")})
-                </p>
-                <p className="mt-1.5 text-2xl font-extrabold text-gold-500">
-                  {data.totals.captains}
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {t("totalTeams")}: {data.totals.teams}
-                </p>
-              </div>
-              <StatCard
-                label={t("totalTournaments")}
-                value={data.totals.tournaments}
-              />
-              <StatCard label={t("totalMatches")} value={data.totals.matches} />
+              <Link
+                href="/admin/players"
+                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+              >
+                <StatCard
+                  label={t("totalPlayers")}
+                  value={data.totals.players}
+                />
+              </Link>
+
+              <Link
+                href="/admin/teams"
+                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+              >
+                <StatCard label={t("totalTeams")} value={data.totals.teams} />
+              </Link>
+
+              <Link
+                href="/admin/tournaments"
+                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+              >
+                <StatCard
+                  label={t("totalTournaments")}
+                  value={data.totals.tournaments}
+                />
+              </Link>
+
+              <Link
+                href="/admin/matches"
+                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+              >
+                <StatCard
+                  label={t("totalMatches")}
+                  value={data.totals.matches}
+                />
+              </Link>
             </div>
 
             <Section title={t("needsAttention")}>

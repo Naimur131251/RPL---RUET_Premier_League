@@ -1,6 +1,6 @@
 "use client";
 
-// import Link from "next/link";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { getPlayerDashboard } from "@/lib/core-api";
 import MatchCard from "@/components/public/MatchCard";
@@ -90,30 +90,53 @@ export default function PlayerDashboardClient() {
             )}
 
             <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <StatCard
-                label={t("currentTournament")}
-                value={
-                  <span className="text-base">
-                    {data.currentTournament?.name ?? "—"}
-                  </span>
-                }
-              />
-              <StatCard
-                label={t("teamRanking")}
-                value={
-                  data.teamStanding
-                    ? `${data.teamStanding.row.points} ${t("points")}`
-                    : "—"
-                }
-              />
-              <StatCard
-                label={t("upcomingMatches")}
-                value={data.upcomingMatches.length}
-              />
-              <StatCard
-                label={t("latestResults")}
-                value={data.recentResults.length}
-              />
+              <Link
+                href="/player/tournaments"
+                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+              >
+                <StatCard
+                  label={t("currentTournament")}
+                  value={
+                    <span className="text-base">
+                      {data.currentTournament?.name ?? "—"}
+                    </span>
+                  }
+                />
+              </Link>
+
+              <Link
+                href="/player/standings"
+                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+              >
+                <StatCard
+                  label={t("teamRanking")}
+                  value={
+                    data.teamStanding
+                      ? `${data.teamStanding.row.points} ${t("points")}`
+                      : "—"
+                  }
+                />
+              </Link>
+
+              <Link
+                href="/player/matches"
+                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+              >
+                <StatCard
+                  label={t("upcomingMatches")}
+                  value={data.upcomingMatches.length}
+                />
+              </Link>
+
+              <Link
+                href="/player/matches"
+                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
+              >
+                <StatCard
+                  label={t("latestResults")}
+                  value={data.recentResults.length}
+                />
+              </Link>
             </div>
 
             {/* <Section title={t("quickActions")}>
