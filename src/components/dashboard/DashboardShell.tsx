@@ -394,7 +394,7 @@ function ShellInner({
         <div className="shrink-0 border-b border-chrome-border px-5 pb-4 pt-4">
           <div className="flex items-start justify-between gap-2">
             <Link href="/" className="min-w-0 flex-1">
-              <div className="break-words text-base font-extrabold leading-snug text-amber-600 dark:text-gold-400">
+              <div className="wrap-break-word text-base font-extrabold leading-snug text-amber-600 dark:text-gold-400">
                 {t("appName")}
                 <div className="text-xs font-normal text-chrome-muted">
                   RUET Premier League
@@ -436,7 +436,8 @@ function ShellInner({
 
       <div className="flex min-h-full min-w-0 flex-1 flex-col lg:pl-64 xl:pl-72">
         {/* Mobile / tablet top bar */}
-        <header className="rpl-glass sticky top-0 z-20 border-b border-chrome-border text-chrome-foreground lg:hidden">
+        {/* Self-contained glass blur — see PublicHeader note. */}
+        <header className="rpl-glass bg-chrome/90 backdrop-blur-[26px] backdrop-saturate-170 sticky top-0 z-20 border-b border-chrome-border text-chrome-foreground lg:hidden">
           <div className="rpl-accent-rule" aria-hidden />
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
             <Link
@@ -472,7 +473,7 @@ function ShellInner({
 
         {/* Mobile / tablet bottom navigation */}
         <nav
-          className="rpl-bottom-nav rpl-glass grid grid-cols-5 lg:hidden"
+          className="rpl-bottom-nav rpl-glass bg-chrome/90 backdrop-blur-[26px] backdrop-saturate-170 grid grid-cols-5 lg:hidden"
           aria-label={t("dashboard")}
         >
           {bottomItems.map((item) => {
@@ -562,7 +563,7 @@ function ShellInner({
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="absolute inset-x-0 bottom-0 max-h-[86dvh] overflow-y-auto rounded-t-3xl border-t border-chrome-border bg-chrome px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 text-chrome-foreground shadow-[var(--shadow-pop)]"
+              className="absolute inset-x-0 bottom-0 max-h-[86dvh] overflow-y-auto rounded-t-3xl border-t border-chrome-border bg-chrome px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 text-chrome-foreground shadow-(--shadow-pop)"
             >
               <div
                 className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-chrome-border"
