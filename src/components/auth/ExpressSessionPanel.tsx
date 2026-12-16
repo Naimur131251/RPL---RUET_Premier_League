@@ -113,8 +113,8 @@ export default function ExpressSessionPanel() {
 
   if (state === "loading") {
     return (
-      <section className="rounded-2xl border border-border bg-card p-6 shadow">
-        <h2 className="text-lg font-semibold">
+      <section className="rpl-card rpl-card-pad">
+        <h2 className="rpl-section-title">
           Express সার্ভার থেকে যাচাই করা তথ্য (JWT)
         </h2>
         <p className="mt-3 text-sm text-muted-foreground">লোড হচ্ছে…</p>
@@ -124,16 +124,16 @@ export default function ExpressSessionPanel() {
 
   if (state === "none" || !me) {
     return (
-      <section className="rounded-2xl border border-border bg-card p-6 shadow">
-        <h2 className="text-lg font-semibold">
+      <section className="rpl-card rpl-card-pad">
+        <h2 className="rpl-section-title">
           Express সার্ভার থেকে যাচাই করা তথ্য (JWT)
         </h2>
         {notice && (
-          <p className="mt-3 rounded-xl bg-status-amber/10 px-4 py-3 text-sm text-muted-foreground">
+          <p className="mt-3 rounded-2xl border border-status-amber/40 bg-status-amber/10 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
             {notice}
           </p>
         )}
-        <p className="mt-3 rounded-xl bg-card-elevated px-4 py-3 text-xs text-muted-foreground">
+        <p className="mt-3 rounded-2xl border border-border bg-card-elevated px-4 py-3 text-xs leading-relaxed text-muted-foreground">
           এই ব্রাউজারে কোনো JWT টোকেন নেই — তাই Express-এর তথ্য দেখানো
           যাচ্ছে না। Dev-এ API সার্ভারের database configure করা না থাকলে
           (503) এমনটাই স্বাভাবিক: Better Auth লগ ইন সফল হলেও JWT exchange
@@ -153,12 +153,12 @@ export default function ExpressSessionPanel() {
   ];
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-6 shadow">
-      <h2 className="text-lg font-semibold">
+    <section className="rpl-card rpl-card-pad">
+      <h2 className="rpl-section-title">
         Express সার্ভার থেকে যাচাই করা তথ্য (JWT)
       </h2>
       {notice && (
-        <p className="mt-3 rounded-xl bg-status-amber/10 px-4 py-3 text-sm text-muted-foreground">
+        <p className="mt-3 rounded-2xl border border-status-amber/40 bg-status-amber/10 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
           {notice}
         </p>
       )}
@@ -166,14 +166,14 @@ export default function ExpressSessionPanel() {
         {rows.map(([label, value]) => (
           <div
             key={label}
-            className="flex items-center justify-between gap-4 py-2.5 text-sm"
+            className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-sm"
           >
             <dt className="text-muted-foreground">{label}</dt>
             <dd className="font-medium">{value}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-4 rounded-xl bg-card-elevated px-4 py-3 text-xs text-muted-foreground">
+      <p className="mt-4 rounded-2xl border border-border bg-card-elevated px-4 py-3 text-xs leading-relaxed text-muted-foreground">
         এই তথ্য <span className="font-mono">GET /auth/me</span> থেকে এসেছে
         — JWT শুধু পরিচয় নিশ্চিত করেছে, রোল ও অবস্থা Express database
         থেকে নতুন করে পড়ে দিয়েছে। এই ডিভাইসটি Swap হয়ে গেলে এই

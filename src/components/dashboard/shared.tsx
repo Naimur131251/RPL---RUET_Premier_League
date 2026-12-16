@@ -1,6 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { animate, motion, useReducedMotion } from "framer-motion";
+import RplIcon, { type RplIconName } from "@/components/icons/RplIcon";
+import { Reveal } from "@/components/motion/Reveal";
+import { overlayFade, popIn } from "@/components/motion/motion";
 import { useQuery } from "@tanstack/react-query";
 import {
   CoreApiError,
@@ -130,36 +134,92 @@ export function QueryState({
 
 export function Section({
   title,
+  icon,
   children,
 }: {
   title: string;
+  icon?: RplIconName;
   children: ReactNode;
 }) {
   return (
-    <section className="mt-8">
-      <h2 className="mb-3 text-lg font-bold">{title}</h2>
+    <Reveal className="rpl-section">
+      <div className="rpl-section-head">
+        <h2 className="rpl-section-title flex min-w-0 items-center gap-2.5">
+          {icon && (
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-crimson-600/10 text-crimson-500 dark:bg-gold-400/10 dark:text-gold-400">
+              <RplIcon name={icon} size={18} />
+            </span>
+          )}
+          <span className="min-w-0">{title}</span>
+        </h2>
+      </div>
       {children}
-    </section>
+    </Reveal>
   );
 }
 
 export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className="text-2xl font-extrabold sm:text-3xl">{children}</h1>;
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden
+        className="h-9 w-1.5 shrink-0 rounded-full bg-linear-to-b from-crimson-600 via-crimson-500 to-gold-400 sm:h-10"
+      />
+      <h1 className="rpl-title min-w-0">{children}</h1>
+    </div>
+  );
+}
+
+/** Animated counter for numeric stat values (transform/opacity-safe:
+ *  only the text content ticks; reduced-motion shows the value at once). */
+function AnimatedValue({ value }: { value: number }) {
+  const reduceMotion = useReducedMotion();
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (reduceMotion) return;
+    const controls = animate(0, value, {
+      duration: 0.6,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (v) => setShown(Math.round(v)),
+    });
+    return () => controls.stop();
+  }, [value, reduceMotion]);
+  return <>{reduceMotion ? value : shown}</>;
 }
 
 export function StatCard({
   label,
   value,
+  icon,
+  interactive = false,
 }: {
   label: string;
   value: ReactNode;
+  icon?: RplIconName;
+  /** True when the card is wrapped in a link (hover lift). */
+  interactive?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {label}
+    <div
+      className={`rpl-card relative h-full overflow-hidden p-4 sm:p-5 ${
+        interactive ? "rpl-card-hover" : ""
+      }`}
+    >
+      <span
+        aria-hidden
+        className="absolute inset-x-0 top-0 h-[3px] bg-linear-to-r from-crimson-600 via-crimson-500 to-gold-400"
+      />
+      <div className="flex items-start justify-between gap-2">
+        <p className="rpl-stat-label min-w-0">{label}</p>
+        {icon && (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-crimson-600/10 text-crimson-500 dark:bg-gold-400/10 dark:text-gold-400">
+            <RplIcon name={icon} size={18} />
+          </span>
+        )}
+      </div>
+      <p className="mt-2 text-2xl font-black tabular-nums text-navy-950 dark:text-gold-400 sm:text-[1.7rem]">
+        {typeof value === "number" ? <AnimatedValue value={value} /> : value}
       </p>
-      <p className="mt-1.5 text-2xl font-extrabold text-gold-500">{value}</p>
     </div>
   );
 }
@@ -173,11 +233,7 @@ export function MatchKindBadge({ kind }: { kind: string | null | undefined }) {
   const isTournament = kind === "tournament";
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${
-        isTournament
-          ? "bg-gold-500/15 text-gold-500"
-          : "bg-muted text-muted-foreground"
-      }`}
+      className={`rpl-badge ${isTournament ? "rpl-badge-gold" : "rpl-badge-muted"}`}
     >
       {t(isTournament ? "matchKindTournament" : "matchKindNormal")}
     </span>
@@ -234,21 +290,44 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   const { t } = useLanguage();
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !busy) onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, busy, onCancel]);
   if (!open) return null;
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
+    <motion.div
+      variants={overlayFade}
+      initial="hidden"
+      animate="visible"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/70 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center"
       role="alertdialog"
       aria-modal="true"
+      onClick={() => !busy && onCancel()}
     >
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-xl">
-        <p className="text-sm leading-relaxed">{message}</p>
-        <div className="mt-5 flex justify-end gap-2">
+      <motion.div
+        variants={popIn}
+        initial="hidden"
+        animate="visible"
+        className="rpl-card w-full max-w-sm p-5 sm:p-6"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-status-red/10 text-status-red">
+            <RplIcon name="alert" size={20} />
+          </span>
+          <p className="min-w-0 pt-1 text-sm leading-relaxed">{message}</p>
+        </div>
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400 disabled:opacity-60"
+            className="rpl-btn rpl-btn-outline"
           >
             {t("cancel")}
           </button>
@@ -256,13 +335,13 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="rounded-full bg-crimson-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+            className="rpl-btn rpl-btn-primary"
           >
             {t("confirm")}
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -272,8 +351,8 @@ export function ResultsList({ results }: { results: DashboardResult[] }) {
   const { t } = useLanguage();
   if (!results.length) return <EmptyState message={t("emptyResults")} />;
   return (
-    <div className="space-y-2">
-      {results.map((r) => {
+    <div className="space-y-2.5">
+      {results.map((r, index) => {
         const winnerId = r.verifiedResult?.winnerTeamId;
         const winnerName =
           winnerId && winnerId === r.teamA?.id
@@ -282,32 +361,47 @@ export function ResultsList({ results }: { results: DashboardResult[] }) {
               ? r.teamB?.name
               : null;
         return (
-          <div
+          <motion.div
             key={r.matchId}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: 0.25,
+              delay: Math.min(index, 11) * 0.04,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="rpl-card flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3.5 sm:px-5"
           >
-            <div className="min-w-0">
-              <p className="truncate font-semibold">
-                {r.teamA?.name ?? "—"}{" "}
-                <span className="text-crimson-500">vs</span>{" "}
-                {r.teamB?.name ?? "—"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {r.tournamentName ?? ""}
-                {r.date ? ` · ${r.date}` : ""}
-              </p>
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson-600/10 text-crimson-500 dark:bg-gold-400/10 dark:text-gold-400 min-[400px]:flex">
+                <RplIcon name="results" size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="font-bold leading-snug">
+                  {r.teamA?.name ?? "—"}{" "}
+                  <span className="text-crimson-500">vs</span>{" "}
+                  {r.teamB?.name ?? "—"}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {r.tournamentName ?? ""}
+                  {r.date ? ` · ${r.date}` : ""}
+                </p>
+              </div>
             </div>
             <div className="text-right">
-              <p className="font-bold text-gold-500">
+              <p className="text-base font-black tabular-nums text-navy-950 dark:text-gold-400">
                 {scoreText(r.verifiedResult?.score)}
               </p>
               {winnerName && (
-                <p className="text-xs text-muted-foreground">
+                <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                  <span className="text-crimson-500 dark:text-gold-400">
+                    <RplIcon name="trophy" size={16} />
+                  </span>
                   {t("winner")}: {winnerName}
                 </p>
               )}
             </div>
-          </div>
+          </motion.div>
         );
       })}
     </div>
@@ -333,28 +427,43 @@ export function AnnouncementsPageView() {
         {isPending ? (
           <TableSkeleton rows={3} />
         ) : announcements.length ? (
-          announcements.map((a) => (
-            <article
+          announcements.map((a, index) => (
+            <motion.article
               key={a.id}
-              className="rounded-2xl border border-border bg-card p-5 shadow"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.25,
+                delay: Math.min(index, 11) * 0.04,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="rpl-card p-4 sm:p-5"
             >
-              <div className="flex flex-wrap items-center gap-2">
-                {a.category && (
-                  <span className="rounded-full bg-crimson-600 px-2.5 py-0.5 text-xs font-semibold text-white">
-                    {a.category}
-                  </span>
-                )}
-                <span className="text-xs text-muted-foreground">
-                  {a.publishDate ?? a.createdAt ?? ""}
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson-600/10 text-crimson-500 dark:bg-gold-400/10 dark:text-gold-400">
+                  <RplIcon name="megaphone" size={18} />
                 </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {a.category && (
+                      <span className="rpl-badge rpl-badge-crimson">
+                        {a.category}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <RplIcon name="calendar" size={16} />
+                      {a.publishDate ?? a.createdAt ?? ""}
+                    </span>
+                  </div>
+                  <h2 className="mt-1.5 font-bold leading-snug">{a.title}</h2>
+                  {a.content && (
+                    <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                      {a.content}
+                    </p>
+                  )}
+                </div>
               </div>
-              <h2 className="mt-2 font-bold">{a.title}</h2>
-              {a.content && (
-                <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
-                  {a.content}
-                </p>
-              )}
-            </article>
+            </motion.article>
           ))
         ) : result?.kind === "ok" ? (
           <EmptyState message={t("emptyAnnouncements")} />
@@ -405,7 +514,21 @@ export function MatchesPageView({ teamId }: { teamId: string | null }) {
             {isPending ? (
               <TableSkeleton rows={3} />
             ) : matches.length ? (
-              matches.map((m) => <MatchCard key={m.id} match={m} />)
+              matches.map((m, index) => (
+                <motion.div
+                  key={m.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.25,
+                    delay: Math.min(index, 11) * 0.04,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="min-w-0"
+                >
+                  <MatchCard match={m} />
+                </motion.div>
+              ))
             ) : result?.kind === "ok" ? (
               <EmptyState message={t("emptyMatches")} />
             ) : null}
@@ -487,13 +610,11 @@ export function StandingsPageView({
     <>
       <PageTitle>{t("standings")}</PageTitle>
       <label className="mt-6 block max-w-md">
-        <span className="mb-2 block text-sm font-semibold">
-          {t("selectTournament")}
-        </span>
+        <span className="rpl-label">{t("selectTournament")}</span>
         <select
           value={selectedId}
           onChange={(e) => setTournamentId(e.target.value)}
-          className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm outline-none transition focus:border-gold-400"
+          className="rpl-select"
           aria-label={t("tournament")}
         >
           <option value="">{t("selectTournament")}</option>

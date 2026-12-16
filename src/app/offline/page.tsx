@@ -1,6 +1,6 @@
 "use client";
 
-import { WifiOff } from "lucide-react";
+import RplIcon from "@/components/icons/RplIcon";
 import { useLanguage } from "@/components/language/LanguageProvider";
 
 /**
@@ -12,18 +12,21 @@ import { useLanguage } from "@/components/language/LanguageProvider";
 export default function OfflinePage() {
   const { t } = useLanguage();
   return (
-    <main className="flex flex-1 items-center justify-center bg-navy-950 px-6 py-16 text-white">
-      <div className="flex max-w-sm flex-col items-center text-center">
+    <main className="flex flex-1 items-center justify-center bg-navy-950 px-4 pt-16 pb-[calc(4rem+env(safe-area-inset-bottom))] text-white">
+      <div className="rpl-hero flex w-full max-w-md flex-col items-center px-6 py-10 text-center sm:px-10">
+        <div className="rpl-accent-rule absolute inset-x-0 top-0" aria-hidden />
         <p className="text-4xl font-extrabold tracking-tight text-gold-400">
           RPL
         </p>
-        <WifiOff className="mt-8 h-10 w-10 text-slate-300" aria-hidden />
-        <h1 className="mt-4 text-xl font-bold">{t("offlineTitle")}</h1>
-        <p className="mt-2 text-sm text-slate-300">{t("offlineBody")}</p>
+        <span className="mt-8 flex h-16 w-16 items-center justify-center rounded-3xl border border-white/15 bg-white/5 text-gold-400">
+          <RplIcon name="wifiOff" size={32} />
+        </span>
+        <h1 className="mt-5 text-xl leading-snug font-extrabold sm:text-2xl">{t("offlineTitle")}</h1>
+        <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/75 sm:text-base">{t("offlineBody")}</p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="mt-6 rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
+          className="rpl-btn rpl-btn-primary rpl-btn-lg mt-7"
         >
           {t("offlineRetry")}
         </button>

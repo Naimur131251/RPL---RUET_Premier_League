@@ -8,6 +8,7 @@ import {
   useLanguage,
   type MessageKey,
 } from "@/components/language/LanguageProvider";
+import RplIcon from "@/components/icons/RplIcon";
 
 /**
  * Shared report presentation (Phase 10), used by the moderator's own
@@ -57,20 +58,18 @@ export function priorityLabel(
 export function priorityBadgeClass(priority: string | null | undefined): string {
   switch (priority) {
     case "high":
-      return "bg-status-red text-white";
+      return "rpl-badge rpl-badge-crimson";
     case "medium":
-      return "bg-status-amber text-white";
+      return "rpl-badge rpl-badge-amber";
     default:
-      return "bg-card-elevated text-foreground";
+      return "rpl-badge rpl-badge-muted";
   }
 }
 
 export function PriorityBadge({ priority }: { priority: string | null | undefined }) {
   const { t } = useLanguage();
   return (
-    <span
-      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${priorityBadgeClass(priority)}`}
-    >
+    <span className={priorityBadgeClass(priority)}>
       {t("priority")}: {priorityLabel(t, priority)}
     </span>
   );
@@ -80,23 +79,20 @@ export function ReportStatusBadge({ status }: { status: string | null | undefine
   const { t } = useLanguage();
   const cls =
     status === "resolved"
-      ? "bg-status-green text-white"
+      ? "rpl-badge rpl-badge-green"
       : status === "dismissed"
-        ? "bg-status-red text-white"
+        ? "rpl-badge rpl-badge-crimson"
         : status === "in_review"
-          ? "bg-navy-900 text-white dark:bg-gold-400 dark:text-navy-950"
-          : "bg-status-amber text-white";
-  return (
-    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${cls}`}>
-      {statusLabel(t, status)}
-    </span>
-  );
+          ? "rpl-badge rpl-badge-gold"
+          : "rpl-badge rpl-badge-amber";
+  return <span className={cls}>{statusLabel(t, status)}</span>;
 }
 
 export function ReportTypeBadge({ type }: { type: string | null | undefined }) {
   const { t } = useLanguage();
   return (
-    <span className="rounded-full bg-crimson-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+    <span className="rpl-badge rpl-badge-crimson">
+      <RplIcon name="flag" size={14} />
       {reportTypeLabel(t, type)}
     </span>
   );
@@ -143,7 +139,7 @@ export function ReportBody({ report }: { report: Report }) {
       </p>
       {report.adminNote && (
         <div className="rounded-xl bg-card-elevated px-4 py-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             {t("adminNote")}
           </p>
           <p className="mt-1 whitespace-pre-line text-sm">{report.adminNote}</p>
@@ -164,13 +160,13 @@ export function ReportCard({
   children?: ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow sm:p-5">
+    <div className="rpl-card rpl-card-pad">
       <div className="flex flex-wrap items-center gap-2">
         <ReportTypeBadge type={report.type} />
         <PriorityBadge priority={report.priority} />
         <ReportStatusBadge status={report.status} />
       </div>
-      <h3 className="mt-2.5 font-bold">{report.title ?? "—"}</h3>
+      <h3 className="mt-2.5 text-base font-bold leading-snug">{report.title ?? "—"}</h3>
       {expanded && (
         <div className="mt-3 border-t border-border pt-3">
           <ReportBody report={report} />

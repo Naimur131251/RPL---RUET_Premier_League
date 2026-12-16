@@ -1,24 +1,10 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Users,
-  Crown,
-  Shield,
-  Search,
-  X,
-  Info,
-  LayoutGrid,
-  ListFilter,
-  UserCheck,
-  Award,
-  Tag,
-  Hash,
-  Zap,
-  Target,
-  Phone,
-} from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import RplIcon from "@/components/icons/RplIcon";
+import { overlayFade, popIn } from "@/components/motion/motion";
 import { getPlayerDashboard, getTeam } from "@/lib/core-api";
 import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
@@ -110,6 +96,16 @@ export default function PlayerTeamClient() {
     [filteredSquad],
   );
 
+  // Modal: Escape closes (same handler as overlay/close button).
+  useEffect(() => {
+    if (!selectedMember) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedMember(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedMember]);
+
   function renderMemberCard(member: SquadMember) {
     const isCaptain = (member.roles ?? []).some(
       (r) => r.toLowerCase() === "captain",
@@ -120,10 +116,8 @@ export default function PlayerTeamClient() {
         key={member.id}
         type="button"
         onClick={() => setSelectedMember(member)}
-        className={`group relative flex items-center gap-4 overflow-hidden rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-md ${
-          isCaptain
-            ? "border-gold-400/50 bg-linear-to-r from-gold-400/10 via-card to-card"
-            : "border-border bg-card hover:border-crimson-500/50"
+        className={`rpl-card rpl-card-hover group relative flex min-h-[5.5rem] w-full items-center gap-4 overflow-hidden p-4 text-left ${
+          isCaptain ? "border-gold-400/60 bg-linear-to-r from-gold-400/10 via-card to-card" : ""
         }`}
       >
         {/* Left Vertical Accent Strip */}
@@ -142,10 +136,10 @@ export default function PlayerTeamClient() {
             <img
               src={member.image}
               alt={member.name ?? ""}
-              className="h-14 w-14 rounded-2xl border border-border object-cover"
+              className="h-14 w-14 rounded-2xl border-2 border-border object-cover"
             />
           ) : (
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-navy-900 text-base font-extrabold text-gold-400">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-navy-900 text-base font-black text-gold-400 ring-1 ring-gold-400/30">
               {(member.name ?? "?").slice(0, 2).toUpperCase()}
             </span>
           )}
@@ -154,7 +148,7 @@ export default function PlayerTeamClient() {
               title={t("captain")}
               className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gold-400 text-navy-950 shadow"
             >
-              <Crown className="h-3 w-3" />
+              <RplIcon name="crown" size={12} />
             </span>
           )}
         </div>
@@ -162,7 +156,7 @@ export default function PlayerTeamClient() {
         {/* Info */}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p className="truncate text-base font-bold text-foreground group-hover:text-crimson-500 transition-colors">
+            <p className="truncate text-base font-bold leading-snug text-foreground transition-colors group-hover:text-crimson-500">
               {member.name}
             </p>
           </div>
@@ -173,10 +167,10 @@ export default function PlayerTeamClient() {
             {(member.roles ?? []).map((role) => (
               <span
                 key={role}
-                className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                className={`rpl-badge ${
                   role.toLowerCase() === "captain"
                     ? "bg-gold-400 text-navy-950"
-                    : "bg-background text-muted-foreground border border-border"
+                    : "rpl-badge-muted"
                 }`}
               >
                 {role}
@@ -205,8 +199,9 @@ export default function PlayerTeamClient() {
         ) : teamQuery.data ? (
           <div className="space-y-6">
             {/* Club Overview Card (Split Layout) */}
-            <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-lg">
-              <div className="p-6 sm:p-7">
+            <section className="rpl-hero">
+              <div aria-hidden className="rpl-accent-rule absolute inset-x-0 top-0" />
+              <div className="relative p-5 sm:p-7">
                 <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                   {/* Left: Logo + Club Title + Captain */}
                   <div className="flex items-center gap-4">
@@ -215,10 +210,10 @@ export default function PlayerTeamClient() {
                       <img
                         src={teamQuery.data.team.logoUrl}
                         alt={teamQuery.data.team.name ?? ""}
-                        className="h-16 w-16 shrink-0 rounded-2xl border border-border bg-navy-900 object-cover shadow-sm sm:h-20 sm:w-20"
+                        className="h-16 w-16 shrink-0 rounded-2xl border-2 border-gold-400/50 bg-navy-900 object-cover sm:h-20 sm:w-20"
                       />
                     ) : (
-                      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-gold-400/30 bg-navy-900 text-xl font-black text-gold-400 shadow-sm sm:h-20 sm:w-20 sm:text-2xl">
+                      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-gold-400/40 bg-navy-900 text-xl font-black text-gold-400 sm:h-20 sm:w-20 sm:text-2xl">
                         {(teamQuery.data.team.name ?? "?")
                           .slice(0, 2)
                           .toUpperCase()}
@@ -227,17 +222,17 @@ export default function PlayerTeamClient() {
 
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+                        <h2 className="text-xl font-extrabold leading-snug text-white sm:text-2xl">
                           {teamQuery.data.team.name}
                         </h2>
                         <StatusBadge status={teamQuery.data.team.status} />
                       </div>
 
-                      <p className="inline-flex items-center gap-1.5 rounded-full border border-gold-400/25 bg-gold-400/10 px-3 py-1 text-xs font-semibold text-gold-400">
-                        <Crown className="h-3.5 w-3.5 shrink-0" />
-                        <span>
+                      <p className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-gold-400/30 bg-gold-400/10 px-3 py-1.5 text-xs font-semibold text-gold-400">
+                        <span className="inline-flex shrink-0"><RplIcon name="crown" size={14} /></span>
+                        <span className="min-w-0">
                           {t("captain")}:{" "}
-                          <strong className="font-bold text-foreground">
+                          <strong className="font-bold text-white">
                             {teamQuery.data.team.captainName ?? "—"}
                           </strong>
                         </span>
@@ -246,17 +241,17 @@ export default function PlayerTeamClient() {
                   </div>
 
                   {/* Right: Squad Summary */}
-                  <div className="flex items-center gap-3 self-start rounded-2xl border border-border bg-background/60 px-4 py-3 sm:self-auto">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson-600/15 text-crimson-500">
-                      <Users className="h-5 w-5" />
+                  <div className="flex items-center gap-3 self-start rounded-2xl border border-white/15 bg-white/10 px-4 py-3 sm:self-auto">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold-400/15 text-gold-400">
+                      <RplIcon name="users" size={20} />
                     </span>
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <p className="text-xs font-bold text-white/70">
                         {t("roster")}
                       </p>
-                      <p className="text-xl font-black text-foreground">
+                      <p className="text-xl font-black tabular-nums text-white">
                         {squad.length}{" "}
-                        <span className="text-xs font-medium text-muted-foreground">
+                        <span className="text-xs font-medium text-white/70">
                           {t("members")}
                         </span>
                       </p>
@@ -265,14 +260,16 @@ export default function PlayerTeamClient() {
                 </div>
 
                 {teamQuery.data.team.description && (
-                  <p className="mt-5 rounded-2xl border border-border/70 bg-background/40 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+                  <p className="mt-5 rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-sm leading-relaxed text-white/80">
                     {teamQuery.data.team.description}
                   </p>
                 )}
 
-                <p className="mt-4 flex items-start gap-2.5 rounded-xl border border-border bg-card-elevated px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold-400" />
-                  <span>{t("teamCannotChange")}</span>
+                <p className="mt-4 flex items-start gap-2.5 rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-xs leading-relaxed text-white/75">
+                  <span className="mt-0.5 shrink-0 text-gold-400">
+                    <RplIcon name="info" size={16} />
+                  </span>
+                  <span className="min-w-0">{t("teamCannotChange")}</span>
                 </p>
               </div>
             </section>
@@ -282,51 +279,55 @@ export default function PlayerTeamClient() {
               {/* Top Toolbar: Search + View Mode Toggle */}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                    <RplIcon name="search" size={18} />
+                  </span>
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t("searchSquadPlaceholder")}
-                    className="w-full rounded-2xl border border-border bg-card py-2.5 pr-10 pl-10 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-crimson-500 focus:ring-2 focus:ring-crimson-500/20"
+                    className="rpl-input pr-12 pl-11"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
                       aria-label={t("clearSearch")}
-                      className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-background hover:text-foreground"
+                      className="rpl-icon-btn absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <RplIcon name="close" size={18} />
                     </button>
                   )}
                 </div>
 
                 {/* Grid vs Grouped Toggle */}
                 {squad.length > 0 && (
-                  <div className="inline-flex self-start rounded-xl border border-border bg-card p-1 text-xs sm:self-auto">
+                  <div className="inline-flex self-start rounded-full border border-border bg-muted/60 p-1 text-xs sm:self-auto">
                     <button
                       type="button"
                       onClick={() => setViewMode("grid")}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition ${
+                      aria-pressed={viewMode === "grid"}
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-semibold transition ${
                         viewMode === "grid"
-                          ? "bg-crimson-600 text-white"
+                          ? "bg-crimson-600 text-white shadow-[var(--shadow-card)]"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      <LayoutGrid className="h-3.5 w-3.5" />
+                      <RplIcon name="dashboard" size={16} />
                       <span>{t("viewEveryone")}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setViewMode("grouped")}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition ${
+                      aria-pressed={viewMode === "grouped"}
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-semibold transition ${
                         viewMode === "grouped"
-                          ? "bg-crimson-600 text-white"
+                          ? "bg-crimson-600 text-white shadow-[var(--shadow-card)]"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      <ListFilter className="h-3.5 w-3.5" />
+                      <RplIcon name="users" size={16} />
                       <span>{t("viewByRole")}</span>
                     </button>
                   </div>
@@ -339,11 +340,8 @@ export default function PlayerTeamClient() {
                   <button
                     type="button"
                     onClick={() => setPositionFilter("all")}
-                    className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
-                      positionFilter === "all"
-                        ? "border-crimson-500 bg-crimson-600 text-white"
-                        : "border-border bg-card text-muted-foreground hover:border-gold-400 hover:text-foreground"
-                    }`}
+                    aria-pressed={positionFilter === "all"}
+                    className={`rpl-chip ${positionFilter === "all" ? "rpl-chip-active" : ""}`}
                   >
                     {t("allPositionsCount").replace(
                       "{count}",
@@ -357,10 +355,13 @@ export default function PlayerTeamClient() {
                       onClick={() =>
                         setPositionFilter(positionFilter === pos ? "all" : pos)
                       }
-                      className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                      aria-pressed={
                         positionFilter.toLowerCase() === pos.toLowerCase()
-                          ? "border-crimson-500 bg-crimson-600 text-white"
-                          : "border-border bg-card text-muted-foreground hover:border-gold-400 hover:text-foreground"
+                      }
+                      className={`rpl-chip ${
+                        positionFilter.toLowerCase() === pos.toLowerCase()
+                          ? "rpl-chip-active"
+                          : ""
                       }`}
                     >
                       {pos}
@@ -373,17 +374,18 @@ export default function PlayerTeamClient() {
               {squad.length === 0 ? (
                 <EmptyState message={t("emptyRoster")} />
               ) : filteredSquad.length === 0 ? (
-                <div className="rounded-2xl border border-border bg-card p-8 text-center">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    {t("noPlayersFoundText")}
-                  </p>
+                <div className="rpl-empty">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-crimson-600/10 text-crimson-500 dark:bg-gold-400/10 dark:text-gold-400">
+                    <RplIcon name="search" size={22} />
+                  </span>
+                  <p className="text-sm font-medium">{t("noPlayersFoundText")}</p>
                   <button
                     type="button"
                     onClick={() => {
                       setSearchQuery("");
                       setPositionFilter("all");
                     }}
-                    className="mt-3 rounded-full border border-border px-4 py-1.5 text-xs font-semibold text-crimson-500 transition hover:border-crimson-500"
+                    className="rpl-btn rpl-btn-outline mt-2"
                   >
                     {t("resetFilter")}
                   </button>
@@ -396,8 +398,8 @@ export default function PlayerTeamClient() {
                 <div className="space-y-6">
                   {captains.length > 0 && (
                     <div className="space-y-3">
-                      <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gold-400">
-                        <Crown className="h-4 w-4" />
+                      <h3 className="flex items-center gap-2 text-sm font-bold text-navy-950 dark:text-gold-400">
+                        <RplIcon name="crown" size={16} />
                         <span>
                           {t("captain")} ({captains.length})
                         </span>
@@ -410,9 +412,11 @@ export default function PlayerTeamClient() {
 
                   {regularPlayers.length > 0 && (
                     <div className="space-y-3">
-                      <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                        <UserCheck className="h-4 w-4 text-crimson-500" />
-                        <span>Players ({regularPlayers.length})</span>
+                      <h3 className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
+                        <span className="text-crimson-500">
+                          <RplIcon name="user" size={18} />
+                        </span>
+                        <span>{t("players")} ({regularPlayers.length})</span>
                       </h3>
                       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                         {regularPlayers.map(renderMemberCard)}
@@ -427,26 +431,36 @@ export default function PlayerTeamClient() {
       </QueryState>
 
       {/* Interactive Player Quick-View Modal */}
+      <AnimatePresence>
       {selectedMember && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/75 p-4 backdrop-blur-sm"
+        <motion.div
+          variants={overlayFade}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/75 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center"
           onClick={() => setSelectedMember(null)}
         >
-          <div
-            className="w-full max-w-sm overflow-hidden rounded-3xl border border-border bg-card shadow-2xl"
+          <motion.div
+            variants={popIn}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedMember.name ?? undefined}
+            className="rpl-card max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <span className="text-xs font-bold uppercase tracking-wider text-crimson-500">
-                {t("squadMember")}
-              </span>
+            <div className="flex items-center justify-between border-b border-border py-2 pr-2 pl-5">
+              <span className="rpl-eyebrow">{t("squadMember")}</span>
               <button
                 type="button"
                 onClick={() => setSelectedMember(null)}
                 aria-label={t("close")}
-                className="rounded-full p-1 text-muted-foreground transition hover:bg-background hover:text-foreground"
+                className="rpl-icon-btn text-muted-foreground transition hover:bg-muted hover:text-foreground"
               >
-                <X className="h-4 w-4" />
+                <RplIcon name="close" size={18} />
               </button>
             </div>
 
@@ -469,7 +483,7 @@ export default function PlayerTeamClient() {
               </h4>
               {selectedMember.nickname &&
                 selectedMember.nickname !== selectedMember.name && (
-                  <p className="mt-0.5 text-sm font-semibold text-gold-500">
+                  <p className="mt-0.5 text-sm font-semibold text-crimson-500 dark:text-gold-400">
                     {`"${selectedMember.nickname}"`}
                   </p>
                 )}
@@ -478,54 +492,56 @@ export default function PlayerTeamClient() {
               </p>
 
               <div className="mt-5 grid grid-cols-2 gap-2.5 text-left">
-                <div className="rounded-xl border border-border bg-background/60 p-3">
-                  <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
-                    <Shield className="h-3 w-3 text-crimson-500" />
+                <div className="rounded-2xl border border-border bg-muted/40 p-3">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                    <span className="text-crimson-500"><RplIcon name="shield" size={16} /></span>
                     {t("position")}
                   </p>
                   <p className="mt-1 text-xs font-bold text-foreground">
                     {selectedMember.position ?? "—"}
                   </p>
                 </div>
-                <div className="rounded-xl border border-border bg-background/60 p-3">
-                  <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
-                    <Award className="h-3 w-3 text-gold-400" />
+                <div className="rounded-2xl border border-border bg-muted/40 p-3">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                    <span className="text-crimson-500 dark:text-gold-400"><RplIcon name="award" size={16} /></span>
                     {t("roles")}
                   </p>
                   <p className="mt-1 text-xs font-bold uppercase text-foreground">
                     {(selectedMember.roles ?? []).join(", ") || "—"}
                   </p>
                 </div>
-                <div className="rounded-xl border border-border bg-background/60 p-3">
-                  <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
-                    <Tag className="h-3 w-3 text-gold-400" />
+                <div className="rounded-2xl border border-border bg-muted/40 p-3">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                    <span className="text-crimson-500 dark:text-gold-400"><RplIcon name="flag" size={16} /></span>
                     {t("category")}
                   </p>
-                  <p className="mt-1 text-xs font-bold text-gold-500">
-                    {selectedMember.category ?? "—"}
+                  <p className="mt-1">
+                    <span className="rpl-badge rpl-badge-gold">
+                      {selectedMember.category ?? "—"}
+                    </span>
                   </p>
                 </div>
-                <div className="rounded-xl border border-border bg-background/60 p-3">
-                  <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
-                    <Hash className="h-3 w-3 text-crimson-500" />
+                <div className="rounded-2xl border border-border bg-muted/40 p-3">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                    <span className="text-crimson-500"><RplIcon name="hash" size={16} /></span>
                     {t("jerseyNumber")}
                   </p>
                   <p className="mt-1 text-xs font-bold text-foreground">
                     {selectedMember.jerseyNumber ?? "—"}
                   </p>
                 </div>
-                <div className="rounded-xl border border-border bg-background/60 p-3">
-                  <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
-                    <Zap className="h-3 w-3 text-crimson-500" />
+                <div className="rounded-2xl border border-border bg-muted/40 p-3">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                    <span className="text-crimson-500"><RplIcon name="zap" size={16} /></span>
                     {t("battingStyle")}
                   </p>
                   <p className="mt-1 text-xs font-bold text-foreground">
                     {selectedMember.battingStyle ?? "—"}
                   </p>
                 </div>
-                <div className="rounded-xl border border-border bg-background/60 p-3">
-                  <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
-                    <Target className="h-3 w-3 text-gold-400" />
+                <div className="rounded-2xl border border-border bg-muted/40 p-3">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                    <span className="text-crimson-500 dark:text-gold-400"><RplIcon name="target" size={16} /></span>
                     {t("bowlingStyle")}
                   </p>
                   <p className="mt-1 text-xs font-bold text-foreground">
@@ -533,14 +549,14 @@ export default function PlayerTeamClient() {
                   </p>
                 </div>
                 {selectedMember.phoneNumber && (
-                  <div className="col-span-2 rounded-xl border border-border bg-background/60 p-3">
-                    <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground">
-                      <Phone className="h-3 w-3 text-crimson-500" />
+                  <div className="col-span-2 rounded-2xl border border-border bg-muted/40 p-3">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                      <span className="text-crimson-500"><RplIcon name="phone" size={16} /></span>
                       {t("phone")}
                     </p>
                     <a
                       href={`tel:${selectedMember.phoneNumber}`}
-                      className="mt-1 block text-xs font-bold text-foreground transition hover:text-crimson-500"
+                      className="mt-0.5 flex min-h-11 items-center text-sm font-bold tabular-nums text-foreground transition hover:text-crimson-500"
                     >
                       {selectedMember.phoneNumber}
                     </a>
@@ -551,14 +567,15 @@ export default function PlayerTeamClient() {
               <button
                 type="button"
                 onClick={() => setSelectedMember(null)}
-                className="mt-5 w-full rounded-xl bg-crimson-600 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
+                className="rpl-btn rpl-btn-primary rpl-btn-block mt-5"
               >
                 {t("close")}
               </button>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

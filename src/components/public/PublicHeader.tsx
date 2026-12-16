@@ -3,14 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  ChevronDown,
-  LayoutDashboard,
-  Menu,
-  Settings,
-  User,
-  X,
-} from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   useLanguage,
   type MessageKey,
@@ -21,18 +14,36 @@ import { useSession } from "@/lib/auth-client";
 import { ALL_ROLES, dashboardPathForRole, hasRole } from "@/lib/roles";
 import SignOutButton from "@/components/auth/SignOutButton";
 import InstallAppButton from "@/components/InstallAppButton";
+import RplIcon, { type RplIconName } from "@/components/icons/RplIcon";
+import {
+  drawerIn,
+  overlayFade,
+  popIn,
+  springIndicator,
+} from "@/components/motion/motion";
 
-const NAV_LINKS: { href: string; key: MessageKey }[] = [
-  { href: "/", key: "home" },
-  { href: "/tournaments", key: "tournaments" },
-  { href: "/teams", key: "teams" },
-  { href: "/matches", key: "matches" },
-  { href: "/standings", key: "standings" },
-  // Added with the leaderboards feature; key pending merge into messages/*.json.
-  { href: "/leaderboards", key: "leaderboards" as MessageKey },
-  { href: "/announcements", key: "news" },
-  { href: "/about", key: "about" },
+/**
+ * Public header (foundation redesign, DESIGN-SPEC.md §6).
+ * Presentation only — session/avatar/dropdown, role dashboard target,
+ * language/theme toggles, install button and sign-out behaviour are
+ * unchanged. Layout rule: brand and buttons never squeeze or wrap;
+ * the inline nav appears only at ≥1280px where it truly fits with
+ * Bangla labels, below that a hamburger drawer + mobile bottom nav
+ * carry navigation (all links reachable in the drawer).
+ */
+const NAV_LINKS: { href: string; key: MessageKey; icon: RplIconName }[] = [
+  { href: "/", key: "home", icon: "home" },
+  { href: "/tournaments", key: "tournaments", icon: "trophy" },
+  { href: "/teams", key: "teams", icon: "shield" },
+  { href: "/matches", key: "matches", icon: "calendar" },
+  { href: "/standings", key: "standings", icon: "standings" },
+  { href: "/leaderboards", key: "leaderboards" as MessageKey, icon: "medal" },
+  { href: "/announcements", key: "news", icon: "news" },
+  { href: "/about", key: "about", icon: "info" },
 ];
+
+/** Mobile bottom-nav targets; the 5th slot is More (the drawer). */
+const BOTTOM_HREFS = ["/", "/tournaments", "/matches", "/standings"];
 
 export default function PublicHeader() {
   const { t } = useLanguage();
@@ -62,6 +73,29 @@ export default function PublicHeader() {
       document.removeEventListener("keydown", onKey);
     };
   }, [profileOpen]);
+
+  // Drawer: Escape closes, page scroll locks while it is open, and
+  // any route change closes both drawer and profile menu.
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setOpen(false);
+    setProfileOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
   const { data: session, isPending: sessionPending } = useSession();
   const user = session?.user ?? null;
 
@@ -85,20 +119,20 @@ export default function PublicHeader() {
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-  const linkClass = (href: string) =>
-    `shrink-0 rounded-full px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition xl:px-3 xl:text-sm ${
-      isActive(href)
-        ? "bg-crimson-600 text-white"
-        : "text-chrome-muted hover:bg-chrome-hover hover:text-chrome-foreground"
-    }`;
+  const bottomLinks = BOTTOM_HREFS.map(
+    (href) => NAV_LINKS.find((link) => link.href === href)!,
+  );
+  const moreActive = NAV_LINKS.some(
+    (link) => !BOTTOM_HREFS.includes(link.href) && isActive(link.href),
+  );
 
   // Profile dropdown: the avatar is a button opening a small menu
   // (identity, dashboard/profile/settings links, language + theme
   // toggles, sign out) so the signed-in navbar stays clean.
   const menuItemClass =
-    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition hover:bg-background";
+    "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition hover:bg-chrome-hover";
   const avatar = user ? (
-    <div className="relative" ref={profileRef}>
+    <div className="relative shrink-0" ref={profileRef}>
       <button
         type="button"
         onClick={() => setProfileOpen((v) => !v)}
@@ -106,9 +140,9 @@ export default function PublicHeader() {
         aria-expanded={profileOpen}
         aria-label={t("profile")}
         title={user.name ?? ""}
-        className="flex items-center gap-1 rounded-xl transition"
+        className="flex min-h-11 items-center gap-1 rounded-xl px-0.5 transition active:scale-95"
       >
-        <span className="block h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-gold-400/50 shadow transition hover:border-gold-400 sm:h-10 sm:w-10 sm:rounded-xl">
+        <span className="block h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-gold-400/60 shadow transition hover:border-gold-400">
           {user.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -122,168 +156,186 @@ export default function PublicHeader() {
             </span>
           )}
         </span>
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-chrome-muted transition-transform duration-200 ${
+        <span
+          className={`shrink-0 text-chrome-muted transition-transform duration-200 ${
             profileOpen ? "rotate-180" : ""
           }`}
-          aria-hidden
-        />
-      </button>
-      {profileOpen && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-black/10 bg-white/92 text-foreground shadow-[0_10px_35px_rgba(0,0,0,0.14)] backdrop-blur-2xl transition-all dark:border-white/15 dark:bg-navy-950/92 dark:shadow-[0_10px_35px_rgba(0,0,0,0.5)]"
         >
-          {/* ইউজার ইনফো হেডার */}
-          <div className="flex items-center gap-3 border-b border-black/10 px-4 py-3.5 dark:border-white/10">
-            <span className="block h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-black/10 dark:border-white/15">
-              {user.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={user.image}
-                  alt={user.name ?? ""}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span className="flex h-full w-full items-center justify-center bg-black/5 text-xs font-bold text-amber-600 dark:bg-white/10 dark:text-gold-400">
-                  {initials}
+          <RplIcon name="chevronDown" size={16} />
+        </span>
+      </button>
+      <AnimatePresence>
+        {profileOpen && (
+          <motion.div
+            role="menu"
+            variants={popIn}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden rounded-2xl border border-chrome-border bg-chrome text-chrome-foreground shadow-[var(--shadow-pop)]"
+          >
+            {/* ইউজার ইনফো হেডার */}
+            <div className="flex items-center gap-3 border-b border-chrome-border px-4 py-3.5">
+              <span className="block h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-chrome-border">
+                {user.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={user.image}
+                    alt={user.name ?? ""}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center bg-chrome-hover text-xs font-bold text-gold-500 dark:text-gold-400">
+                    {initials}
+                  </span>
+                )}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-bold">
+                  {user.name}
                 </span>
-              )}
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-bold">
-                {user.name}
+                <span className="block truncate text-xs text-chrome-muted">
+                  {user.email}
+                </span>
               </span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {user.email}
-              </span>
-            </span>
-          </div>
-
-          {/* নেভিগেশন লিংকসমূহ */}
-          <nav className="p-2" aria-label={t("profile")}>
-            <Link
-              href={dashboardHref}
-              className={menuItemClass}
-              onClick={() => setProfileOpen(false)}
-            >
-              <LayoutDashboard className="h-4.5 w-4.5 shrink-0" aria-hidden />
-              {t("dashboard")}
-            </Link>
-            <Link
-              href="/player/profile"
-              className={menuItemClass}
-              onClick={() => setProfileOpen(false)}
-            >
-              <User className="h-4.5 w-4.5 shrink-0" aria-hidden />
-              {t("profile")}
-            </Link>
-            <Link
-              href="/settings"
-              className={menuItemClass}
-              onClick={() => setProfileOpen(false)}
-            >
-              <Settings className="h-4.5 w-4.5 shrink-0" aria-hidden />
-              {t("settings")}
-            </Link>
-          </nav>
-
-          {/* ভাষা ও থিম টগল */}
-          <div className="space-y-1 border-t border-black/10 p-2 dark:border-white/10">
-            <div className="flex items-center justify-between gap-2 px-3 py-1.5">
-              <span className="text-sm font-medium">{t("language")}</span>
-              <LanguageToggle />
             </div>
-            <div className="flex items-center justify-between gap-2 px-3 py-1.5">
-              <span className="text-sm font-medium">{t("theme")}</span>
-              <span className="[&_button]:text-foreground [&_div]:border-black/10 [&_div]:bg-black/5 dark:[&_div]:border-white/15 dark:[&_div]:bg-white/10">
+
+            {/* নেভিগেশন লিংকসমূহ */}
+            <nav className="p-2" aria-label={t("profile")}>
+              <Link
+                href={dashboardHref}
+                className={menuItemClass}
+                onClick={() => setProfileOpen(false)}
+              >
+                <RplIcon name="dashboard" size={18} />
+                {t("dashboard")}
+              </Link>
+              <Link
+                href="/player/profile"
+                className={menuItemClass}
+                onClick={() => setProfileOpen(false)}
+              >
+                <RplIcon name="user" size={18} />
+                {t("profile")}
+              </Link>
+              <Link
+                href="/settings"
+                className={menuItemClass}
+                onClick={() => setProfileOpen(false)}
+              >
+                <RplIcon name="settings" size={18} />
+                {t("settings")}
+              </Link>
+            </nav>
+
+            {/* ভাষা ও থিম টগল */}
+            <div className="space-y-1 border-t border-chrome-border p-2">
+              <div className="flex min-h-11 items-center justify-between gap-2 px-3 py-1">
+                <span className="text-sm font-medium">{t("language")}</span>
+                <LanguageToggle />
+              </div>
+              <div className="flex min-h-11 items-center justify-between gap-2 px-3 py-1">
+                <span className="text-sm font-medium">{t("theme")}</span>
                 <ThemeToggle />
-              </span>
+              </div>
             </div>
-          </div>
 
-          {/* সাইন আউট বাটন */}
-          <div className="border-t border-black/10 p-2 dark:border-white/10 [&_button]:w-full [&_button]:justify-center">
-            <SignOutButton />
-          </div>
-        </div>
-      )}
+            {/* সাইন আউট বাটন */}
+            <div className="border-t border-chrome-border p-2 [&_button]:w-full [&_button]:justify-center">
+              <SignOutButton />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   ) : null;
 
+  const brand = (
+    <Link
+      href="/"
+      className="flex shrink-0 flex-col justify-center whitespace-nowrap leading-tight"
+      aria-label="RPL — RUET Premier League"
+    >
+      <span className="block text-xl font-black tracking-wide text-amber-600 dark:text-gold-400">
+        RPL
+      </span>
+      {/* Tagline hides where space is tight (very small phones, and
+          1280–1535px where the inline nav needs the room). */}
+      <span className="hidden text-[10px] font-medium text-chrome-muted min-[420px]:block xl:hidden 2xl:block 2xl:text-xs">
+        {t("heroTagline")}
+      </span>
+    </Link>
+  );
+
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-black/10 bg-white/60 text-chrome-foreground shadow-[0_4px_30px_rgba(0,0,0,0.06)] backdrop-blur-xl transition-all dark:border-white/10 dark:bg-navy-950/60 dark:shadow-[0_4px_30px_rgba(0,0,0,0.3)]">
-        <div className="relative mx-auto flex w-full max-w-[1400px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          {/* Left: hamburger on mobile/tablet, full brand on desktop */}
-          <div className="flex shrink-0 items-center">
-            <button
-              type="button"
-              className="flex items-center justify-center rounded-xl border border-black/10 bg-white/50 p-2 shadow-sm backdrop-blur-md transition-all hover:bg-white/80 active:scale-95 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/20 xl:hidden"
-              onClick={() => setOpen((v) => !v)}
-              aria-expanded={open}
-              aria-label={t("menu")}
-            >
-              {open ? (
-                <X className="h-6 w-6" aria-hidden />
-              ) : (
-                <Menu className="h-6 w-6" aria-hidden />
-              )}
-            </button>
-
-            {/* ডেস্কটপ ব্র্যান্ড লোগো ও ট্যাগলাইন */}
-            <Link href="/" className="hidden shrink-0 items-center gap-3 whitespace-nowrap xl:flex">
-              <div className="leading-tight">
-                <span className="block text-xl font-black tracking-wide text-amber-600 dark:text-gold-400">
-                  RPL
-                </span>
-                <div className="block text-xs text-chrome-muted">
-                  {t("heroTagline")}
-                </div>
-              </div>
-            </Link>
-          </div>
-
-          {/* Center brand — mobile/tablet only */}
-          <Link
-            href="/"
-            className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center leading-none whitespace-nowrap xl:hidden"
+      <header className="rpl-glass sticky top-0 z-40 border-b border-chrome-border text-chrome-foreground">
+        <div className="rpl-accent-rule" aria-hidden />
+        <div className="rpl-container flex h-16 items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            className="rpl-icon-btn border border-chrome-border bg-chrome-hover/60 hover:bg-chrome-hover xl:hidden"
+            onClick={() => setOpen(true)}
+            aria-expanded={open}
+            aria-label={t("menu")}
           >
-            <span className="text-xl font-black tracking-[0.2em] text-amber-600 dark:text-gold-400">
-              RPL
-            </span>
-            <div className="mt-1 text-[10px] font-medium tracking-wider text-chrome-muted">
-              {t("heroTagline")}
-            </div>
-          </Link>
+            <RplIcon name="menu" size={22} />
+          </button>
 
+          {brand}
+
+          {/* Inline nav — only where it fits without squeezing. */}
           <nav
-            className="hidden shrink-0 items-center gap-0.5 xl:flex"
+            className="mx-auto hidden shrink-0 items-center gap-0.5 xl:flex 2xl:gap-1"
             aria-label="Public"
           >
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={linkClass(link.href)}
-              >
-                {t(link.key)}
-              </Link>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const active = isActive(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-2 text-[13px] font-semibold transition 2xl:px-3 2xl:text-sm ${
+                    active
+                      ? "text-white"
+                      : "text-chrome-muted hover:bg-chrome-hover hover:text-chrome-foreground"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="public-nav-active"
+                      transition={springIndicator}
+                      className="absolute inset-0 rounded-full bg-crimson-600 shadow-[0_6px_16px_rgb(217_30_42/0.35)]"
+                      aria-hidden
+                    />
+                  )}
+                  <span className="relative">{t(link.key)}</span>
+                </Link>
+              );
+            })}
           </nav>
 
-          {/* Right: toggles (desktop) + avatar or sign-in actions */}
-          <div className="flex shrink-0 items-center gap-2">
-            <InstallAppButton />
+          {/* Right: install + toggles (signed-out) + avatar / auth */}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:ml-0">
+            {/* Header-এ Install শুধু icon — label নিলে জায়গা ধরে না */}
+            <span className="shrink-0 [&>button]:h-11 [&>button]:w-11 [&>button]:justify-center [&>button]:px-0 [&_.install-label]:hidden!">
+              <InstallAppButton />
+            </span>
             {!sessionPending && !user && (
-              <div className="hidden items-center gap-2 md:flex [&_button]:text-chrome-foreground">
-                <LanguageToggle />
-                <ThemeToggle />
+              <div className="hidden shrink-0 items-center gap-1 md:flex">
+                {/* Compact toggles so the header never squeezes */}
+                <span className="shrink-0 [&_button]:min-h-9 [&_button]:px-1.5 [&_button]:text-[11px] [&_.rpl-icon]:hidden!">
+                  <LanguageToggle />
+                </span>
+                <span className="shrink-0 [&_button]:h-11 [&_button]:w-11 [&_button]:justify-center [&_button]:gap-0 [&_button]:px-0 [&_button]:text-[0px]">
+                  <ThemeToggle />
+                </span>
               </div>
             )}
             {sessionPending ? (
               <span
-                className="block h-9 w-9 shrink-0 animate-pulse rounded-lg bg-black/10 dark:bg-white/10 sm:h-10 sm:w-10 sm:rounded-xl"
+                className="rpl-skeleton block h-10 w-10 shrink-0 rounded-xl"
                 aria-hidden
               />
             ) : user ? (
@@ -292,19 +344,19 @@ export default function PublicHeader() {
               <>
                 <Link
                   href="/login"
-                  className="hidden shrink-0 rounded-full border border-black/10 bg-white/50 px-4 py-2 text-sm font-semibold whitespace-nowrap text-chrome-foreground backdrop-blur-md transition hover:bg-white/80 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/20 md:inline-flex"
+                  className="rpl-btn rpl-btn-outline hidden px-3.5 md:inline-flex"
                 >
                   {t("signIn")}
                 </Link>
                 <Link
                   href="/register"
-                  className="hidden shrink-0 rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold whitespace-nowrap text-navy-950 shadow-sm transition hover:bg-gold-500 md:inline-flex"
+                  className="rpl-btn rpl-btn-gold hidden px-3.5 md:inline-flex"
                 >
                   {t("register")}
                 </Link>
                 <Link
                   href="/login"
-                  className="shrink-0 rounded-full border border-black/10 bg-white/50 px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap text-chrome-foreground backdrop-blur-md dark:border-white/15 dark:bg-white/10 md:hidden"
+                  className="rpl-btn rpl-btn-outline px-3.5 md:hidden"
                 >
                   {t("signIn")}
                 </Link>
@@ -314,53 +366,162 @@ export default function PublicHeader() {
         </div>
       </header>
 
-      {/* Mobile Dropdown Menu + Outside Click Overlay */}
-      {open && (
-        <>
-          {/* বাইরে ক্লিক করলে মেনু বন্ধ করার অদৃশ্য লেয়ার */}
-          <div
-            className="fixed inset-0 z-20 bg-black/10 backdrop-blur-[2px] xl:hidden"
-            onClick={() => setOpen(false)}
-            aria-hidden="true"
-          />
+      {/* Mobile / tablet bottom navigation (<1280px) */}
+      <nav
+        className="rpl-bottom-nav rpl-glass grid grid-cols-5 xl:hidden"
+        aria-label="Public"
+      >
+        {bottomLinks.map((link) => {
+          const active = isActive(link.href);
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={active ? "page" : undefined}
+              className={`rpl-bottom-nav-item ${
+                active ? "font-bold text-crimson-600 dark:text-gold-400" : ""
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="public-bottom-active"
+                  transition={springIndicator}
+                  className="absolute inset-x-3 top-1.5 h-8 rounded-full bg-crimson-600/10 dark:bg-gold-400/15"
+                  aria-hidden
+                />
+              )}
+              <span className="relative">
+                <RplIcon name={link.icon} size={22} />
+              </span>
+              <span className="rpl-bottom-nav-label relative">
+                {t(link.key)}
+              </span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className={`rpl-bottom-nav-item ${
+            moreActive || open
+              ? "font-bold text-crimson-600 dark:text-gold-400"
+              : ""
+          }`}
+        >
+          {moreActive && (
+            <motion.span
+              layoutId="public-bottom-active"
+              transition={springIndicator}
+              className="absolute inset-x-3 top-1.5 h-8 rounded-full bg-crimson-600/10 dark:bg-gold-400/15"
+              aria-hidden
+            />
+          )}
+          <span className="relative">
+            <RplIcon name="menu" size={22} />
+          </span>
+          <span className="rpl-bottom-nav-label relative">{t("more")}</span>
+        </button>
+      </nav>
 
-          {/* গ্লাসমরফিজম মেনু প্যানেল */}
-          <div className="fixed inset-x-0 top-16.25 z-30 border-b border-black/10 bg-white/70 px-4 pb-5 pt-3 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-navy-950/70 xl:hidden">
-            <nav className="flex flex-col gap-1.5" aria-label="Public mobile">
-              {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={linkClass(link.href)}
+      {/* Drawer — every public link + toggles/auth, below 1280px */}
+      <AnimatePresence>
+        {open && (
+          <div className="fixed inset-0 z-50 xl:hidden">
+            <motion.div
+              variants={overlayFade}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="absolute inset-0 bg-black/55"
+              onClick={() => setOpen(false)}
+              aria-hidden
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("menu")}
+              variants={drawerIn}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="absolute inset-y-0 left-0 flex w-[86vw] max-w-sm flex-col border-r border-chrome-border bg-chrome text-chrome-foreground shadow-[var(--shadow-pop)]"
+            >
+              <div className="rpl-accent-rule shrink-0" aria-hidden />
+              <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+                {brand}
+                <button
+                  type="button"
                   onClick={() => setOpen(false)}
+                  className="rpl-icon-btn border border-chrome-border hover:bg-chrome-hover"
+                  aria-label={t("cancel")}
                 >
-                  {t(link.key)}
-                </Link>
-              ))}
-            </nav>
-            {!user && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-black/10 pt-3 dark:border-white/10 [&_button]:text-chrome-foreground">
-                <LanguageToggle />
-                <ThemeToggle />
-                <Link
-                  href="/login"
-                  className="rounded-full border border-black/10 bg-white/50 px-4 py-2 text-sm font-semibold text-chrome-foreground backdrop-blur-md dark:border-white/15 dark:bg-white/10"
-                  onClick={() => setOpen(false)}
-                >
-                  {t("signIn")}
-                </Link>
-                <Link
-                  href="/register"
-                  className="rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-navy-950 shadow-sm"
-                  onClick={() => setOpen(false)}
-                >
-                  {t("register")}
-                </Link>
+                  <RplIcon name="close" size={20} />
+                </button>
               </div>
-            )}
+              <nav
+                className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-2"
+                aria-label="Public mobile"
+              >
+                {NAV_LINKS.map((link) => {
+                  const active = isActive(link.href);
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => setOpen(false)}
+                      className={`flex min-h-12 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition ${
+                        active
+                          ? "bg-crimson-600 text-white shadow-[0_8px_20px_rgb(217_30_42/0.3)]"
+                          : "text-chrome-muted hover:bg-chrome-hover hover:text-chrome-foreground"
+                      }`}
+                    >
+                      <RplIcon name={link.icon} size={20} />
+                      <span className="whitespace-nowrap">{t(link.key)}</span>
+                    </Link>
+                  );
+                })}
+                {user && (
+                  <Link
+                    href={dashboardHref}
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-12 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold text-chrome-muted transition hover:bg-chrome-hover hover:text-chrome-foreground"
+                  >
+                    <RplIcon name="dashboard" size={20} />
+                    <span className="whitespace-nowrap">{t("dashboard")}</span>
+                  </Link>
+                )}
+              </nav>
+              <div className="shrink-0 space-y-3 border-t border-chrome-border px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <LanguageToggle />
+                  <ThemeToggle />
+                </div>
+                {!user && !sessionPending && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      href="/login"
+                      className="rpl-btn rpl-btn-outline"
+                      onClick={() => setOpen(false)}
+                    >
+                      {t("signIn")}
+                    </Link>
+                    <Link
+                      href="/register"
+                      className="rpl-btn rpl-btn-gold"
+                      onClick={() => setOpen(false)}
+                    >
+                      {t("register")}
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </motion.div>
           </div>
-        </>
-      )}
+        )}
+      </AnimatePresence>
     </>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ShieldAlert } from "lucide-react";
+import RplIcon from "@/components/icons/RplIcon";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { useSession } from "@/lib/auth-client";
 import {
@@ -21,34 +21,34 @@ export default function UnauthorizedPage() {
     : "/login";
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-6 py-16">
-      <section className="w-full rounded-2xl border border-border bg-card p-8 text-center shadow">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-status-red/15 text-status-red">
-          <ShieldAlert className="h-7 w-7" aria-hidden />
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 pt-16 pb-[calc(4rem+env(safe-area-inset-bottom))]">
+      <section className="rpl-card rpl-card-pad w-full text-center">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-status-red/15 text-status-red">
+          <RplIcon name="lock" size={28} />
         </span>
-        <h1 className="mt-4 text-2xl font-bold">{t("accessDeniedTitle")}</h1>
-        <p className="mt-2 text-muted-foreground">
+        <h1 className="rpl-title mt-4">{t("accessDeniedTitle")}</h1>
+        <p className="mt-2 leading-relaxed text-muted-foreground">
           {user ? t("accessDeniedSignedInBody") : t("accessDeniedBody")}
         </p>
         <div className="mt-6 flex flex-col gap-3">
           {!isPending && user ? (
             <Link
               href={dashboardHref}
-              className="rounded-full bg-crimson-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
+              className="rpl-btn rpl-btn-primary rpl-btn-block"
             >
               {t("dashboard")}
             </Link>
           ) : (
             <Link
               href="/login"
-              className="rounded-full bg-crimson-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
+              className="rpl-btn rpl-btn-primary rpl-btn-block"
             >
               {t("signInNow")}
             </Link>
           )}
           <Link
             href="/"
-            className="rounded-full border border-border px-4 py-2.5 text-sm font-semibold transition hover:bg-card-elevated"
+            className="rpl-btn rpl-btn-outline rpl-btn-block"
           >
             {t("backToHome")}
           </Link>

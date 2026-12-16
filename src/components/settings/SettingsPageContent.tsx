@@ -1,9 +1,9 @@
 import { requireRole, requireSignedIn } from "@/lib/require-role";
-import { roleLabel, type Role } from "@/lib/roles";
+import type { Role } from "@/lib/roles";
 import SignOutButton from "@/components/auth/SignOutButton";
 import RoleSwitcher from "@/components/dashboard/RoleSwitcher";
+import SettingsHeader from "./SettingsHeader";
 import SettingsPanel from "./SettingsPanel";
-import bn from "../../../messages/bn.json";
 
 /**
  * Shared settings page body (Phase 4). With a role it is guarded by
@@ -15,16 +15,10 @@ export default async function SettingsPageContent({ role }: { role?: Role }) {
   const roles = user.roles ?? ["player"];
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-10">
-      <header className="flex flex-col gap-4 rounded-2xl bg-navy-950 px-6 py-5 shadow-lg dark:bg-card">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-gold-400">{bn.settings}</h1>
-            <p className="text-sm text-slate-300">
-              {user.name}
-              {role ? ` (${roleLabel(role)})` : ""}
-            </p>
-          </div>
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pt-10">
+      <header className="rpl-hero flex flex-col gap-4 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <SettingsHeader name={user.name} role={role} />
           <SignOutButton />
         </div>
         <RoleSwitcher roles={roles} />

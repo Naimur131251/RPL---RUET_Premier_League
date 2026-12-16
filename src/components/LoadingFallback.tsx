@@ -24,7 +24,7 @@ export default function LoadingFallback({
       aria-live="polite"
       className={`${
         fullScreen
-          ? "fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm"
+          ? "fixed inset-0 z-50 flex items-center justify-center bg-navy-950/80 backdrop-blur-sm"
           : "flex min-h-50 w-full items-center justify-center"
       } ${className}`}
     >
@@ -32,7 +32,7 @@ export default function LoadingFallback({
         {/* বাম পাশের রোটেটিং রিং + গ্লো ডট (সাইজ বাড়ানো হয়েছে) */}
         <span className="relative flex h-6 w-6 items-center justify-center">
           <svg
-            className="h-6 w-6 animate-spin text-red-500"
+            className="h-6 w-6 animate-spin text-crimson-500"
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
@@ -53,13 +53,13 @@ export default function LoadingFallback({
               d="M21 12a9 9 0 0 0-9-9"
             />
           </svg>
-          <span className="absolute h-2 w-2 rounded-full bg-amber-400" />
+          <span className="absolute h-2 w-2 rounded-full bg-gold-400" />
         </span>
 
         {/* LOADING RPL + ফেড-ওয়েভ ডট (ফন্ট সাইজ বাড়ানো হয়েছে) */}
-        <span className="inline-flex items-baseline text-base font-extrabold tracking-[0.22em] text-slate-100 uppercase">
+        <span className="inline-flex items-baseline text-base font-extrabold tracking-[0.22em] text-white uppercase">
           <span>{displayLabel}</span>
-          <span className="ml-1 inline-flex tracking-normal text-red-400">
+          <span className="ml-1 inline-flex tracking-normal text-crimson-500">
             <span
               className="animate-pulse font-black"
               style={{ animationDelay: "0ms", animationDuration: "1s" }}

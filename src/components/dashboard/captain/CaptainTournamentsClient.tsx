@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
+import RplIcon from "@/components/icons/RplIcon";
 import Link from "next/link";
 import {
   useMutation,
@@ -93,25 +95,37 @@ export function ApplicationPanel({
         )}
       </div>
       {application?.status === "approved" && (
-        <p className="mt-2 text-sm font-medium text-status-green">
-          {t("applicationApprovedWait")}
+        <p className="mt-2 flex items-start gap-2 text-sm font-semibold leading-relaxed text-status-green">
+          <span className="mt-0.5 shrink-0">
+            <RplIcon name="check" size={16} />
+          </span>
+          <span className="min-w-0">{t("applicationApprovedWait")}</span>
         </p>
       )}
       {application?.status === "rejected" && (
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t("applicationRejectedNote")}
+        <p className="mt-2 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
+          <span className="mt-0.5 shrink-0">
+            <RplIcon name="info" size={16} />
+          </span>
+          <span className="min-w-0">{t("applicationRejectedNote")}</span>
         </p>
       )}
       {feedback && (
         <p
-          className={`mt-3 rounded-xl px-4 py-3 text-sm ${
+          className={`mt-3 flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium leading-relaxed ${
             feedback.kind === "ok"
-              ? "bg-status-green/10 text-status-green"
-              : "bg-status-red/10 text-status-red"
+              ? "border-status-green/40 bg-status-green/10 text-status-green"
+              : "border-status-red/40 bg-status-red/10 text-status-red"
           }`}
           role="status"
         >
-          {feedback.text}
+          <span className="mt-0.5 shrink-0">
+            <RplIcon
+              name={feedback.kind === "ok" ? "check" : "alert"}
+              size={16}
+            />
+          </span>
+          <span className="min-w-0">{feedback.text}</span>
         </p>
       )}
       {canApply && (
@@ -122,8 +136,9 @@ export function ApplicationPanel({
             setFeedback(null);
             mutation.mutate();
           }}
-          className="mt-3 rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+          className="rpl-btn rpl-btn-primary mt-3"
         >
+          <RplIcon name="clipboard" size={18} />
           {t("applyToTournament")}
         </button>
       )}
@@ -160,17 +175,28 @@ export default function CaptainTournamentsClient() {
         error={error}
       >
         {tournaments.length ? (
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {tournaments.map((tournament) => (
-              <TournamentApplicationCard
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 sm:gap-5">
+            {tournaments.map((tournament, index) => (
+              <motion.div
                 key={tournament.id}
-                tournament={tournament}
-                application={applicationForTournament(
-                  applications,
-                  tournament.id
-                )}
-                lang={lang}
-              />
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.25,
+                  delay: Math.min(index, 11) * 0.04,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="min-w-0"
+              >
+                <TournamentApplicationCard
+                  tournament={tournament}
+                  application={applicationForTournament(
+                    applications,
+                    tournament.id
+                  )}
+                  lang={lang}
+                />
+              </motion.div>
             ))}
           </div>
         ) : (
@@ -195,35 +221,50 @@ function TournamentApplicationCard({
   const { t } = useLanguage();
 
   return (
-    <article className="flex flex-col rounded-2xl border border-border bg-card p-5 shadow">
-      <div className="flex items-start justify-between gap-2">
+    <article className="rpl-card relative flex h-full flex-col overflow-hidden p-5">
+      <span
+        aria-hidden
+        className="absolute inset-x-0 top-0 h-[3px] bg-linear-to-r from-crimson-600 via-crimson-500 to-gold-400"
+      />
+      <div className="flex items-start justify-between gap-3">
         <Link
           href={`/captain/tournaments/${tournament.id}`}
-          className="text-lg font-bold leading-snug hover:text-gold-500"
+          className="flex min-h-11 min-w-0 items-center gap-2.5 text-lg font-extrabold leading-snug transition hover:text-crimson-500 dark:hover:text-gold-400"
         >
-          {tournament.name}
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson-600/10 text-crimson-500 dark:bg-gold-400/10 dark:text-gold-400">
+            <RplIcon name="trophy" size={18} />
+          </span>
+          <span className="min-w-0">{tournament.name}</span>
         </Link>
         <StatusBadge status={tournament.status} />
       </div>
       {tournament.category && (
-        <p className="mt-0.5 text-sm font-medium text-crimson-500">
-          {tournament.category}
+        <p className="mt-1">
+          <span className="rpl-badge rpl-badge-crimson">
+            {tournament.category}
+          </span>
         </p>
       )}
-      <div className="mt-2 space-y-1 text-sm text-muted-foreground">
-        <p>
+      <div className="mt-3 space-y-1.5 text-sm text-muted-foreground">
+        <p className="flex items-center gap-2 tabular-nums">
+          <span className="shrink-0 text-crimson-500 dark:text-gold-400">
+            <RplIcon name="calendar" size={16} />
+          </span>
           {formatDate(tournament.startDate, lang)} —{" "}
           {formatDate(tournament.endDate, lang)}
         </p>
         {tournament.maxTeams != null && (
-          <p>
+          <p className="flex items-center gap-2 tabular-nums">
+            <span className="shrink-0 text-crimson-500 dark:text-gold-400">
+              <RplIcon name="users" size={16} />
+            </span>
             {t("maxTeams")}: {tournament.maxTeams}
           </p>
         )}
       </div>
 
-      <div className="mt-4 border-t border-border pt-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className="mt-4 rounded-2xl border border-border bg-muted/40 p-4">
+        <p className="text-xs font-bold text-muted-foreground">
           {t("applicationStatus")}
         </p>
         <div className="mt-1.5">

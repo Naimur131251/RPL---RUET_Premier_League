@@ -23,12 +23,10 @@ import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import { formatDate } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import {
-  MatchKindBadge,
-  PageTitle,
-  QueryState,
-  errorMessage,
-} from "../shared";
+import { MatchKindBadge, QueryState, errorMessage } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader } from "../admin/ops-ui";
 import { FeedbackBanner, inputClass, type Feedback } from "../admin/dialogs";
 
 /**
@@ -51,7 +49,7 @@ import { FeedbackBanner, inputClass, type Feedback } from "../admin/dialogs";
  * console/admin, scoring through the live console.
  */
 export default function ModeratorManageClient() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [creating, setCreating] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
 
@@ -67,21 +65,26 @@ export default function ModeratorManageClient() {
 
   return (
     <>
-      <PageTitle>{t("matchManagement")}</PageTitle>
-      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        {t("moderatorMatchManageNote")}
-      </p>
+      <OpsHeader
+        icon="calendar"
+        eyebrow={roleLabel("moderator", lang)}
+        title={t("matchManagement")}
+        subtitle={t("moderatorMatchManageNote")}
+        actions={
+          <button
+            type="button"
+            onClick={() => setCreating((v) => !v)}
+            aria-expanded={creating}
+            className="rpl-btn rpl-btn-primary"
+          >
+            <RplIcon name="plus" size={18} />
+            {t("createMatch")}
+          </button>
+        }
+      />
       <div className="mt-4">
         <FeedbackBanner feedback={feedback} />
       </div>
-
-      <button
-        type="button"
-        onClick={() => setCreating((v) => !v)}
-        className="mt-5 rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
-      >
-        {t("createMatch")}
-      </button>
 
       {creating && me && (
         <CreateMatchForm
@@ -128,9 +131,13 @@ function ManageRow({
   const scorable = match.status === "scheduled" || match.status === "live";
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow sm:p-5">
+    <div
+      className={`rpl-card p-4 sm:p-5 ${
+        match.status === "live" ? "border-l-4 border-l-crimson-600" : ""
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="rpl-stat-label">
           {match.tournamentName ?? ""}
           {match.round ? ` · ${match.round}` : ""}
           {match.matchNumber ? ` · #${match.matchNumber}` : ""}
@@ -140,11 +147,15 @@ function ManageRow({
           <StatusBadge status={match.status} />
         </span>
       </div>
-      <p className="mt-2 font-bold">
-        {match.teamA?.name ?? "—"} <span className="text-crimson-500">VS</span>{" "}
+      <p className="mt-2 text-base font-bold leading-tight sm:text-lg">
+        {match.teamA?.name ?? "—"}{" "}
+        <span className="text-sm font-black tracking-wide text-crimson-600 dark:text-crimson-500">
+          VS
+        </span>{" "}
         {match.teamB?.name ?? "—"}
       </p>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm tabular-nums text-muted-foreground">
+        <RplIcon name="calendar" size={16} />
         {formatDate(match.date, lang)}
         {match.time ? ` · ${match.time}` : ""}
         {match.venue ? ` · ${match.venue}` : ""}
@@ -153,16 +164,19 @@ function ManageRow({
         {scorable && (
           <Link
             href={`/moderator/live/${match.id}`}
-            className="rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-navy-950 transition hover:bg-gold-500"
+            className="rpl-btn rpl-btn-gold px-4"
           >
+            <RplIcon name="radio" size={18} />
             {t("liveConsole")}
           </Link>
         )}
         <button
           type="button"
           onClick={() => setEditing((v) => !v)}
-          className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+          aria-expanded={editing}
+          className="rpl-btn rpl-btn-outline px-4"
         >
+          <RplIcon name="pencil" size={16} />
           {t("editScheduleOnly")}
         </button>
       </div>
@@ -216,7 +230,7 @@ function ScheduleForm({
         mutation.mutate();
       }}
     >
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
         {t("date")}
         <input
           type="date"
@@ -226,7 +240,7 @@ function ScheduleForm({
           className={inputClass}
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
         {t("time")}
         <input
           type="time"
@@ -235,7 +249,7 @@ function ScheduleForm({
           className={inputClass}
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
         {t("venue")}
         <input
           type="text"
@@ -248,8 +262,9 @@ function ScheduleForm({
         <button
           type="submit"
           disabled={mutation.isPending}
-          className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+          className="rpl-btn rpl-btn-primary"
         >
+          <RplIcon name="save" size={18} />
           {t("save")}
         </button>
       </div>
@@ -345,14 +360,22 @@ function CreateMatchForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mt-5 space-y-4 rounded-2xl border border-border bg-card p-5 shadow"
+      className="rpl-card rpl-card-pad mt-5 space-y-4"
     >
-      <h2 className="text-lg font-bold">{t("createMatch")}</h2>
+      <h2 className="flex items-center gap-2.5 text-lg font-bold">
+        <span
+          className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-crimson-600 dark:text-gold-400"
+          aria-hidden
+        >
+          <RplIcon name="calendar" size={18} />
+        </span>
+        {t("createMatch")}
+      </h2>
       {tournamentId && (
         <p className="text-sm text-muted-foreground">{t("approvedTeamsOnly")}</p>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("tournament")}
           <select
             value={tournamentId}
@@ -371,7 +394,7 @@ function CreateMatchForm({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("assignedModerator")}
           <input
             type="text"
@@ -379,11 +402,11 @@ function CreateMatchForm({
             disabled
             className={`${inputClass} opacity-70`}
           />
-          <span className="text-xs font-normal text-muted-foreground">
+          <span className="rpl-hint font-normal">
             {t("assignedToSelfLocked")}
           </span>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("teamA")}
           <select
             required
@@ -399,7 +422,7 @@ function CreateMatchForm({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("teamB")}
           <select
             required
@@ -415,7 +438,7 @@ function CreateMatchForm({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("date")}
           <input
             type="date"
@@ -425,7 +448,7 @@ function CreateMatchForm({
             className={inputClass}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("time")}
           <input
             type="time"
@@ -434,7 +457,7 @@ function CreateMatchForm({
             className={inputClass}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("venue")}
           <input
             type="text"
@@ -443,7 +466,7 @@ function CreateMatchForm({
             className={inputClass}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("round")}
           <input
             type="text"
@@ -452,7 +475,7 @@ function CreateMatchForm({
             className={inputClass}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("matchNumber")}
           <input
             type="number"
@@ -462,7 +485,7 @@ function CreateMatchForm({
             className={inputClass}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("format")}
           <input
             type="text"
@@ -473,15 +496,16 @@ function CreateMatchForm({
         </label>
       </div>
       {localError && (
-        <p className="rounded-xl bg-status-red/10 px-4 py-3 text-sm text-status-red" role="alert">
+        <p className="flex items-start gap-2 rounded-2xl border border-status-red/40 bg-status-red/10 px-4 py-3 text-sm font-medium text-status-red dark:text-[#fb7185]" role="alert"><RplIcon name="alert" size={16} />
           {localError}
         </p>
       )}
       <button
         type="submit"
         disabled={mutation.isPending}
-        className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+        className="rpl-btn rpl-btn-primary"
       >
+        <RplIcon name="plus" size={18} />
         {t("createMatch")}
       </button>
     </form>

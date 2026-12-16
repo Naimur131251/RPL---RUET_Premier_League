@@ -9,17 +9,9 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Upload,
-  Link2,
-  X,
-  Check,
-  Shield,
-  Hash,
-  Sparkles,
-  ArrowRight,
-  CheckCircle2,
-} from "lucide-react";
+import { motion } from "framer-motion";
+import RplIcon from "@/components/icons/RplIcon";
+import { fadeRise } from "@/components/motion/motion";
 import {
   useLanguage,
   type MessageKey,
@@ -177,16 +169,26 @@ export default function CompleteProfilePage() {
     router.push("/player");
   }
 
-  const inputClass =
-    "w-full rounded-xl border border-border bg-background/80 px-4 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-crimson-500 focus:ring-2 focus:ring-crimson-500/20";
-  const labelClass =
-    "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-foreground/80";
+  const inputClass = "rpl-input";
+  const labelClass = "rpl-label";
   // const optionalSuffix = ` (${t("optional")})`;
 
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-10 sm:px-6">
-      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-xl">
-        <div className="p-6 sm:p-8">
+    <main className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center overflow-hidden px-4 py-10 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-6">
+      {/* Hero ambience (decorative, both themes) */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgb(225_29_72/0.22),transparent_65%)]" />
+        <div className="absolute -bottom-28 -left-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgb(250_204_21/0.16),transparent_65%)]" />
+        <div className="absolute top-20 -left-20 h-44 w-44 rounded-full border border-border/50" />
+      </div>
+      <motion.section
+        variants={fadeRise}
+        initial="hidden"
+        animate="visible"
+        className="rpl-card relative overflow-hidden"
+      >
+        <div aria-hidden className="rpl-accent-rule" />
+        <div className="p-5 min-[400px]:p-6 sm:p-8">
           {saved ? (
             <div className="flex flex-col items-center justify-center px-2 py-10 text-center">
               {/* Tick-spark success animation (CSS in globals.css): the
@@ -258,44 +260,52 @@ export default function CompleteProfilePage() {
             </div>
           ) : (
             <>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-crimson-500 mb-5">
-                <Sparkles className="h-3.5 w-3.5" />
-                {t("playerProfileEyebrow" as MessageKey)}
-              </span>
-              {/* Top Skip Action Bar Above Card */}
-              <div className="-mt-10 -mr-3 flex justify-end">
+              <div className="flex items-start justify-between gap-3">
+                <p className="rpl-eyebrow inline-flex items-center gap-1.5 pt-2">
+                  <RplIcon name="star" size={16} />
+                  {t("playerProfileEyebrow" as MessageKey)}
+                </p>
                 <button
                   type="button"
                   onClick={handleSkip}
                   disabled={saving}
-                  className="inline-flex items-center gap-1 rounded-full border border-border bg-card/80 px-3.5 py-1 text-xs font-semibold text-muted-foreground transition hover:border-gold-400 hover:text-gold-400 disabled:opacity-60"
+                  className="rpl-btn rpl-btn-outline shrink-0 px-4"
                 >
                   <span>{t("skipForNow" as MessageKey)}</span>
-                  <ArrowRight className="h-3 w-3" />
+                  <RplIcon name="arrowRight" size={16} />
                 </button>
               </div>
-              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-foreground">
+              <h1 className="rpl-title mt-2">
                 {t("completeProfileTitle" as MessageKey)}
               </h1>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="rpl-subtitle">
                 {t("completeProfileSubtitle" as MessageKey)}
               </p>
 
               {emailChecked && !email && (
                 <div className="mt-6 flex flex-col gap-4">
-                  <p className="rounded-2xl border border-status-amber/40 bg-status-amber/10 px-4 py-3.5 text-sm text-muted-foreground">
-                    {t("completeProfileNoEmail" as MessageKey)}
+                  <p
+                    role="status"
+                    className="flex items-start gap-2.5 rounded-2xl border border-status-amber/40 bg-status-amber/10 px-4 py-3.5 text-sm leading-relaxed text-muted-foreground"
+                  >
+                    <span className="mt-0.5 shrink-0 text-status-amber">
+                      <RplIcon name="info" size={16} />
+                    </span>
+                    <span className="min-w-0">
+                      {t("completeProfileNoEmail" as MessageKey)}
+                    </span>
                   </p>
                   <Link
                     href="/login"
-                    className="rounded-xl bg-crimson-600 px-5 py-3 text-center text-sm font-semibold text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500"
+                    className="rpl-btn rpl-btn-primary rpl-btn-lg rpl-btn-block"
                   >
                     {t("signIn")}
+                    <RplIcon name="arrowRight" size={18} />
                   </Link>
                   <button
                     type="button"
                     onClick={handleSkip}
-                    className="text-sm font-medium text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
+                    className="rpl-btn rpl-btn-ghost"
                   >
                     {t("skipForNow" as MessageKey)}
                   </button>
@@ -305,26 +315,26 @@ export default function CompleteProfilePage() {
               {emailChecked && email && (
                 <form onSubmit={handleSave} className="mt-6 space-y-5">
                   {/* Profile Photo Upload or URL */}
-                  <div className="rounded-2xl border border-border bg-background/40 p-4">
+                  <div className="rounded-2xl border border-border bg-muted/40 p-4">
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <span className={labelClass}>
                         {t("profileImage" as MessageKey)}
                         {/* {optionalSuffix} */}
                       </span>
-                      <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-xs">
+                      <div className="inline-flex shrink-0 rounded-full border border-border bg-muted/60 p-1 text-xs">
                         <button
                           type="button"
                           onClick={() => {
                             setImageMode("upload");
                             clearImage();
                           }}
-                          className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
+                          className={`flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-semibold transition ${
                             imageMode === "upload"
                               ? "bg-crimson-600 text-white"
                               : "text-muted-foreground hover:text-foreground"
                           }`}
                         >
-                          <Upload className="h-3 w-3" />
+                          <RplIcon name="upload" size={16} />
                           {t("upload")}
                         </button>
                         <button
@@ -333,13 +343,13 @@ export default function CompleteProfilePage() {
                             setImageMode("url");
                             clearImage();
                           }}
-                          className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
+                          className={`flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-semibold transition ${
                             imageMode === "url"
                               ? "bg-crimson-600 text-white"
                               : "text-muted-foreground hover:text-foreground"
                           }`}
                         >
-                          <Link2 className="h-3 w-3" />
+                          <RplIcon name="link2" size={16} />
                           URL
                         </button>
                       </div>
@@ -353,27 +363,31 @@ export default function CompleteProfilePage() {
                             <img
                               src={image}
                               alt="Profile preview"
-                              className="h-16 w-16 rounded-2xl border border-border object-cover shadow-sm"
+                              className="h-16 w-16 shrink-0 rounded-2xl border-2 border-gold-400/40 object-cover shadow-[var(--shadow-card)]"
                             />
                             <div className="min-w-0 flex-1">
-                              <p className="flex items-center gap-1 truncate text-xs font-medium text-status-green">
-                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                              <p className="flex items-center gap-1.5 truncate text-xs font-medium text-status-green">
+                                <span className="shrink-0">
+                                  <RplIcon name="check" size={16} />
+                                </span>
                                 <span className="truncate">{image}</span>
                               </p>
                               <button
                                 type="button"
                                 onClick={clearImage}
-                                className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-status-red/15 px-2.5 py-1 text-xs font-medium text-status-red transition hover:bg-status-red/25"
+                                className="rpl-btn rpl-btn-danger mt-2 px-4"
                               >
-                                <X className="h-3 w-3" />
+                                <RplIcon name="close" size={16} />
                                 {t("removePhoto")}
                               </button>
                             </div>
                           </div>
                         ) : (
-                          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/50 px-4 py-4 text-center transition hover:border-crimson-500/60 hover:bg-crimson-600/5">
-                            <Upload className="h-5 w-5 text-crimson-500" />
-                            <span className="mt-1.5 text-xs font-semibold text-foreground">
+                          <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/50 px-4 py-5 text-center transition hover:border-crimson-500/60 hover:bg-crimson-600/5">
+                            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-crimson-600/10 text-crimson-500">
+                              <RplIcon name="upload" size={20} />
+                            </span>
+                            <span className="mt-2 text-sm font-semibold text-foreground">
                               {uploading
                                 ? t("uploadingImage" as MessageKey)
                                 : t("selectPhotoClick")}
@@ -402,7 +416,7 @@ export default function CompleteProfilePage() {
                     )}
 
                     {uploadError && (
-                      <p className="mt-2 text-xs text-status-red">
+                      <p role="alert" className="rpl-error-text">
                         {uploadError}
                       </p>
                     )}
@@ -421,10 +435,10 @@ export default function CompleteProfilePage() {
                         return (
                           <label
                             key={opt.value}
-                            className={`cursor-pointer rounded-xl border p-3 transition-all ${
+                            className={`flex min-h-[4.5rem] cursor-pointer items-center rounded-2xl border p-3.5 transition focus-within:ring-4 focus-within:ring-crimson-500/15 ${
                               isSelected
                                 ? "border-crimson-500 bg-crimson-600/10 ring-1 ring-crimson-500"
-                                : "border-border bg-background/60 hover:border-crimson-500/40"
+                                : "border-border bg-card hover:border-crimson-500/40"
                             }`}
                           >
                             <input
@@ -473,14 +487,16 @@ export default function CompleteProfilePage() {
                         {/* {optionalSuffix} */}
                       </label>
                       <div className="relative">
-                        <Shield className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                        <RplIcon name="shield" size={18} />
+                      </span>
                         <input
                           id="nickname"
                           type="text"
                           placeholder={t("nicknamePlaceholder" as MessageKey)}
                           value={nickname}
                           onChange={(event) => setNickname(event.target.value)}
-                          className={`${inputClass} pl-10`}
+                          className={`${inputClass} pl-11`}
                         />
                       </div>
                     </div>
@@ -491,7 +507,9 @@ export default function CompleteProfilePage() {
                         {/* {optionalSuffix} */}
                       </label>
                       <div className="relative">
-                        <Hash className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                        <RplIcon name="hash" size={18} />
+                      </span>
                         <input
                           id="jerseyNumber"
                           type="number"
@@ -503,7 +521,7 @@ export default function CompleteProfilePage() {
                           onChange={(event) =>
                             setJerseyNumber(event.target.value)
                           }
-                          className={`${inputClass} pl-10`}
+                          className={`${inputClass} pl-11`}
                         />
                       </div>
                     </div>
@@ -524,13 +542,10 @@ export default function CompleteProfilePage() {
                             key={style}
                             type="button"
                             onClick={() => setBattingStyle(active ? "" : style)}
-                            className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
-                              active
-                                ? "border-crimson-500 bg-crimson-600 text-white"
-                                : "border-border bg-background/70 text-muted-foreground hover:border-crimson-500/40 hover:text-foreground"
-                            }`}
+                            className={`rpl-chip ${active ? "rpl-chip-active" : ""}`}
+                            aria-pressed={active}
                           >
-                            {active && <Check className="h-3 w-3" />}
+                            {active && <RplIcon name="check" size={16} />}
                             {style}
                           </button>
                         );
@@ -553,13 +568,10 @@ export default function CompleteProfilePage() {
                             key={style}
                             type="button"
                             onClick={() => setBowlingStyle(active ? "" : style)}
-                            className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
-                              active
-                                ? "border-crimson-500 bg-crimson-600 text-white"
-                                : "border-border bg-background/70 text-muted-foreground hover:border-crimson-500/40 hover:text-foreground"
-                            }`}
+                            className={`rpl-chip ${active ? "rpl-chip-active" : ""}`}
+                            aria-pressed={active}
                           >
-                            {active && <Check className="h-3 w-3" />}
+                            {active && <RplIcon name="check" size={16} />}
                             {style}
                           </button>
                         );
@@ -568,7 +580,7 @@ export default function CompleteProfilePage() {
                   </div>
 
                   {error && (
-                    <p className="rounded-xl border border-status-red/30 bg-status-red/10 px-4 py-3 text-sm text-status-red">
+                    <p className="rounded-2xl border border-status-red/40 bg-status-red/10 px-4 py-3 text-sm font-medium leading-relaxed text-status-red">
                       {error}
                     </p>
                   )}
@@ -576,18 +588,19 @@ export default function CompleteProfilePage() {
                   <button
                     type="submit"
                     disabled={saving || uploading}
-                    className="w-full rounded-xl bg-crimson-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500 disabled:pointer-events-none disabled:opacity-60"
+                    className="rpl-btn rpl-btn-primary rpl-btn-lg rpl-btn-block"
                   >
                     {saving
                       ? t("completeProfileSaving" as MessageKey)
                       : t("saveAndContinue" as MessageKey)}
+                    {!saving && <RplIcon name="arrowRight" size={18} />}
                   </button>
                 </form>
               )}
             </>
           )}
         </div>
-      </section>
+      </motion.section>
     </main>
   );
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { SendHorizonal } from "lucide-react";
+import RplIcon from "@/components/icons/RplIcon";
 import {
   fetchMatchMessages,
   postMatchMessage,
@@ -160,7 +160,7 @@ export default function MatchChat({ matchId }: { matchId: string }) {
             disabled={sending || !draft.trim()}
             className="flex shrink-0 items-center gap-1.5 rounded-full bg-crimson-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
           >
-            <SendHorizonal className="h-4 w-4" aria-hidden />
+            <RplIcon name="sendHorizontal" size={16} />
             {tx("sendChat")}
           </button>
         </form>

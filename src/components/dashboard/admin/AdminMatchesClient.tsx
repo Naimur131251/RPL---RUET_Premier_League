@@ -33,10 +33,12 @@ import { useLanguage } from "@/components/language/LanguageProvider";
 import {
   ConfirmDialog,
   MatchKindBadge,
-  PageTitle,
   QueryState,
   errorMessage,
 } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader } from "./ops-ui";
 import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
 
 /**
@@ -76,7 +78,7 @@ const TRANSITIONS: Record<string, { to: MatchStatus; labelKey: "postpone" | "can
 };
 
 export default function AdminMatchesClient() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [tournamentFilter, setTournamentFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [dateFilter, setDateFilter] = useState("");
@@ -105,13 +107,28 @@ export default function AdminMatchesClient() {
 
   return (
     <>
-      <PageTitle>{t("matchManagement")}</PageTitle>
+      <OpsHeader
+        icon="calendar"
+        eyebrow={roleLabel("admin", lang)}
+        title={t("matchManagement")}
+        actions={
+          <button
+            type="button"
+            onClick={() => setCreating((v) => !v)}
+            aria-expanded={creating}
+            className="rpl-btn rpl-btn-primary"
+          >
+            <RplIcon name="plus" size={18} />
+            {t("createMatch")}
+          </button>
+        }
+      />
       <div className="mt-4">
         <FeedbackBanner feedback={feedback} />
       </div>
 
-      <div className="mt-5 flex flex-wrap items-end gap-3">
-        <label className="flex min-w-44 flex-col gap-1 text-sm font-medium">
+      <div className="rpl-card mt-5 grid gap-3 p-4 sm:grid-cols-3 sm:p-5">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("tournament")}
           <select
             value={tournamentFilter}
@@ -126,7 +143,7 @@ export default function AdminMatchesClient() {
             ))}
           </select>
         </label>
-        <label className="flex min-w-36 flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("status")}
           <select
             value={statusFilter}
@@ -141,7 +158,7 @@ export default function AdminMatchesClient() {
             ))}
           </select>
         </label>
-        <label className="flex min-w-40 flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("date")}
           <input
             type="date"
@@ -150,13 +167,6 @@ export default function AdminMatchesClient() {
             className={inputClass}
           />
         </label>
-        <button
-          type="button"
-          onClick={() => setCreating((v) => !v)}
-          className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
-        >
-          {t("createMatch")}
-        </button>
       </div>
 
       {creating && (
@@ -231,9 +241,13 @@ function MatchRow({
   const transitions = TRANSITIONS[match.status ?? ""] ?? [];
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow sm:p-5">
+    <div
+      className={`rpl-card p-4 sm:p-5 ${
+        match.status === "live" ? "border-l-4 border-l-crimson-600" : ""
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="rpl-stat-label">
           {match.tournamentName ?? ""}
           {match.round ? ` · ${roundLabel(t, match.round)}` : ""}
           {match.matchNumber ? ` · #${match.matchNumber}` : ""}
@@ -241,17 +255,21 @@ function MatchRow({
         <div className="flex items-center gap-2">
           <MatchKindBadge kind={match.kind} />
           <StatusBadge status={match.status} />
-          <span className="rounded-full bg-card-elevated px-2.5 py-1 text-[11px] font-semibold">
+          <span className="rpl-badge rpl-badge-muted">
             {t("resultStatus")}: {statusLabel(t, match.resultStatus)}
           </span>
         </div>
       </div>
 
-      <p className="mt-2 text-base font-bold">
-        {match.teamA?.name ?? "—"} <span className="text-crimson-500">VS</span>{" "}
+      <p className="mt-2 text-base font-bold leading-tight sm:text-lg">
+        {match.teamA?.name ?? "—"}{" "}
+        <span className="text-sm font-black tracking-wide text-crimson-600 dark:text-crimson-500">
+          VS
+        </span>{" "}
         {match.teamB?.name ?? "—"}
       </p>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm tabular-nums text-muted-foreground">
+        <RplIcon name="calendar" size={16} />
         {formatDate(match.date, lang)}
         {match.time ? ` · ${match.time}` : ""}
         {match.venue ? ` · ${match.venue}` : ""}
@@ -259,7 +277,10 @@ function MatchRow({
           ? ` · ${t("assignedModerator")}: ${match.assignedModeratorName}`
           : ""}
       </p>
-      <p className="mt-1 text-sm">
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm">
+        <span className="text-muted-foreground" aria-hidden>
+          <RplIcon name="lock" size={16} />
+        </span>
         <span className="font-medium text-muted-foreground">{t("scorer")}: </span>
         {match.scorer
           ? match.scorer.scorerName ?? "—"
@@ -272,16 +293,19 @@ function MatchRow({
         {(match.status === "scheduled" || match.status === "live") && (
           <Link
             href={`/moderator/live/${match.id}`}
-            className="rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-navy-950 transition hover:bg-gold-500"
+            className="rpl-btn rpl-btn-gold px-4"
           >
+            <RplIcon name="radio" size={18} />
             {t("liveConsole")}
           </Link>
         )}
         <button
           type="button"
           onClick={() => setEditing((v) => !v)}
-          className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+          aria-expanded={editing}
+          className="rpl-btn rpl-btn-outline px-4"
         >
+          <RplIcon name="pencil" size={16} />
           {t("editMatch")}
         </button>
         {transitions.map((tr) => (
@@ -290,7 +314,7 @@ function MatchRow({
             type="button"
             disabled={statusMutation.isPending}
             onClick={() => statusMutation.mutate(tr.to)}
-            className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400 disabled:opacity-60"
+            className="rpl-btn rpl-btn-outline px-4"
           >
             {t(tr.labelKey)}
           </button>
@@ -298,8 +322,9 @@ function MatchRow({
         <button
           type="button"
           onClick={() => setConfirmDelete(true)}
-          className="rounded-full border border-status-red/50 px-4 py-2 text-sm font-semibold text-status-red transition hover:bg-status-red/10"
+          className="rpl-btn rpl-btn-danger px-4"
         >
+          <RplIcon name="trash" size={16} />
           {t("deleteMatch")}
         </button>
       </div>
@@ -444,16 +469,22 @@ function MatchForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mt-5 space-y-4 rounded-2xl border border-border bg-card p-5 shadow"
+      className="rpl-card rpl-card-pad mt-5 space-y-4"
     >
-      <h2 className="text-lg font-bold">
+      <h2 className="flex items-center gap-2.5 text-lg font-bold">
+        <span
+          className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-crimson-600 dark:text-gold-400"
+          aria-hidden
+        >
+          <RplIcon name="calendar" size={18} />
+        </span>
         {editing ? t("editMatch") : t("createMatch")}
       </h2>
       {!fixtureFrozen && tournamentId && (
         <p className="text-sm text-muted-foreground">{t("approvedTeamsOnly")}</p>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("tournament")}
           <select
             disabled={fixtureFrozen}
@@ -473,7 +504,7 @@ function MatchForm({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("assignedModerator")}
           <select
             value={moderatorId}
@@ -488,7 +519,7 @@ function MatchForm({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("teamA")}
           <select
             required
@@ -505,7 +536,7 @@ function MatchForm({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("teamB")}
           <select
             required
@@ -522,7 +553,7 @@ function MatchForm({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("date")}
           <input
             type="date"
@@ -532,7 +563,7 @@ function MatchForm({
             className={inputClass}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("time")}
           <input
             type="time"
@@ -541,7 +572,7 @@ function MatchForm({
             className={inputClass}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("venue")}
           <input
             type="text"
@@ -550,7 +581,7 @@ function MatchForm({
             className={inputClass}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("round")}
           <input
             type="text"
@@ -559,7 +590,7 @@ function MatchForm({
             className={inputClass}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("matchNumber")}
           <input
             type="number"
@@ -569,7 +600,7 @@ function MatchForm({
             className={inputClass}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("format")}
           <input
             type="text"
@@ -580,14 +611,15 @@ function MatchForm({
         </label>
       </div>
       {localError && (
-        <p className="text-sm font-medium text-status-red">{localError}</p>
+        <p className="rpl-error-text flex items-center gap-1.5"><RplIcon name="alert" size={16} />{localError}</p>
       )}
       <div className="flex gap-2">
         <button
           type="submit"
           disabled={mutation.isPending}
-          className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+          className="rpl-btn rpl-btn-primary"
         >
+          <RplIcon name="save" size={18} />
           {t("save")}
         </button>
       </div>

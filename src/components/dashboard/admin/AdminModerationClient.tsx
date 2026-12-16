@@ -15,7 +15,10 @@ import {
 import { EmptyState } from "@/components/public/EmptyState";
 import { statusLabel } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import { PageTitle, QueryState, errorMessage } from "../shared";
+import { QueryState, errorMessage } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader, OpsPagination } from "./ops-ui";
 import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
 import {
   REPORT_PRIORITIES,
@@ -45,7 +48,7 @@ const TABS: { key: ReportStatus | ""; labelKey: "all" | null; status?: ReportSta
 const PAGE_SIZE = 20;
 
 export default function AdminModerationClient() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [tab, setTab] = useState<ReportStatus | "">("pending");
   const [typeFilter, setTypeFilter] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("");
@@ -72,7 +75,11 @@ export default function AdminModerationClient() {
 
   return (
     <>
-      <PageTitle>{t("reportsModeration")}</PageTitle>
+      <OpsHeader
+        icon="flag"
+        eyebrow={roleLabel("admin", lang)}
+        title={t("reportsModeration")}
+      />
       <div className="mt-4">
         <FeedbackBanner feedback={feedback} />
       </div>
@@ -88,10 +95,10 @@ export default function AdminModerationClient() {
               setTab(item.key);
               resetPage();
             }}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+            className={`rpl-chip ${
               tab === item.key
-                ? "bg-gold-400 text-navy-950"
-                : "border border-border bg-card hover:border-gold-400"
+                ? "border-gold-400 bg-gold-400 font-bold text-navy-950 hover:bg-gold-500"
+                : ""
             }`}
           >
             {item.status ? statusLabel(t, item.status) : t("all")}
@@ -99,8 +106,8 @@ export default function AdminModerationClient() {
         ))}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-end gap-3">
-        <label className="flex min-w-52 flex-1 flex-col gap-1 text-sm font-medium">
+      <div className="rpl-card mt-4 grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_12rem_10rem]">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold sm:col-span-2 lg:col-span-1">
           {t("search")}
           <input
             type="search"
@@ -113,7 +120,7 @@ export default function AdminModerationClient() {
             className={inputClass}
           />
         </label>
-        <label className="flex min-w-44 flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("reportType")}
           <select
             value={typeFilter}
@@ -131,7 +138,7 @@ export default function AdminModerationClient() {
             ))}
           </select>
         </label>
-        <label className="flex min-w-36 flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("priority")}
           <select
             value={priorityFilter}
@@ -170,27 +177,17 @@ export default function AdminModerationClient() {
       </QueryState>
 
       {data && data.total > PAGE_SIZE && (
-        <div className="mt-6 flex items-center justify-between text-sm">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded-full border border-border px-4 py-2 font-semibold transition hover:border-gold-400 disabled:opacity-50"
-          >
-            {t("previous")}
-          </button>
-          <span className="text-muted-foreground">
-            {t("page")} {page} / {totalPages} · {t("total")}: {data.total}
-          </span>
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded-full border border-border px-4 py-2 font-semibold transition hover:border-gold-400 disabled:opacity-50"
-          >
-            {t("next")}
-          </button>
-        </div>
+        <OpsPagination
+          totalLabel={t("total")}
+          pageLabel={t("page")}
+          previousLabel={t("previous")}
+          nextLabel={t("next")}
+          total={data.total}
+          page={page}
+          totalPages={totalPages}
+          onPrevious={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
     </>
   );
@@ -238,9 +235,11 @@ function AdminReportCard({
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
+          aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+          className="rpl-btn rpl-btn-outline px-4"
         >
+          <RplIcon name="eye" size={16} />
           {t("details")}
         </button>
         <button
@@ -250,8 +249,10 @@ function AdminReportCard({
             const first = actions[0];
             if (first) setTarget(first.to);
           }}
-          className="rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-navy-950 transition hover:bg-gold-500"
+          aria-expanded={acting}
+          className="rpl-btn rpl-btn-gold px-4"
         >
+          <RplIcon name="flag" size={16} />
           {t("setReportStatus")}
         </button>
       </div>
@@ -264,30 +265,33 @@ function AdminReportCard({
                 key={a.to}
                 type="button"
                 onClick={() => setTarget(a.to)}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  target === a.to
-                    ? "bg-crimson-600 text-white"
-                    : "border border-border hover:border-gold-400"
-                }`}
+                aria-pressed={target === a.to}
+                className={`rpl-chip ${target === a.to ? "rpl-chip-active" : ""}`}
               >
                 {t(a.labelKey)}
               </button>
             ))}
           </div>
-          <p className="text-sm text-muted-foreground">
-            {t("status")}: {statusLabel(t, report.status)} →{" "}
-            {statusLabel(t, target)}
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            {t("status")}:
+            <span className="rpl-badge rpl-badge-muted">
+              {statusLabel(t, report.status)}
+            </span>
+            <RplIcon name="arrowRight" size={16} />
+            <span className="rpl-badge rpl-badge-gold">
+              {statusLabel(t, target)}
+            </span>
           </p>
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
             {t("adminNote")} {t("optional")}
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={3}
               maxLength={2000}
-              className={inputClass}
+              className="rpl-textarea"
             />
-            <span className="text-xs font-normal text-muted-foreground">
+            <span className="rpl-hint font-normal">
               {t("adminNoteHint")}
             </span>
           </label>
@@ -295,7 +299,7 @@ function AdminReportCard({
             type="button"
             disabled={mutation.isPending}
             onClick={() => mutation.mutate()}
-            className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+            className="rpl-btn rpl-btn-primary"
           >
             {t("setReportStatus")}
           </button>

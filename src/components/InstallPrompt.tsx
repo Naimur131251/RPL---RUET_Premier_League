@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { Download, X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import RplIcon from "@/components/icons/RplIcon";
+import { popIn } from "@/components/motion/motion";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { useInstallPrompt } from "./useInstallPrompt";
 import Icon from "../../public/icons/apple-touch-icon.png";
@@ -66,7 +68,7 @@ export default function InstallPrompt() {
     return () => window.removeEventListener("appinstalled", onInstalled);
   }, []);
 
-  if (!canInstall || dismissed) return null;
+  const visible = canInstall && !dismissed;
 
   const dismiss = () => {
     markDismissed();
@@ -80,25 +82,40 @@ export default function InstallPrompt() {
   };
 
   return (
-    <div className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md rounded-2xl border border-white/10 bg-navy-950 p-4 text-white shadow-2xl md:bottom-6">
+    <AnimatePresence>
+      {visible && (
+    <motion.div
+      key="install-prompt"
+      variants={popIn}
+      initial="hidden"
+      animate="visible"
+      exit="exit"
+      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md origin-bottom rounded-[24px] border border-navy-700 bg-navy-950 p-4 text-white shadow-[var(--shadow-pop)] sm:inset-x-4 xl:bottom-6"
+    >
       <div className="flex items-start gap-3">
-        <Image src={Icon} alt="Logo" width={50} height={50} />
+        <Image
+          src={Icon}
+          alt="Logo"
+          width={50}
+          height={50}
+          className="shrink-0 rounded-2xl ring-1 ring-white/15"
+        />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold">{t("installTitle")}</p>
-          <p className="mt-0.5 text-sm text-slate-300">{t("installBody")}</p>
-          <div className="mt-3 flex gap-2">
+          <p className="text-sm font-extrabold leading-snug">{t("installTitle")}</p>
+          <p className="mt-1 text-sm leading-relaxed text-white/70">{t("installBody")}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => void install()}
-              className="inline-flex items-center gap-2 rounded-full bg-crimson-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-crimson-500"
+              className="rpl-btn rpl-btn-primary px-4"
             >
-              <Download className="h-4 w-4" aria-hidden />
+              <RplIcon name="download" size={18} />
               {t("installButton")}
             </button>
             <button
               type="button"
               onClick={dismiss}
-              className="rounded-full border border-white/20 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-navy-900"
+              className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-white/25 px-4 text-sm font-semibold text-white/85 transition hover:bg-navy-800 hover:text-white active:scale-95"
             >
               {t("installDismiss")}
             </button>
@@ -108,11 +125,13 @@ export default function InstallPrompt() {
           type="button"
           onClick={dismiss}
           aria-label={t("installDismiss")}
-          className="shrink-0 rounded-full p-1 text-slate-300 transition hover:bg-navy-900 hover:text-white"
+          className="rpl-icon-btn -mr-1 -mt-1 shrink-0 text-white/70 transition hover:bg-navy-800 hover:text-white"
         >
-          <X className="h-4 w-4" aria-hidden />
+          <RplIcon name="close" size={18} />
         </button>
       </div>
-    </div>
+    </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

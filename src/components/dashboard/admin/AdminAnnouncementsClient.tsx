@@ -19,12 +19,10 @@ import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import { formatDate } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import {
-  ConfirmDialog,
-  PageTitle,
-  QueryState,
-  errorMessage,
-} from "../shared";
+import { ConfirmDialog, QueryState, errorMessage } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader, OpsModal } from "./ops-ui";
 import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
 
 /**
@@ -87,16 +85,22 @@ export default function AdminAnnouncementsClient() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PageTitle>{t("announcements")}</PageTitle>
-        <button
-          type="button"
-          onClick={() => setShowCreate((v) => !v)}
-          className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
-        >
-          {t("createAnnouncement")}
-        </button>
-      </div>
+      <OpsHeader
+        icon="megaphone"
+        eyebrow={roleLabel("admin", lang)}
+        title={t("announcements")}
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowCreate((v) => !v)}
+            aria-expanded={showCreate}
+            className="rpl-btn rpl-btn-primary"
+          >
+            <RplIcon name="plus" size={18} />
+            {t("createAnnouncement")}
+          </button>
+        }
+      />
 
       {showCreate && (
         <AnnouncementForm
@@ -108,15 +112,23 @@ export default function AdminAnnouncementsClient() {
         />
       )}
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <input
-          type="search"
+      <div className="rpl-card mt-5 grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
+        <div className="relative">
+          <span
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          >
+            <RplIcon name="search" size={18} />
+          </span>
+          <input
+            type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("search")}
-          aria-label={t("search")}
-          className={inputClass}
-        />
+            placeholder={t("search")}
+            aria-label={t("search")}
+            className={`${inputClass} pl-11`}
+          />
+        </div>
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
@@ -140,7 +152,7 @@ export default function AdminAnnouncementsClient() {
             {announcements.map((a) => (
               <article
                 key={a.id}
-                className="rounded-2xl border border-border bg-card p-5 shadow"
+                className="rpl-card rpl-card-pad"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -154,21 +166,24 @@ export default function AdminAnnouncementsClient() {
                     </p>
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-1.5">
+                <div className="mt-4 flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() =>
                       setPreviewId(previewId === a.id ? null : a.id)
                     }
-                    className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition hover:border-gold-400"
+                    aria-expanded={previewId === a.id}
+                    className="rpl-btn rpl-btn-outline px-4"
                   >
+                    <RplIcon name="eye" size={16} />
                     {t("preview")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditItem(a)}
-                    className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition hover:border-gold-400"
+                    className="rpl-btn rpl-btn-outline px-4"
                   >
+                    <RplIcon name="pencil" size={16} />
                     {t("edit")}
                   </button>
                   {a.status !== "published" ? (
@@ -177,7 +192,7 @@ export default function AdminAnnouncementsClient() {
                       onClick={() =>
                         statusMutation.mutate({ id: a.id, status: "published" })
                       }
-                      className="rounded-full border border-status-green/50 px-3 py-1.5 text-xs font-semibold text-status-green transition hover:bg-status-green hover:text-white"
+                      className="rpl-btn border border-status-green/50 px-4 text-[#15803d] hover:bg-status-green hover:text-white dark:text-[#4ade80] dark:hover:text-white"
                     >
                       {t("publish")}
                     </button>
@@ -190,7 +205,7 @@ export default function AdminAnnouncementsClient() {
                           status: "unpublished",
                         })
                       }
-                      className="rounded-full border border-status-amber/60 px-3 py-1.5 text-xs font-semibold text-status-amber transition hover:bg-status-amber hover:text-white"
+                      className="rpl-btn border border-status-amber/60 px-4 text-[#b45309] hover:bg-status-amber hover:text-white dark:text-[#fbbf24] dark:hover:text-white"
                     >
                       {t("unpublish")}
                     </button>
@@ -198,22 +213,23 @@ export default function AdminAnnouncementsClient() {
                   <button
                     type="button"
                     onClick={() => setDeleteItem(a)}
-                    className="rounded-full border border-status-red/50 px-3 py-1.5 text-xs font-semibold text-status-red transition hover:bg-status-red hover:text-white"
+                    className="rpl-btn border border-status-red/50 px-4 text-status-red hover:bg-status-red hover:text-white dark:text-[#fb7185] dark:hover:text-white"
                   >
+                    <RplIcon name="trash" size={16} />
                     {t("delete")}
                   </button>
                 </div>
 
                 {previewId === a.id && (
                   <div className="mt-4 border-t border-border pt-4">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <p className="mb-2 rpl-stat-label">
                       {t("preview")}
                     </p>
                     {/* Exactly how the public announcements list renders it. */}
-                    <article className="rounded-2xl border border-border bg-background p-5">
+                    <article className="rpl-card bg-background p-5">
                       <div className="flex flex-wrap items-center gap-2">
                         {a.category && (
-                          <span className="rounded-full bg-crimson-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                          <span className="rpl-badge rpl-badge-crimson">
                             {a.category}
                           </span>
                         )}
@@ -329,7 +345,7 @@ function AnnouncementForm({
       }}
     >
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">{t("title")}</span>
+        <span className="rpl-label">{t("title")}</span>
         <input
           type="text"
           required
@@ -339,7 +355,7 @@ function AnnouncementForm({
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">
+        <span className="rpl-label">
           {t("content")}
         </span>
         <textarea
@@ -347,12 +363,12 @@ function AnnouncementForm({
           value={content}
           onChange={(e) => setContent(e.target.value)}
           rows={4}
-          className={inputClass}
+          className="rpl-textarea"
         />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">
+          <span className="rpl-label">
             {t("category")}
           </span>
           <input
@@ -363,7 +379,7 @@ function AnnouncementForm({
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">
+          <span className="rpl-label">
             {t("relatedTournament")}
           </span>
           <select
@@ -380,7 +396,7 @@ function AnnouncementForm({
           </select>
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">
+          <span className="rpl-label">
             {t("publishDate")}
           </span>
           <input
@@ -391,7 +407,7 @@ function AnnouncementForm({
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">
+          <span className="rpl-label">
             {t("visibility")}
           </span>
           <select
@@ -406,7 +422,7 @@ function AnnouncementForm({
       </div>
       {!announcement && (
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">
+          <span className="rpl-label">
             {t("status")}
           </span>
           <select
@@ -425,7 +441,7 @@ function AnnouncementForm({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+            className="rpl-btn rpl-btn-outline px-4"
           >
             {t("cancel")}
           </button>
@@ -433,7 +449,7 @@ function AnnouncementForm({
         <button
           type="submit"
           disabled={mutation.isPending || !title.trim() || !content.trim()}
-          className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+          className="rpl-btn rpl-btn-primary"
         >
           {t("save")}
         </button>
@@ -443,22 +459,26 @@ function AnnouncementForm({
 
   if (!announcement) {
     return (
-      <section className="mt-5 rounded-2xl border border-border bg-card p-6 shadow">
-        <h2 className="mb-4 text-lg font-bold">{t("createAnnouncement")}</h2>
+      <section className="rpl-card rpl-card-pad mt-5">
+        <h2 className="mb-4 flex items-center gap-2.5 text-lg font-bold">
+          <span
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-crimson-600 dark:text-gold-400"
+            aria-hidden
+          >
+            <RplIcon name="megaphone" size={18} />
+          </span>
+          {t("createAnnouncement")}
+        </h2>
         {form}
       </section>
     );
   }
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-xl">
-        <h2 className="mb-4 text-lg font-bold">{t("editAnnouncement")}</h2>
-        {form}
-      </div>
-    </div>
+    <OpsModal wide labelledBy="edit-announcement-title">
+      <h2 id="edit-announcement-title" className="mb-4 text-lg font-bold">
+        {t("editAnnouncement")}
+      </h2>
+      {form}
+    </OpsModal>
   );
 }

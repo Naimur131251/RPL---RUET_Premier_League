@@ -11,15 +11,16 @@ import {
 } from "@/lib/admin-api";
 import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
-import { formatDate } from "@/components/public/public-utils";
-import { useLanguage } from "@/components/language/LanguageProvider";
 import {
-  ConfirmDialog,
-  PageTitle,
-  QueryState,
-  Section,
-  errorMessage,
-} from "../shared";
+  activityActionLabel,
+  activityTargetLabel,
+  formatDate,
+} from "@/components/public/public-utils";
+import { useLanguage } from "@/components/language/LanguageProvider";
+import { ConfirmDialog, QueryState, errorMessage } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader, OpsSection } from "./ops-ui";
 import {
   ChangeRoleDialog,
   FeedbackBanner,
@@ -105,12 +106,19 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
     <>
       <Link
         href="/admin/players"
-        className="text-sm font-semibold text-muted-foreground transition hover:text-gold-500"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted-foreground transition hover:text-crimson-600 dark:hover:text-gold-400"
       >
-        ← {t("backToPlayers")}
+        <span className="rotate-180" aria-hidden>
+          <RplIcon name="arrowRight" size={16} />
+        </span>
+        {t("backToPlayers")}
       </Link>
-      <div className="mt-3">
-        <PageTitle>{t("playerManagement")}</PageTitle>
+      <div className="mt-2">
+        <OpsHeader
+          icon="user"
+          eyebrow={roleLabel("admin", lang)}
+          title={t("playerManagement")}
+        />
       </div>
       <QueryState isPending={isPending} error={error}>
         {user && (
@@ -120,17 +128,21 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
             </div>
 
             {/* Header */}
-            <section className="mt-5 rounded-2xl border border-border bg-card p-6 shadow">
+            <section className="rpl-card rpl-card-pad relative mt-5 overflow-hidden">
+              <div
+                className="rpl-accent-rule absolute inset-x-0 top-0"
+                aria-hidden
+              />
               <div className="flex flex-wrap items-center gap-4">
                 {user.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={user.image}
                     alt={user.name ?? ""}
-                    className="h-16 w-16 rounded-full object-cover"
+                    className="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-gold-400/60"
                   />
                 ) : (
-                  <span className="flex h-16 w-16 items-center justify-center rounded-full bg-navy-900 text-lg font-bold text-gold-400">
+                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-navy-900 text-lg font-bold text-gold-400 ring-2 ring-gold-400/60">
                     {(user.name ?? "?").slice(0, 2).toUpperCase()}
                   </span>
                 )}
@@ -164,20 +176,22 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
             </section>
 
             {/* Actions */}
-            <Section title={t("actions")}>
+            <OpsSection title={t("actions")} icon="zap">
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setRoleOpen(true)}
-                  className="rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+                  className="rpl-btn rpl-btn-outline px-4"
                 >
+                  <RplIcon name="shield" size={16} />
                   {t("changeRole")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setTeamOpen(true)}
-                  className="rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+                  className="rpl-btn rpl-btn-outline px-4"
                 >
+                  <RplIcon name="users" size={16} />
                   {t("assignTeam")}
                 </button>
                 {user.status === "active" ? (
@@ -190,7 +204,7 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                           message: t("blockConfirm"),
                         })
                       }
-                      className="rounded-full border border-status-red/50 bg-card px-4 py-2 text-sm font-semibold text-status-red transition hover:bg-status-red hover:text-white"
+                      className="rpl-btn border border-status-red/50 px-4 text-status-red hover:bg-status-red hover:text-white dark:text-[#fb7185] dark:hover:text-white"
                     >
                       {t("block")}
                     </button>
@@ -202,7 +216,7 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                           message: t("suspendConfirm"),
                         })
                       }
-                      className="rounded-full border border-status-amber/60 bg-card px-4 py-2 text-sm font-semibold text-status-amber transition hover:bg-status-amber hover:text-white"
+                      className="rpl-btn border border-status-amber/60 px-4 text-[#b45309] hover:bg-status-amber hover:text-white dark:text-[#fbbf24] dark:hover:text-white"
                     >
                       {t("suspend")}
                     </button>
@@ -216,17 +230,27 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                         message: `${t("activate")}: ${user.name ?? ""}?`,
                       })
                     }
-                    className="rounded-full border border-status-green/50 bg-card px-4 py-2 text-sm font-semibold text-status-green transition hover:bg-status-green hover:text-white"
+                    className="rpl-btn border border-status-green/50 px-4 text-[#15803d] hover:bg-status-green hover:text-white dark:text-[#4ade80] dark:hover:text-white"
                   >
                     {t("activate")}
                   </button>
                 )}
               </div>
-            </Section>
+            </OpsSection>
 
             {/* Edit permitted fields */}
-            <Section title={t("editUser")}>
-              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow">
+            <OpsSection title={t("editUser")} icon="pencil">
+              <div className="rpl-card mb-4 flex flex-wrap items-center gap-3 p-4 sm:p-5">
+                <span
+                  className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-base font-black ${
+                    user.category
+                      ? "bg-gold-400 text-navy-950 ring-2 ring-gold-500/40"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                  aria-hidden
+                >
+                  {user.category ?? "—"}
+                </span>
                 <label
                   htmlFor="player-category"
                   className="text-sm font-semibold"
@@ -241,7 +265,7 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                     setFeedback(null);
                     categoryMutation.mutate(e.target.value || null);
                   }}
-                  className="rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold outline-none transition focus:border-gold-400 disabled:opacity-60"
+                  className="rpl-select w-auto min-w-24 font-bold"
                 >
                   <option value="">—</option>
                   {["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"].map(
@@ -254,7 +278,7 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                 </select>
               </div>
               <form
-                className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow"
+                className="rpl-card rpl-card-pad space-y-4"
                 onSubmit={(e) => {
                   e.preventDefault();
                   setFeedback(null);
@@ -262,7 +286,7 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                 }}
               >
                 <label className="block">
-                  <span className="mb-1.5 block text-sm font-semibold">
+                  <span className="rpl-label">
                     {t("name")}
                   </span>
                   <input
@@ -273,7 +297,7 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1.5 block text-sm font-semibold">
+                  <span className="rpl-label">
                     {t("position")}
                   </span>
                   <input
@@ -284,7 +308,7 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1.5 block text-sm font-semibold">
+                  <span className="rpl-label">
                     {t("avatarUrl")}
                   </span>
                   <input
@@ -298,21 +322,22 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                 <button
                   type="submit"
                   disabled={editMutation.isPending}
-                  className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+                  className="rpl-btn rpl-btn-primary"
                 >
+                  <RplIcon name="save" size={18} />
                   {t("save")}
                 </button>
               </form>
-            </Section>
+            </OpsSection>
 
             {/* Tournament participation */}
-            <Section title={t("tournamentParticipation")}>
+            <OpsSection title={t("tournamentParticipation")} icon="trophy">
               {data.participation.length ? (
                 <div className="space-y-2">
                   {data.participation.map((p) => (
                     <div
                       key={p.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3"
+                      className="flex flex-wrap items-center justify-between gap-2 rpl-card px-4 py-3.5"
                     >
                       <p className="font-semibold">{p.tournamentName ?? "—"}</p>
                       <span className="flex items-center gap-2">
@@ -327,24 +352,26 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
               ) : (
                 <EmptyState message={t("noApplications")} />
               )}
-            </Section>
+            </OpsSection>
 
             {/* Recent activity */}
-            <Section title={t("recentActivity")}>
+            <OpsSection title={t("recentActivity")} icon="history">
               {data.recentActivity.length ? (
                 <div className="space-y-2">
                   {data.recentActivity.map((log) => (
                     <div
                       key={log.id ?? `${log.action}-${log.createdAt}`}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm"
+                      className="flex flex-wrap items-center justify-between gap-2 rpl-card px-4 py-3.5 text-sm"
                     >
-                      <p>
-                        <span className="font-semibold">{log.action}</span>{" "}
+                      <p className="min-w-0">
+                        <span className="font-semibold">
+                          {activityActionLabel(t, log.action)}
+                        </span>{" "}
                         <span className="text-muted-foreground">
-                          · {log.targetType ?? ""}
+                          · {activityTargetLabel(t, log.targetType)}
                         </span>
                       </p>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                         {formatDate(log.createdAt, lang)}
                       </span>
                     </div>
@@ -353,7 +380,7 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
               ) : (
                 <EmptyState message={t("noActivity")} />
               )}
-            </Section>
+            </OpsSection>
 
             {roleOpen && (
               <ChangeRoleDialog

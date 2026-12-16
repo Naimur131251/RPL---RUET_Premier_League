@@ -20,12 +20,10 @@ import {
 import { EmptyState } from "@/components/public/EmptyState";
 import { formatDate, statusLabel } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import {
-  ConfirmDialog,
-  PageTitle,
-  QueryState,
-  errorMessage,
-} from "../shared";
+import { ConfirmDialog, QueryState, errorMessage } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader } from "../admin/ops-ui";
 import { FeedbackBanner, inputClass, type Feedback } from "../admin/dialogs";
 import {
   REPORT_PRIORITIES,
@@ -44,7 +42,7 @@ import {
  * the card.
  */
 export default function ModeratorReportsClient() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [creating, setCreating] = useState(false);
   const [statusFilter, setStatusFilter] = useState("");
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -58,32 +56,43 @@ export default function ModeratorReportsClient() {
 
   return (
     <>
-      <PageTitle>{t("reports")}</PageTitle>
+      <OpsHeader
+        icon="flag"
+        eyebrow={roleLabel("moderator", lang)}
+        title={t("reports")}
+        actions={
+          <button
+            type="button"
+            onClick={() => setCreating((v) => !v)}
+            aria-expanded={creating}
+            className="rpl-btn rpl-btn-primary"
+          >
+            <RplIcon name="plus" size={18} />
+            {t("submitNewReport")}
+          </button>
+        }
+      />
       <div className="mt-4">
         <FeedbackBanner feedback={feedback} />
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => setCreating((v) => !v)}
-          className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
-        >
-          {t("submitNewReport")}
-        </button>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className={`${inputClass} w-auto`}
-          aria-label={t("status")}
-        >
+      <div className="rpl-card mt-5 flex flex-wrap items-center gap-3 p-4 sm:p-5">
+        <label className="flex w-full flex-col gap-1.5 text-sm font-semibold sm:w-auto sm:min-w-52">
+          {t("status")}
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className={inputClass}
+            aria-label={t("status")}
+          >
           <option value="">{t("allStatuses")}</option>
-          {["pending", "in_review", "resolved", "dismissed"].map((s) => (
-            <option key={s} value={s}>
-              {statusLabel(t, s)}
-            </option>
-          ))}
-        </select>
+            {["pending", "in_review", "resolved", "dismissed"].map((s) => (
+              <option key={s} value={s}>
+                {statusLabel(t, s)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {creating && (
@@ -149,9 +158,11 @@ function MyReportCard({
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
+          aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+          className="rpl-btn rpl-btn-outline px-4"
         >
+          <RplIcon name="eye" size={16} />
           {t("details")}
         </button>
         {pending ? (
@@ -159,20 +170,23 @@ function MyReportCard({
             <button
               type="button"
               onClick={() => setEditing((v) => !v)}
-              className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+              aria-expanded={editing}
+              className="rpl-btn rpl-btn-outline px-4"
             >
+              <RplIcon name="pencil" size={16} />
               {t("editReport")}
             </button>
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="rounded-full border border-status-red/50 px-4 py-2 text-sm font-semibold text-status-red transition hover:bg-status-red/10"
+              className="rpl-btn rpl-btn-danger px-4"
             >
+              <RplIcon name="trash" size={16} />
               {t("deleteReport")}
             </button>
           </>
         ) : (
-          <span className="self-center text-xs text-muted-foreground">
+          <span className="inline-flex min-h-11 items-center gap-1.5 self-center text-xs text-muted-foreground"><RplIcon name="lock" size={16} />
             {t("reportEditPendingOnly")}
           </span>
         )}
@@ -274,17 +288,23 @@ export function ReportForm({
 
   return (
     <form
-      className="mt-5 space-y-4 rounded-2xl border border-border bg-card p-5 shadow"
+      className="rpl-card rpl-card-pad mt-5 space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         mutation.mutate();
       }}
     >
-      <h2 className="text-lg font-bold">
+      <h2 className="flex items-center gap-2.5 text-lg font-bold">
+        <span
+          className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-crimson-600 dark:text-gold-400"
+          aria-hidden
+        >
+          <RplIcon name="flag" size={18} />
+        </span>
         {initial ? t("editReport") : t("submitNewReport")}
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("reportType")}
           <select
             value={type}
@@ -298,22 +318,24 @@ export function ReportForm({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <div className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("priority")}
-          <select
-            value={priority}
-            onChange={(e) => setPriority(e.target.value as ReportPriority)}
-            className={inputClass}
-          >
+          <div className="flex flex-wrap gap-2">
             {REPORT_PRIORITIES.map((p) => (
-              <option key={p} value={p}>
+              <button
+                key={p}
+                type="button"
+                aria-pressed={priority === p}
+                onClick={() => setPriority(p)}
+                className={`rpl-chip ${priority === p ? "rpl-chip-active" : ""}`}
+              >
                 {priorityLabel(t, p)}
-              </option>
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+        </div>
       </div>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
         {t("title")}
         <input
           type="text"
@@ -324,7 +346,7 @@ export function ReportForm({
           className={inputClass}
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
         {t("description")}
         <textarea
           required
@@ -332,11 +354,11 @@ export function ReportForm({
           rows={4}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className={inputClass}
+          className="rpl-textarea"
         />
       </label>
       <div className="grid gap-4 sm:grid-cols-3">
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("relatedMatch")} {t("optional")}
           <select
             value={relatedMatchId}
@@ -352,7 +374,7 @@ export function ReportForm({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("relatedTeam")} {t("optional")}
           <select
             value={relatedTeamId}
@@ -367,7 +389,7 @@ export function ReportForm({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("relatedPlayer")} {t("optional")}
           <select
             value={relatedPlayerId}
@@ -386,8 +408,9 @@ export function ReportForm({
       <button
         type="submit"
         disabled={mutation.isPending}
-        className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+        className="rpl-btn rpl-btn-primary"
       >
+        <RplIcon name="save" size={18} />
         {initial ? t("save") : t("submitReport")}
       </button>
     </form>

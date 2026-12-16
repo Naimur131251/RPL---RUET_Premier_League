@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { getAdminStats } from "@/lib/admin-api";
 import MatchCard from "@/components/public/MatchCard";
@@ -12,7 +11,10 @@ import {
 } from "@/components/public/public-utils";
 import { roleLabel, type Role } from "@/lib/roles";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import { PageTitle, QueryState, Section, StatCard } from "../shared";
+import { QueryState } from "../shared";
+import RplIcon from "@/components/icons/RplIcon";
+import { Stagger, StaggerItem } from "@/components/motion/Reveal";
+import { OpsHeader, OpsSection, OpsStat } from "./ops-ui";
 
 /**
  * Admin home (Phase 8) — one GET /admin/stats aggregate: totals,
@@ -27,95 +29,108 @@ export default function AdminDashboardClient() {
     queryFn: getAdminStats,
   });
 
+  const attentionTotal = data
+    ? data.attention.pendingApplications +
+      data.attention.pendingResults +
+      data.attention.pendingTeams +
+      data.attention.pendingSquadRequests +
+      data.attention.openReports
+    : 0;
+
   return (
     <>
-      <PageTitle>{t("adminDashboard")}</PageTitle>
+      <OpsHeader
+        icon="dashboard"
+        eyebrow={roleLabel("admin", lang)}
+        title={t("adminDashboard")}
+      />
       <QueryState isPending={isPending} error={error}>
         {data && (
           <>
-            <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <Link
-                href="/admin/players"
-                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
-              >
-                <StatCard
+            <Stagger className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              <StaggerItem>
+                <OpsStat
+                  icon="users"
+                  href="/admin/players"
                   label={t("totalPlayers")}
                   value={data.totals.players}
                 />
-              </Link>
-
-              <Link
-                href="/admin/teams"
-                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
-              >
-                <StatCard label={t("totalTeams")} value={data.totals.teams} />
-              </Link>
-
-              <Link
-                href="/admin/tournaments"
-                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
-              >
-                <StatCard
+              </StaggerItem>
+              <StaggerItem>
+                <OpsStat
+                  icon="shield"
+                  href="/admin/teams"
+                  label={t("totalTeams")}
+                  value={data.totals.teams}
+                />
+              </StaggerItem>
+              <StaggerItem>
+                <OpsStat
+                  icon="trophy"
+                  href="/admin/tournaments"
                   label={t("totalTournaments")}
                   value={data.totals.tournaments}
                 />
-              </Link>
-
-              <Link
-                href="/admin/matches"
-                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
-              >
-                <StatCard
+              </StaggerItem>
+              <StaggerItem>
+                <OpsStat
+                  icon="calendar"
+                  href="/admin/matches"
                   label={t("totalMatches")}
                   value={data.totals.matches}
                 />
-              </Link>
-            </div>
+              </StaggerItem>
+            </Stagger>
 
-            <Section title={t("needsAttention")}>
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <OpsSection
+              title={t("needsAttention")}
+              icon="alert"
+              count={attentionTotal}
+            >
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
                 {[
                   {
                     href: "/admin/tournaments",
+                    icon: "clipboard" as const,
                     label: t("pendingApplications"),
                     value: data.attention.pendingApplications,
                   },
                   {
                     href: "/admin/results",
+                    icon: "results" as const,
                     label: t("pendingResults"),
                     value: data.attention.pendingResults,
                   },
                   {
                     href: "/admin/approvals",
+                    icon: "shield" as const,
                     label: t("pendingTeams"),
                     value: data.attention.pendingTeams,
                   },
                   {
                     href: "/admin/approvals",
+                    icon: "users" as const,
                     label: t("pendingSquadRequests"),
                     value: data.attention.pendingSquadRequests,
                   },
                   {
                     href: "/admin/moderation",
+                    icon: "flag" as const,
                     label: t("openReports"),
                     value: data.attention.openReports,
                   },
                 ].map((item) => (
-                  <Link
+                  <OpsStat
                     key={item.label}
+                    icon={item.icon}
                     href={item.href}
-                    className="rounded-2xl border border-border bg-card p-5 shadow transition hover:border-gold-400"
-                  >
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      {item.label}
-                    </p>
-                    <p className="mt-1.5 text-2xl font-extrabold text-crimson-500">
-                      {item.value}
-                    </p>
-                  </Link>
+                    label={item.label}
+                    value={item.value}
+                    alert={item.value > 0}
+                  />
                 ))}
               </div>
-            </Section>
+            </OpsSection>
 
             {/* <Section title={t("quickActions")}>
               <div className="flex flex-wrap gap-2">
@@ -137,7 +152,7 @@ export default function AdminDashboardClient() {
               </div>
             </Section> */}
 
-            <Section title={t("upcomingMatches")}>
+            <OpsSection title={t("upcomingMatches")} icon="calendar">
               {data.upcomingMatches.length ? (
                 <div className="grid gap-4 sm:grid-cols-2">
                   {data.upcomingMatches.map((m) => (
@@ -147,17 +162,23 @@ export default function AdminDashboardClient() {
               ) : (
                 <EmptyState message={t("emptyMatches")} />
               )}
-            </Section>
+            </OpsSection>
 
-            <Section title={t("recentActivity")}>
+            <OpsSection title={t("recentActivity")} icon="history">
               {data.recentActivities.length ? (
-                <div className="space-y-2">
+                <div className="rpl-card divide-y divide-border overflow-hidden">
                   {data.recentActivities.map((log) => (
                     <div
                       key={log.id ?? `${log.action}-${log.createdAt}`}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm"
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3.5 text-sm transition hover:bg-muted sm:px-5"
                     >
-                      <p className="min-w-0">
+                      <span
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-crimson-600 dark:text-gold-400"
+                        aria-hidden
+                      >
+                        <RplIcon name="history" size={16} />
+                      </span>
+                      <p className="min-w-0 flex-1">
                         <span className="font-semibold">
                           {activityActionLabel(t, log.action)}
                         </span>{" "}
@@ -169,7 +190,7 @@ export default function AdminDashboardClient() {
                           · {activityTargetLabel(t, log.targetType)}
                         </span>
                       </p>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                         {formatDate(log.createdAt, lang)}
                       </span>
                     </div>
@@ -178,7 +199,7 @@ export default function AdminDashboardClient() {
               ) : (
                 <EmptyState message={t("noActivity")} />
               )}
-            </Section>
+            </OpsSection>
           </>
         )}
       </QueryState>

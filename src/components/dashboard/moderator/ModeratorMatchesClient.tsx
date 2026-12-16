@@ -9,7 +9,10 @@ import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import { formatDate } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import { MatchKindBadge, PageTitle, QueryState } from "../shared";
+import { MatchKindBadge, QueryState } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon, { type RplIconName } from "@/components/icons/RplIcon";
+import { OpsHeader } from "../admin/ops-ui";
 
 /**
  * Moderator matches (Phase 9). Two variants share this list:
@@ -27,7 +30,7 @@ export default function ModeratorMatchesClient({
 }: {
   variant: "matches" | "live";
 }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [tab, setTab] = useState<TabKey>("assigned");
 
   const { data: me } = useQuery({
@@ -51,17 +54,21 @@ export default function ModeratorMatchesClient({
           ? all.filter((m) => m.status === "live")
           : all.filter((m) => m.status === "scheduled");
 
-  const tabs: { key: TabKey; label: string }[] = [
-    { key: "assigned", label: t("assignedToMe") },
-    { key: "live", label: t("liveMatches") },
-    { key: "upcoming", label: t("upcomingMatches") },
+  const tabs: { key: TabKey; label: string; icon: RplIconName }[] = [
+    { key: "assigned", label: t("assignedToMe"), icon: "user" },
+    { key: "live", label: t("liveMatches"), icon: "radio" },
+    { key: "upcoming", label: t("upcomingMatches"), icon: "calendar" },
   ];
 
   return (
     <>
-      <PageTitle>
-        {variant === "live" ? t("liveScoring") : t("moderatorMatchesTitle")}
-      </PageTitle>
+      <OpsHeader
+        icon={variant === "live" ? "radio" : "calendar"}
+        eyebrow={roleLabel("moderator", lang)}
+        title={
+          variant === "live" ? t("liveScoring") : t("moderatorMatchesTitle")
+        }
+      />
 
       {variant === "matches" && (
         <div className="mt-5 flex flex-wrap gap-2" role="tablist">
@@ -72,12 +79,13 @@ export default function ModeratorMatchesClient({
               role="tab"
               aria-selected={tab === item.key}
               onClick={() => setTab(item.key)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              className={`rpl-chip ${
                 tab === item.key
-                  ? "bg-gold-400 text-navy-950"
-                  : "border border-border bg-card hover:border-gold-400"
+                  ? "border-gold-400 bg-gold-400 font-bold text-navy-950 hover:bg-gold-500"
+                  : ""
               }`}
             >
+              <RplIcon name={item.icon} size={16} />
               {item.label}
             </button>
           ))}
@@ -107,9 +115,13 @@ function MatchRow({ match, myId }: { match: AuthMatch; myId: string | null }) {
   const mine = match.scorer && myId && match.scorer.scorerId === myId;
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow sm:p-5">
+    <div
+      className={`rpl-card p-4 sm:p-5 ${
+        match.status === "live" ? "border-l-4 border-l-crimson-600" : ""
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="rpl-stat-label">
           {match.tournamentName ?? ""}
           {match.round ? ` · ${match.round}` : ""}
         </p>
@@ -118,24 +130,31 @@ function MatchRow({ match, myId }: { match: AuthMatch; myId: string | null }) {
           <StatusBadge status={match.status} />
         </span>
       </div>
-      <p className="mt-2 text-base font-bold">
-        {match.teamA?.name ?? "—"} <span className="text-crimson-500">VS</span>{" "}
+      <p className="mt-2 text-base font-bold leading-tight sm:text-lg">
+        {match.teamA?.name ?? "—"}{" "}
+        <span className="text-sm font-black tracking-wide text-crimson-600 dark:text-crimson-500">
+          VS
+        </span>{" "}
         {match.teamB?.name ?? "—"}
       </p>
       {match.status === "live" && match.liveScore && (
-        <p className="mt-1 text-sm font-semibold text-gold-500">
+        <p className="mt-1.5 inline-flex flex-wrap items-center gap-2 rounded-xl bg-muted px-3 py-1.5 text-sm font-bold tabular-nums text-crimson-600 dark:text-gold-400"><span className="rpl-badge rpl-badge-live"><span className="rpl-live-dot" aria-hidden />LIVE</span>
           {match.teamA?.name ?? "A"} {match.liveScore.teamA.runs}/
           {match.liveScore.teamA.wickets} ({match.liveScore.teamA.overs}) ·{" "}
           {match.teamB?.name ?? "B"} {match.liveScore.teamB.runs}/
           {match.liveScore.teamB.wickets} ({match.liveScore.teamB.overs})
         </p>
       )}
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm tabular-nums text-muted-foreground">
+        <RplIcon name="calendar" size={16} />
         {formatDate(match.date, lang)}
         {match.time ? ` · ${match.time}` : ""}
         {match.venue ? ` · ${match.venue}` : ""}
       </p>
-      <p className="mt-1 text-sm">
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm">
+        <span className="text-muted-foreground" aria-hidden>
+          <RplIcon name="lock" size={16} />
+        </span>
         <span className="font-medium text-muted-foreground">{t("scorer")}: </span>
         {match.scorer
           ? mine
@@ -149,12 +168,13 @@ function MatchRow({ match, myId }: { match: AuthMatch; myId: string | null }) {
         {scorable ? (
           <Link
             href={`/moderator/live/${match.id}`}
-            className="inline-block rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
+            className="rpl-btn rpl-btn-primary"
           >
+            <RplIcon name="radio" size={18} />
             {t("openConsole")}
           </Link>
         ) : (
-          <span className="inline-block rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-muted-foreground">
+          <span className="rpl-btn rpl-btn-outline" aria-disabled="true">
             {t("openConsole")}
           </span>
         )}

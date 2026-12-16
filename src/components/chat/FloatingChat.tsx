@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessagesSquare, X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import RplIcon from "@/components/icons/RplIcon";
+import { popIn, springIndicator, springSheet } from "@/components/motion/motion";
 import { useSession } from "@/lib/auth-client";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import {
@@ -178,62 +180,95 @@ export default function FloatingChat() {
             zIndex: 45,
           }}
         >
+          <AnimatePresence>
           {toast && (
-            <button
+            <motion.button
+              key={toast.id}
               type="button"
+              variants={popIn}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
               onClick={() => {
                 setToast(null);
                 setOpen(true);
               }}
-              className="w-64 rounded-2xl bg-navy-950 p-3 text-left text-white shadow-2xl ring-1 ring-white/15 transition hover:bg-navy-900"
+              className="w-64 max-w-[calc(100vw-5.5rem)] origin-bottom-right rounded-[20px] border border-navy-700 bg-navy-950 p-3.5 text-left text-white shadow-[var(--shadow-pop)] transition-colors hover:bg-navy-900"
             >
-              <p className="truncate text-[11px] font-bold uppercase tracking-wider text-gold-400">
+              <p className="truncate text-[11px] font-extrabold uppercase leading-snug text-gold-400">
                 {toast.groupLabel || t("chat")}
               </p>
-              <p className="mt-0.5 truncate text-sm">
-                <span className="font-semibold">{toast.senderName}: </span>
+              <p className="mt-1 line-clamp-2 text-sm leading-snug">
+                <span className="font-bold">{toast.senderName}: </span>
                 {toast.text}
               </p>
-            </button>
+            </motion.button>
           )}
-          <button
+          </AnimatePresence>
+          <motion.button
             type="button"
             onClick={() => {
               setToast(null);
               setOpen(true);
             }}
             aria-label={t("chat")}
-            className="relative flex h-13 w-13 items-center justify-center rounded-full bg-crimson-600 text-white shadow-xl shadow-crimson-600/30 transition hover:bg-crimson-500"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.93 }}
+            className="relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-crimson-500 to-crimson-600 text-white shadow-xl shadow-crimson-600/35 ring-1 ring-inset ring-white/25"
           >
-            <MessagesSquare className="h-6 w-6" aria-hidden />
+            <RplIcon name="chat" size={22} />
             {unread > 0 && (
-              <span className="absolute -left-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-400 px-1 text-[11px] font-black text-navy-950 ring-2 ring-background">
+              <motion.span
+                key={unread}
+                initial={{ scale: 0.5 }}
+                animate={{ scale: 1 }}
+                transition={springIndicator}
+                className="absolute -left-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-400 px-1 text-[11px] font-black tabular-nums text-navy-950 ring-2 ring-background"
+              >
                 {unread > 99 ? "99+" : unread}
-              </span>
+              </motion.span>
             )}
-          </button>
+          </motion.button>
         </div>
       )}
 
       {/* Chat panel */}
+      <AnimatePresence>
       {open && (
-        <div className="fixed inset-x-2 bottom-2 top-14 z-50 flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl sm:inset-x-4 md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-140 md:w-95">
-          <div className="flex items-center justify-between gap-3 bg-navy-950 px-4 py-3 text-white">
-            <p className="text-sm font-extrabold text-gold-400">{t("chat")}</p>
+        <motion.div
+          key="floating-chat-panel"
+          initial={{ opacity: 0, y: 20, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 14, scale: 0.98 }}
+          transition={springSheet}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("chat")}
+          className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] top-14 z-50 flex origin-bottom-right flex-col overflow-hidden rounded-[24px] border border-border bg-card shadow-[var(--shadow-pop)] sm:inset-x-4 md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-[min(35rem,calc(100dvh-3rem))] md:w-95"
+        >
+          <div className="rpl-accent-rule shrink-0" aria-hidden />
+          <div className="flex items-center justify-between gap-3 bg-navy-950 py-1.5 pl-4 pr-1.5 text-white">
+            <p className="flex min-w-0 items-center gap-2.5 text-sm font-extrabold leading-snug text-gold-400">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gold-400 text-navy-950">
+                <RplIcon name="chat" size={16} />
+              </span>
+              <span className="truncate">{t("chat")}</span>
+            </p>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t("chatBackToList")}
-              className="rounded-full p-1.5 text-slate-200 transition hover:bg-navy-900 hover:text-white"
+              className="rpl-icon-btn shrink-0 text-white/80 transition hover:bg-navy-800 hover:text-white"
             >
-              <X className="h-4.5 w-4.5" aria-hidden />
+              <RplIcon name="close" size={18} />
             </button>
           </div>
           <div className="min-h-0 flex-1">
             <ChatClient variant="panel" moderate={moderate} />
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </>
   );
 }

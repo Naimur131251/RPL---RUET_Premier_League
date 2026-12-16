@@ -23,12 +23,10 @@ import {
   useLanguage,
   type MessageKey,
 } from "@/components/language/LanguageProvider";
-import {
-  ConfirmDialog,
-  PageTitle,
-  QueryState,
-  errorMessage,
-} from "../shared";
+import { ConfirmDialog, QueryState, errorMessage } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader, OpsModal } from "./ops-ui";
 import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
 
 /**
@@ -40,7 +38,7 @@ import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
  * team details page and in Player Management.
  */
 export default function AdminTeamsClient() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const queryClient = useQueryClient();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
@@ -107,16 +105,22 @@ export default function AdminTeamsClient() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PageTitle>{t("teamManagement")}</PageTitle>
-        <button
-          type="button"
-          onClick={() => setShowCreate((v) => !v)}
-          className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
-        >
-          {t("createTeam")}
-        </button>
-      </div>
+      <OpsHeader
+        icon="shield"
+        eyebrow={roleLabel("admin", lang)}
+        title={t("teamManagement")}
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowCreate((v) => !v)}
+            aria-expanded={showCreate}
+            className="rpl-btn rpl-btn-primary"
+          >
+            <RplIcon name="plus" size={18} />
+            {t("createTeam")}
+          </button>
+        }
+      />
 
       {showCreate && (
         <TeamForm
@@ -129,15 +133,23 @@ export default function AdminTeamsClient() {
         />
       )}
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        <input
-          type="search"
+      <div className="rpl-card mt-5 grid gap-3 p-4 sm:grid-cols-3 sm:p-5">
+        <div className="relative">
+          <span
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          >
+            <RplIcon name="search" size={18} />
+          </span>
+          <input
+            type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder={t("searchTeams")}
-          aria-label={t("search")}
-          className={inputClass}
-        />
+            placeholder={t("searchTeams")}
+            aria-label={t("search")}
+            className={`${inputClass} pl-11`}
+          />
+        </div>
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
@@ -178,7 +190,7 @@ export default function AdminTeamsClient() {
             {teams.map((team) => (
               <article
                 key={team.id}
-                className="rounded-2xl border border-border bg-card p-5 shadow"
+                className="rpl-card rpl-card-pad"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
@@ -187,10 +199,10 @@ export default function AdminTeamsClient() {
                       <img
                         src={team.logoUrl}
                         alt={team.name ?? ""}
-                        className="h-12 w-12 rounded-xl object-cover"
+                        className="h-12 w-12 shrink-0 rounded-2xl object-cover ring-1 ring-border"
                       />
                     ) : (
-                      <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-navy-900 text-sm font-bold text-gold-400">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy-900 text-sm font-bold text-gold-400 ring-1 ring-navy-700">
                         {(team.name ?? "?").slice(0, 2).toUpperCase()}
                       </span>
                     )}
@@ -205,26 +217,35 @@ export default function AdminTeamsClient() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
+                      aria-expanded={expandedId === team.id}
                       onClick={() =>
                         setExpandedId(expandedId === team.id ? null : team.id)
                       }
-                      className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition hover:border-gold-400"
+                      className="rpl-btn rpl-btn-outline px-4"
                     >
                       {t("squad")}
+                      <span
+                        className={`transition-transform duration-200 ${
+                          expandedId === team.id ? "rotate-180" : ""
+                        }`}
+                        aria-hidden
+                      >
+                        <RplIcon name="chevronDown" size={16} />
+                      </span>
                     </button>
                     <Link
                       href={`/admin/teams/${team.id}`}
-                      className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition hover:border-gold-400"
+                      className="rpl-btn rpl-btn-outline px-4"
                     >
                       {t("viewDetails")}
                     </Link>
                     <button
                       type="button"
                       onClick={() => setEditTeam(team)}
-                      className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition hover:border-gold-400"
+                      className="rpl-btn rpl-btn-outline px-4"
                     >
                       {t("edit")}
                     </button>
@@ -233,14 +254,14 @@ export default function AdminTeamsClient() {
                         <button
                           type="button"
                           onClick={() => askStatus(team, "approved")}
-                          className="rounded-full border border-status-green/50 px-3 py-1.5 text-xs font-semibold text-status-green transition hover:bg-status-green hover:text-white"
+                          className="rpl-btn border border-status-green/50 px-4 text-[#15803d] hover:bg-status-green hover:text-white dark:text-[#4ade80] dark:hover:text-white"
                         >
                           {t("approve")}
                         </button>
                         <button
                           type="button"
                           onClick={() => askStatus(team, "rejected", true)}
-                          className="rounded-full border border-status-red/50 px-3 py-1.5 text-xs font-semibold text-status-red transition hover:bg-status-red hover:text-white"
+                          className="rpl-btn border border-status-red/50 px-4 text-status-red hover:bg-status-red hover:text-white dark:text-[#fb7185] dark:hover:text-white"
                         >
                           {t("reject")}
                         </button>
@@ -250,7 +271,7 @@ export default function AdminTeamsClient() {
                       <button
                         type="button"
                         onClick={() => askStatus(team, "suspended", true)}
-                        className="rounded-full border border-status-amber/60 px-3 py-1.5 text-xs font-semibold text-status-amber transition hover:bg-status-amber hover:text-white"
+                        className="rpl-btn border border-status-amber/60 px-4 text-[#b45309] hover:bg-status-amber hover:text-white dark:text-[#fbbf24] dark:hover:text-white"
                       >
                         {t("suspend")}
                       </button>
@@ -259,7 +280,7 @@ export default function AdminTeamsClient() {
                       <button
                         type="button"
                         onClick={() => askStatus(team, "active")}
-                        className="rounded-full border border-status-green/50 px-3 py-1.5 text-xs font-semibold text-status-green transition hover:bg-status-green hover:text-white"
+                        className="rpl-btn border border-status-green/50 px-4 text-[#15803d] hover:bg-status-green hover:text-white dark:text-[#4ade80] dark:hover:text-white"
                       >
                         {t("activate")}
                       </button>
@@ -268,7 +289,7 @@ export default function AdminTeamsClient() {
                       <button
                         type="button"
                         onClick={() => askStatus(team, "approved")}
-                        className="rounded-full border border-status-green/50 px-3 py-1.5 text-xs font-semibold text-status-green transition hover:bg-status-green hover:text-white"
+                        className="rpl-btn border border-status-green/50 px-4 text-[#15803d] hover:bg-status-green hover:text-white dark:text-[#4ade80] dark:hover:text-white"
                       >
                         {t("approve")}
                       </button>
@@ -327,7 +348,7 @@ function SquadView({ teamId }: { teamId: string }) {
               {data.squad.map((player) => (
                 <li
                   key={player.id}
-                  className="flex items-center justify-between gap-3 py-2 text-sm"
+                  className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm"
                 >
                   <span className="font-medium">{player.name}</span>
                   <span className="text-muted-foreground">
@@ -395,7 +416,7 @@ function TeamForm({
       }}
     >
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">{t("name")}</span>
+        <span className="rpl-label">{t("name")}</span>
         <input
           type="text"
           required
@@ -405,7 +426,7 @@ function TeamForm({
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">
+        <span className="rpl-label">
           {t("logoUrl")}
         </span>
         <input
@@ -417,7 +438,7 @@ function TeamForm({
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">
+        <span className="rpl-label">
           {t("description")}
         </span>
         <textarea
@@ -428,7 +449,7 @@ function TeamForm({
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">
+        <span className="rpl-label">
           {t("captain")}
         </span>
         <select
@@ -447,7 +468,7 @@ function TeamForm({
       </label>
       {!team && (
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">
+          <span className="rpl-label">
             {t("status")}
           </span>
           <select
@@ -466,7 +487,7 @@ function TeamForm({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+            className="rpl-btn rpl-btn-outline px-4"
           >
             {t("cancel")}
           </button>
@@ -474,7 +495,7 @@ function TeamForm({
         <button
           type="submit"
           disabled={mutation.isPending || !name.trim() || !captainId}
-          className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+          className="rpl-btn rpl-btn-primary"
         >
           {t("save")}
         </button>
@@ -484,22 +505,26 @@ function TeamForm({
 
   if (!team) {
     return (
-      <section className="mt-5 rounded-2xl border border-border bg-card p-6 shadow">
-        <h2 className="mb-4 text-lg font-bold">{t("createTeam")}</h2>
+      <section className="rpl-card rpl-card-pad mt-5">
+        <h2 className="mb-4 flex items-center gap-2.5 text-lg font-bold">
+          <span
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-crimson-600 dark:text-gold-400"
+            aria-hidden
+          >
+            <RplIcon name="shield" size={18} />
+          </span>
+          {t("createTeam")}
+        </h2>
         {form}
       </section>
     );
   }
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-xl">
-        <h2 className="mb-4 text-lg font-bold">{t("editTeam")}</h2>
-        {form}
-      </div>
-    </div>
+    <OpsModal labelledBy="edit-team-title">
+      <h2 id="edit-team-title" className="mb-4 text-lg font-bold">
+        {t("editTeam")}
+      </h2>
+      {form}
+    </OpsModal>
   );
 }

@@ -4,6 +4,9 @@ import { Suspense, use, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import PublicShell from "@/components/public/PublicShell";
+import RplIcon from "@/components/icons/RplIcon";
+import { Reveal } from "@/components/motion/Reveal";
+import { CaptainBadge } from "@/components/public/PublicUi";
 import { NotFoundState } from "@/components/public/EmptyState";
 import { DetailSkeleton } from "@/components/public/LoadingSkeleton";
 import {
@@ -65,66 +68,66 @@ function PlayerProfileContent({ id }: { id: string }) {
   ];
 
   const tabClass = (active: boolean) =>
-    `rounded-full px-5 py-2 text-sm font-semibold transition ${
-      active
-        ? "bg-crimson-600 text-white"
-        : "border border-border hover:border-gold-400"
-    }`;
+    `rpl-chip ${active ? "rpl-chip-active" : ""}`;
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-5 rounded-3xl border border-border bg-card p-6 shadow">
+      <Reveal>
+        <div className="rpl-card flex flex-wrap items-center gap-5 p-5 sm:p-6 lg:p-8">
         {player.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={player.image}
             alt={player.name ?? ""}
-            className="h-24 w-24 rounded-2xl object-cover"
+            className="h-24 w-24 shrink-0 rounded-3xl border border-border object-cover sm:h-28 sm:w-28"
           />
         ) : (
-          <span className="flex h-24 w-24 items-center justify-center rounded-full bg-navy-900 text-2xl font-bold text-gold-400">
+          <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-navy-900 text-2xl font-black text-gold-400 ring-1 ring-navy-700 sm:h-28 sm:w-28">
             {(player.name ?? "?").slice(0, 2).toUpperCase()}
           </span>
         )}
         <div className="min-w-0">
-          <h1 className="flex flex-wrap items-center gap-2.5 text-3xl font-extrabold">
-            {player.name ?? "—"}
-            {player.isCaptain && (
-              <span className="rounded-full bg-gold-400 px-2 py-0.5 text-xs font-bold text-navy-950">
-                (C) {t("captain")}
-              </span>
-            )}
+          <h1 className="flex flex-wrap items-center gap-2.5">
+            <span className="rpl-title break-words">
+              {player.name ?? "—"}
+            </span>
+            {player.isCaptain && <CaptainBadge label={t("captain")} />}
           </h1>
           {player.teamId && (
             <Link
               href={`/teams/${player.teamId}`}
-              className="mt-1.5 flex items-center gap-2 font-medium text-muted-foreground hover:text-gold-500"
+              className="mt-1 inline-flex min-h-11 items-center gap-2 font-semibold text-muted-foreground hover:text-crimson-600 dark:hover:text-gold-400"
             >
               {player.teamLogoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={player.teamLogoUrl}
                   alt={player.teamName ?? ""}
-                  className="h-6 w-6 rounded-md object-cover"
+                  className="h-7 w-7 shrink-0 rounded-lg border border-border object-cover"
                 />
-              ) : null}
+              ) : (
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-navy-900 text-gold-400 ring-1 ring-navy-700">
+                  <RplIcon name="shield" size={16} />
+                </span>
+              )}
               {player.teamName ?? "—"}
             </Link>
           )}
           {facts.length > 0 && (
-            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
+            <dl className="mt-2 flex flex-wrap gap-2 text-sm">
               {facts.map((fact) => (
-                <div key={fact.label} className="flex gap-1.5">
-                  <dt className="text-muted-foreground">{fact.label}:</dt>
-                  <dd className="font-semibold">{fact.value}</dd>
+                <div key={fact.label} className="flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1.5">
+                  <dt className="text-xs font-semibold text-muted-foreground">{fact.label}:</dt>
+                  <dd className="font-bold">{fact.value}</dd>
                 </div>
               ))}
             </dl>
           )}
         </div>
-      </div>
+        </div>
+      </Reveal>
 
-      <div className="mt-6 flex gap-2" role="tablist">
+      <div className="mt-6 flex flex-wrap gap-2" role="tablist">
         <button
           type="button"
           role="tab"
@@ -155,7 +158,7 @@ function PlayerProfileContent({ id }: { id: string }) {
           </SectionShell>
         </>
       ) : (
-        <div className="mt-8">
+        <div className="rpl-section">
           <PlayerStatsTables stats={stats} />
         </div>
       )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import { fetchTournaments } from "@/lib/public-api";
 import TournamentCard from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
@@ -28,15 +29,29 @@ export default function PlayerTournamentsClient() {
       <div className="mt-5">
         <PublicResultNotice result={result} />
       </div>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
         {isPending ? (
           <ListSkeleton rows={3} />
         ) : tournaments.length ? (
-          tournaments.map((tournament) => (
-            <TournamentCard key={tournament.id} tournament={tournament} />
+          tournaments.map((tournament, index) => (
+            <motion.div
+              key={tournament.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.25,
+                delay: Math.min(index, 11) * 0.04,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="min-w-0"
+            >
+              <TournamentCard tournament={tournament} />
+            </motion.div>
           ))
         ) : result?.kind === "ok" ? (
-          <EmptyState message={t("emptyTournaments")} />
+          <div className="sm:col-span-2 lg:col-span-3">
+            <EmptyState message={t("emptyTournaments")} />
+          </div>
         ) : null}
       </div>
     </>

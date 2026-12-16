@@ -11,7 +11,9 @@ import {
 } from "@/components/public/public-utils";
 import { roleLabel, type Role } from "@/lib/roles";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import { PageTitle, QueryState } from "../shared";
+import { QueryState } from "../shared";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader, OpsPagination } from "./ops-ui";
 import { inputClass } from "./dialogs";
 
 const PAGE_LIMIT = 20;
@@ -52,64 +54,89 @@ export default function AdminActivityLogsClient() {
 
   return (
     <>
-      <PageTitle>{t("activityLogs")}</PageTitle>
+      <OpsHeader
+        icon="history"
+        eyebrow={roleLabel("admin", lang)}
+        title={t("activityLogs")}
+      />
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setPage(1);
-          }}
-          placeholder={t("search")}
-          aria-label={t("search")}
-          className={inputClass}
-        />
-        <input
-          type="text"
-          value={action}
-          onChange={(e) => {
-            setAction(e.target.value);
-            setPage(1);
-          }}
-          placeholder={t("searchAction")}
-          aria-label={t("searchAction")}
-          className={inputClass}
-        />
+      <div className="rpl-card mt-5 grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
+        <div className="relative">
+          <span
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          >
+            <RplIcon name="search" size={18} />
+          </span>
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setPage(1);
+            }}
+            placeholder={t("search")}
+            aria-label={t("search")}
+            className={`${inputClass} pl-11`}
+          />
+        </div>
+        <div className="relative">
+          <span
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          >
+            <RplIcon name="clipboard" size={18} />
+          </span>
+          <input
+            type="text"
+            value={action}
+            onChange={(e) => {
+              setAction(e.target.value);
+              setPage(1);
+            }}
+            placeholder={t("searchAction")}
+            aria-label={t("searchAction")}
+            className={`${inputClass} pl-11`}
+          />
+        </div>
       </div>
 
       <QueryState isPending={isPending} error={error}>
         {logs.length ? (
           <>
-            <div className="mt-5 hidden overflow-x-auto rounded-2xl border border-border md:block">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-navy-950 text-white">
+            <div className="rpl-table-wrap mt-5 hidden md:block">
+              <table className="rpl-table">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3 font-semibold">{t("actor")}</th>
-                    <th className="px-4 py-3 font-semibold">{t("role")}</th>
-                    <th className="px-4 py-3 font-semibold">{t("action")}</th>
-                    <th className="px-4 py-3 font-semibold">{t("target")}</th>
-                    <th className="px-4 py-3 font-semibold">{t("date")}</th>
+                    <th>{t("actor")}</th>
+                    <th>{t("role")}</th>
+                    <th>{t("action")}</th>
+                    <th>{t("target")}</th>
+                    <th>{t("date")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {logs.map((log) => (
-                    <tr
-                      key={log.id ?? `${log.action}-${log.createdAt}`}
-                      className="border-t border-border bg-card"
-                    >
-                      <td className="px-4 py-3">
+                    <tr key={log.id ?? `${log.action}-${log.createdAt}`}>
+                      <td className="tabular-nums text-muted-foreground">
                         {log.actorId ? String(log.actorId).slice(0, 8) : "—"}
                       </td>
-                      <td className="px-4 py-3">
-                        {log.actorRole
-                          ? roleLabel(log.actorRole as Role, lang)
-                          : "—"}
+                      <td>
+                        {log.actorRole ? (
+                          <span className="rpl-badge rpl-badge-muted">
+                            {roleLabel(log.actorRole as Role, lang)}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
                       </td>
-                      <td className="px-4 py-3 font-medium">{activityActionLabel(t, log.action)}</td>
-                      <td className="px-4 py-3">{targetText(log)}</td>
-                      <td className="px-4 py-3">
+                      <td className="font-semibold">
+                        {activityActionLabel(t, log.action)}
+                      </td>
+                      <td className="text-muted-foreground">
+                        {targetText(log)}
+                      </td>
+                      <td className="whitespace-nowrap tabular-nums text-muted-foreground">
                         {formatDate(log.createdAt, lang)}
                       </td>
                     </tr>
@@ -122,43 +149,43 @@ export default function AdminActivityLogsClient() {
               {logs.map((log) => (
                 <article
                   key={log.id ?? `${log.action}-${log.createdAt}`}
-                  className="rounded-2xl border border-border bg-card p-4 shadow"
+                  className="rpl-card flex items-start gap-3 p-4"
                 >
-                  <p className="font-semibold">{activityActionLabel(t, log.action)}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {log.actorRole
-                      ? roleLabel(log.actorRole as Role, lang)
-                      : ""}{" "}
-                    · {targetText(log)} · {formatDate(log.createdAt, lang)}
-                  </p>
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-crimson-600 dark:text-gold-400"
+                    aria-hidden
+                  >
+                    <RplIcon name="history" size={16} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-semibold leading-tight">
+                      {activityActionLabel(t, log.action)}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {log.actorRole
+                        ? roleLabel(log.actorRole as Role, lang)
+                        : ""}{" "}
+                      · {targetText(log)} ·{" "}
+                      <span className="tabular-nums">
+                        {formatDate(log.createdAt, lang)}
+                      </span>
+                    </p>
+                  </div>
                 </article>
               ))}
             </div>
 
-            <div className="mt-5 flex items-center justify-between gap-3 text-sm">
-              <p className="text-muted-foreground">
-                {t("total")}: {data?.total ?? 0} · {t("page")}{" "}
-                {data?.page ?? 1} / {totalPages}
-              </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded-full border border-border px-4 py-2 font-semibold transition hover:border-gold-400 disabled:opacity-50"
-                >
-                  {t("previous")}
-                </button>
-                <button
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="rounded-full border border-border px-4 py-2 font-semibold transition hover:border-gold-400 disabled:opacity-50"
-                >
-                  {t("next")}
-                </button>
-              </div>
-            </div>
+            <OpsPagination
+              totalLabel={t("total")}
+              pageLabel={t("page")}
+              previousLabel={t("previous")}
+              nextLabel={t("next")}
+              total={data?.total ?? 0}
+              page={data?.page ?? 1}
+              totalPages={totalPages}
+              onPrevious={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => p + 1)}
+            />
           </>
         ) : (
           <div className="mt-5">

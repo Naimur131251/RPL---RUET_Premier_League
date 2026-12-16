@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import PublicShell from "@/components/public/PublicShell";
+import { PageHeader, CaptainBadge } from "@/components/public/PublicUi";
 import { EmptyState } from "@/components/public/EmptyState";
 import { TableSkeleton } from "@/components/public/LoadingSkeleton";
 import {
@@ -42,49 +43,55 @@ function LeaderboardTable<T extends LeaderboardEntry>({
   deletedTeamLabel: string;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-border">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-navy-950 text-white">
+    <div className="rpl-table-wrap rpl-table-sticky-first">
+      <table className="rpl-table min-w-[560px]">
+        <thead>
           <tr>
-            <th className="px-4 py-3 font-semibold">{rankLabel}</th>
-            <th className="px-4 py-3 font-semibold">{playerLabel}</th>
-            <th className="px-4 py-3 font-semibold">{teamLabel}</th>
-            <th className="px-4 py-3 text-right font-semibold">{statLabel}</th>
+            <th scope="col">{rankLabel}</th>
+            <th scope="col">{playerLabel}</th>
+            <th scope="col">{teamLabel}</th>
+            <th scope="col" className="rpl-num">{statLabel}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row, i) => (
-            <tr key={row.playerId} className="border-t border-border bg-card">
-              <td className="px-4 py-3 font-bold text-gold-500">{i + 1}</td>
-              <td className="px-4 py-3">
+            <tr key={row.playerId} className={i === 0 ? "rpl-row-highlight" : ""}>
+              <td>
+              <span
+                className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-xs font-black tabular-nums ${
+                  i < 3
+                    ? "bg-gold-400 text-navy-950"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {i + 1}
+              </span>
+            </td>
+              <td>
                 <Link
                   href={`/players/${row.playerId}`}
-                  className="flex items-center gap-2.5 font-medium hover:text-gold-500"
+                  className="flex min-h-11 items-center gap-2.5 font-semibold hover:text-crimson-600 dark:hover:text-gold-400"
                 >
                   {row.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={row.image}
                       alt={row.name ?? ""}
-                      className="h-8 w-8 rounded-full object-cover"
+                      className="h-9 w-9 shrink-0 rounded-full border border-border object-cover"
                     />
                   ) : (
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-navy-900 text-[10px] font-bold text-gold-400">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy-900 text-[10px] font-extrabold text-gold-400 ring-1 ring-navy-700">
                       {(row.name ?? "?").slice(0, 2).toUpperCase()}
                     </span>
                   )}
-                  {row.name}
-                  {row.isCaptain && (
-                    <span className="rounded-full bg-gold-400 px-1.5 py-0.5 text-[10px] font-bold text-navy-950">
-                      (C)
-                    </span>
-                  )}
+                  <span className="min-w-0 truncate">{row.name}</span>
+                  {row.isCaptain && <CaptainBadge />}
                 </Link>
               </td>
-              <td className="px-4 py-3 text-muted-foreground">
+              <td className="max-w-44 truncate text-muted-foreground">
                 {row.teamName ?? (row.teamId ? deletedTeamLabel : "—")}
               </td>
-              <td className="px-4 py-3 text-right font-semibold">
+              <td className="rpl-num font-black whitespace-nowrap text-crimson-600 dark:text-gold-400">
                 {statOf(row)}
               </td>
             </tr>
@@ -171,9 +178,9 @@ function LeaderboardsContent() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold">{tx("leaderboards")}</h1>
+      <PageHeader icon="medal" title={tx("leaderboards")} />
 
-      <div className="mt-6">
+      <div className="mt-6 empty:hidden">
         <PublicResultNotice result={result} />
       </div>
 

@@ -8,7 +8,9 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { KeyRound, Phone } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import RplIcon from "@/components/icons/RplIcon";
+import { fadeRise } from "@/components/motion/motion";
 import { authClient } from "@/lib/auth-client";
 import { loginPinSchema } from "@/lib/validations/auth";
 import {
@@ -281,21 +283,46 @@ export default function LoginPage() {
     setConflict(outcome.existingDevice);
   }
 
-  const inputClass =
-    "w-full rounded-xl border border-border bg-background px-4 py-2.5 text-foreground outline-none transition focus:border-crimson-500";
-  const labelClass = "mb-1.5 block text-sm font-medium";
+  const inputClass = "rpl-input pl-11";
+  const labelClass = "rpl-label";
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-12">
-      <section className="rounded-2xl border border-border bg-card p-6 shadow sm:p-8">
-        <h1 className="text-2xl font-bold">{t("signIn")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("loginSubtitle")}
-        </p>
+    <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center overflow-hidden px-4 py-10 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-6">
+      {/* Hero ambience (decorative, both themes) */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgb(225_29_72/0.22),transparent_65%)]" />
+        <div className="absolute -bottom-28 -left-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgb(250_204_21/0.16),transparent_65%)]" />
+        <div className="absolute top-16 -left-20 h-44 w-44 rounded-full border border-border/50" />
+      </div>
+      <motion.section
+        variants={fadeRise}
+        initial="hidden"
+        animate="visible"
+        className="rpl-card relative overflow-hidden"
+      >
+        <div aria-hidden className="rpl-accent-rule" />
+        <div className="p-5 min-[400px]:p-6 sm:p-8">
+        <div className="flex items-center gap-3.5">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-navy-800 to-navy-950 text-gold-400 shadow-[var(--shadow-card)] ring-1 ring-gold-400/30">
+            <RplIcon name="shield" size={22} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="rpl-title">{t("signIn")}</h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {t("loginSubtitle")}
+            </p>
+          </div>
+        </div>
 
         {displayInfo && (
-          <p className="mt-4 rounded-xl bg-status-amber/10 px-4 py-3 text-sm text-muted-foreground">
-            {displayInfo}
+          <p
+            role="status"
+            className="mt-5 flex items-start gap-2.5 rounded-2xl border border-status-amber/40 bg-status-amber/10 px-4 py-3 text-sm leading-relaxed text-muted-foreground"
+          >
+            <span className="mt-0.5 shrink-0 text-status-amber">
+              <RplIcon name="info" size={16} />
+            </span>
+            <span className="min-w-0">{displayInfo}</span>
           </p>
         )}
 
@@ -305,10 +332,9 @@ export default function LoginPage() {
               {t("phone")}
             </label>
             <div className="relative">
-              <Phone
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
+              <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                <RplIcon name="phone" size={18} />
+              </span>
               <input
                 id="phone"
                 type="tel"
@@ -317,12 +343,10 @@ export default function LoginPage() {
                 placeholder="01XXXXXXXXX"
                 value={phoneNumber}
                 onChange={(event) => setPhoneNumber(event.target.value)}
-                className={`${inputClass} pl-10`}
+                className={inputClass}
               />
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t("forgotPinPhoneHint")}
-            </p>
+            <p className="rpl-hint">{t("forgotPinPhoneHint")}</p>
           </div>
 
           <div>
@@ -330,10 +354,9 @@ export default function LoginPage() {
               {t("pinLabel")}
             </label>
             <div className="relative">
-              <KeyRound
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
+              <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                <RplIcon name="lock" size={18} />
+              </span>
               <input
                 id="pin"
                 type="password"
@@ -343,13 +366,13 @@ export default function LoginPage() {
                 maxLength={4}
                 value={pin}
                 onChange={(event) => setPin(event.target.value)}
-                className={`${inputClass} pl-10`}
+                className={inputClass}
               />
             </div>
-            <p className="mt-2 text-right">
+            <p className="mt-1 text-right">
               <Link
                 href="/forgot-pin"
-                className="text-sm font-medium text-crimson-500 underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-crimson-500 underline-offset-4 hover:underline"
               >
                 {t("forgotPin")}
               </Link>
@@ -357,17 +380,29 @@ export default function LoginPage() {
           </div>
 
           {lockSecondsLeft > 0 ? (
-            <div className="rounded-xl bg-status-red/15 px-4 py-3 text-center text-status-red">
-              <p className="text-sm font-semibold">{t("pinLockedTitle")}</p>
-              <p className="mt-1 font-mono text-3xl font-bold tabular-nums tracking-widest">
+            <div
+              role="alert"
+              className="rounded-2xl border border-status-red/40 bg-status-red/10 px-4 py-4 text-center text-status-red"
+            >
+              <p className="flex items-center justify-center gap-2 text-sm font-bold">
+                <RplIcon name="timer" size={18} />
+                {t("pinLockedTitle")}
+              </p>
+              <p className="mt-1.5 text-4xl font-black tabular-nums tracking-widest">
                 {formatLockClock(lockSecondsLeft)}
               </p>
-              <p className="mt-1 text-xs">{t("pinLockedWait")}</p>
+              <p className="mt-1 text-xs font-medium">{t("pinLockedWait")}</p>
             </div>
           ) : (
             error && (
-              <p className="rounded-xl bg-status-red/15 px-4 py-2.5 text-sm text-status-red">
-                {error}
+              <p
+                role="alert"
+                className="flex items-start gap-2.5 rounded-2xl border border-status-red/40 bg-status-red/10 px-4 py-3 text-sm font-medium leading-relaxed text-status-red"
+              >
+                <span className="mt-0.5 shrink-0">
+                  <RplIcon name="alert" size={16} />
+                </span>
+                <span className="min-w-0">{error}</span>
               </p>
             )
           )}
@@ -375,39 +410,48 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading || lockSecondsLeft > 0}
-            className="rounded-full bg-crimson-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+            className="rpl-btn rpl-btn-primary rpl-btn-lg rpl-btn-block"
           >
             {loading ? t("signingIn") : t("signInNow")}
+            {!loading && <RplIcon name="arrowRight" size={18} />}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-muted-foreground">
+        <p className="mt-5 border-t border-border pt-4 text-center text-sm text-muted-foreground">
           {t("noAccount")}{" "}
           <Link
             href="/register"
-            className="font-semibold text-crimson-500 underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center px-1 font-bold text-crimson-500 underline-offset-4 hover:underline"
           >
             {t("register")}
           </Link>
         </p>
-      </section>
+        </div>
+      </motion.section>
 
-      {conflict && (
-        <DeviceLimitDialog
-          existingDevice={conflict}
-          onCancel={handleCancelSwap}
-          onSwap={handleSwap}
-          swapping={swapping}
-        />
-      )}
+      <AnimatePresence>
+        {conflict && (
+          <DeviceLimitDialog
+            key="device-limit-dialog"
+            existingDevice={conflict}
+            onCancel={handleCancelSwap}
+            onSwap={handleSwap}
+            swapping={swapping}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Login-success animation: the SuccessTick component (coded
           version of Coder's uploaded video, 2026-12-02). Mounted
           only on success, so it always plays from the beginning. */}
       {success && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background px-4">
-          <SuccessTick className="h-28 w-28" />
-          <p className="mt-5 text-center text-sm font-semibold text-foreground">
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-background px-4 pb-[env(safe-area-inset-bottom)]">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_50%_at_50%_40%,rgb(250_204_21/0.14),transparent_70%)]"
+          />
+          <SuccessTick className="relative h-28 w-28" />
+          <p className="relative mt-5 text-center text-base font-bold text-foreground">
             {t("loginSuccessRedirect")}
           </p>
         </div>

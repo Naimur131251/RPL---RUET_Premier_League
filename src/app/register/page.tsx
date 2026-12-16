@@ -3,7 +3,9 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { KeyRound, Mail, Phone, User, Eye, EyeOff } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import RplIcon from "@/components/icons/RplIcon";
+import { crossfade, fadeRise } from "@/components/motion/motion";
 import { authClient } from "@/lib/auth-client";
 import { emailCodeSchema, registerStep1Schema } from "@/lib/validations/auth";
 import { useLanguage } from "@/components/language/LanguageProvider";
@@ -119,24 +121,54 @@ export default function RegisterPage() {
     setInfo(t("newCodeSent"));
   }
 
-  const inputClass =
-    "w-full rounded-xl border border-border bg-background/80 px-4 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-crimson-500 focus:ring-2 focus:ring-crimson-500/20";
-  const labelClass =
-    "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-foreground/80";
-  const primaryButtonClass =
-    "w-full rounded-xl bg-crimson-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500 disabled:pointer-events-none disabled:opacity-60";
+  const inputClass = "rpl-input pl-11";
+  const labelClass = "rpl-label";
+  const primaryButtonClass = "rpl-btn rpl-btn-primary rpl-btn-lg rpl-btn-block";
 
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-10 sm:px-6">
-      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-xl">
-        <div className="p-6 sm:p-8">
-          <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            {t("registerTitle")}
-          </h1>
+    <main className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center overflow-hidden px-4 py-10 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-6">
+      {/* Hero ambience (decorative, both themes) */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgb(225_29_72/0.22),transparent_65%)]" />
+        <div className="absolute -bottom-28 -left-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgb(250_204_21/0.16),transparent_65%)]" />
+        <div className="absolute top-20 -left-20 h-44 w-44 rounded-full border border-border/50" />
+      </div>
+      <motion.section
+        variants={fadeRise}
+        initial="hidden"
+        animate="visible"
+        className="rpl-card relative overflow-hidden"
+      >
+        <div aria-hidden className="rpl-accent-rule" />
+        <div className="p-5 min-[400px]:p-6 sm:p-8">
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-navy-800 to-navy-950 text-gold-400 shadow-[var(--shadow-card)] ring-1 ring-gold-400/30">
+              <RplIcon name="trophy" size={22} />
+            </span>
+            <h1 className="rpl-title min-w-0">{t("registerTitle")}</h1>
+          </div>
+          {/* Step dots: details -> email code (existing stages only) */}
+          <div aria-hidden className="mt-5 flex items-center gap-2">
+            <span className="h-1.5 flex-1 rounded-full bg-crimson-600" />
+            <span
+              className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+                stage === "email-code" ? "bg-gold-400" : "bg-muted"
+              }`}
+            />
+          </div>
 
           {/* STAGE 1: DETAILS */}
+          <AnimatePresence mode="wait" initial={false}>
           {stage === "details" && (
-            <form onSubmit={handleDetails} className="mt-6 space-y-4">
+            <motion.form
+              key="details"
+              variants={crossfade}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              onSubmit={handleDetails}
+              className="mt-6 space-y-4"
+            >
               <p className="text-sm leading-relaxed text-muted-foreground">
                 {t("registerSubtitle")}
               </p>
@@ -146,10 +178,9 @@ export default function RegisterPage() {
                   {t("fullName")}
                 </label>
                 <div className="relative">
-                  <User
-                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden
-                  />
+                  <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                    <RplIcon name="user" size={18} />
+                  </span>
                   <input
                     id="name"
                     type="text"
@@ -157,7 +188,7 @@ export default function RegisterPage() {
                     placeholder={t("fullNamePlaceholder")}
                     value={name}
                     onChange={(event) => setName(event.target.value)}
-                    className={`${inputClass} pl-10`}
+                    className={inputClass}
                   />
                 </div>
               </div>
@@ -167,10 +198,9 @@ export default function RegisterPage() {
                   {t("phone")}
                 </label>
                 <div className="relative">
-                  <Phone
-                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden
-                  />
+                  <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                    <RplIcon name="phone" size={18} />
+                  </span>
                   <input
                     id="phone"
                     type="tel"
@@ -179,10 +209,10 @@ export default function RegisterPage() {
                     placeholder="01XXXXXXXXX"
                     value={phoneNumber}
                     onChange={(event) => setPhoneNumber(event.target.value)}
-                    className={`${inputClass} pl-10`}
+                    className={inputClass}
                   />
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="rpl-hint">
                   {t("registerPhoneHint")}
                 </p>
               </div>
@@ -192,10 +222,9 @@ export default function RegisterPage() {
                   {t("gmailAddress")}
                 </label>
                 <div className="relative">
-                  <Mail
-                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden
-                  />
+                  <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                    <RplIcon name="mail" size={18} />
+                  </span>
                   <input
                     id="email"
                     type="email"
@@ -203,7 +232,7 @@ export default function RegisterPage() {
                     placeholder="you@gmail.com"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    className={`${inputClass} pl-10`}
+                    className={inputClass}
                   />
                 </div>
               </div>
@@ -213,10 +242,9 @@ export default function RegisterPage() {
                   {t("pinWithDigits")}
                 </label>
                 <div className="relative">
-                  <KeyRound
-                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden
-                  />
+                  <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                    <RplIcon name="lock" size={18} />
+                  </span>
                   <input
                     id="pin"
                     type={showPin ? "text" : "password"}
@@ -226,29 +254,35 @@ export default function RegisterPage() {
                     maxLength={4}
                     value={pin}
                     onChange={(event) => setPin(event.target.value)}
-                    className={`${inputClass} pr-10 pl-10 tracking-widest`}
+                    className={`${inputClass} pr-14 tracking-widest`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPin((prev) => !prev)}
                     aria-label={showPin ? t("hidePin") : t("showPin")}
-                    className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition hover:text-foreground"
+                    className="rpl-icon-btn absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
                   >
                     {showPin ? (
-                      <EyeOff className="h-4 w-4" />
+                      <RplIcon name="eyeOff" size={18} />
                     ) : (
-                      <Eye className="h-4 w-4" />
+                      <RplIcon name="eye" size={18} />
                     )}
                   </button>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="rpl-hint">
                   {t("pinRememberHint")}
                 </p>
               </div>
 
               {error && (
-                <p className="rounded-xl border border-status-red/30 bg-status-red/10 px-4 py-3 text-sm text-status-red">
-                  {error}
+                <p
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-2xl border border-status-red/40 bg-status-red/10 px-4 py-3 text-sm font-medium leading-relaxed text-status-red"
+                >
+                  <span className="mt-0.5 shrink-0">
+                    <RplIcon name="alert" size={16} />
+                  </span>
+                  <span className="min-w-0">{error}</span>
                 </p>
               )}
 
@@ -258,16 +292,30 @@ export default function RegisterPage() {
                 className={primaryButtonClass}
               >
                 {loading ? t("sendingCode") : t("sendVerificationCode")}
+                {!loading && <RplIcon name="mail" size={18} />}
               </button>
-            </form>
+            </motion.form>
           )}
 
           {/* STAGE 1.5: EMAIL OTP VERIFICATION */}
           {stage === "email-code" && (
-            <form onSubmit={handleVerifyEmail} className="mt-6 space-y-4">
-              <div className="rounded-2xl border border-border bg-background/50 px-4 py-3.5 text-sm leading-relaxed">
-                <span className="font-bold text-foreground">{email}</span>{" "}
-                {t("regCodeSentBody")}
+            <motion.form
+              key="email-code"
+              variants={crossfade}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              onSubmit={handleVerifyEmail}
+              className="mt-6 space-y-4"
+            >
+              <div className="flex items-start gap-3 rounded-2xl border border-gold-400/40 bg-gold-400/10 px-4 py-3.5 text-sm leading-relaxed">
+                <span className="mt-0.5 shrink-0 text-crimson-500 dark:text-gold-400">
+                  <RplIcon name="mail" size={18} />
+                </span>
+                <p className="min-w-0 break-words">
+                  <span className="font-bold text-foreground">{email}</span>{" "}
+                  {t("regCodeSentBody")}
+                </p>
               </div>
 
               <div>
@@ -276,7 +324,7 @@ export default function RegisterPage() {
                 </label>
 
                 <div
-                  className="mt-2.5 grid grid-cols-6 gap-2 sm:gap-3"
+                  className="mt-2.5 grid grid-cols-6 gap-1.5 min-[400px]:gap-2 sm:gap-3"
                   onPaste={(e) => {
                     e.preventDefault();
                     const pasted = e.clipboardData
@@ -342,10 +390,10 @@ export default function RegisterPage() {
                               ?.focus();
                           }
                         }}
-                        className={`h-16 w-full rounded-2xl border-2 bg-background/80 text-center font-mono text-2xl font-extrabold text-foreground outline-none transition-all sm:h-20 sm:text-3xl ${
+                        className={`h-14 w-full min-w-0 rounded-2xl border-2 text-center text-xl font-black tabular-nums text-foreground outline-none transition-colors duration-200 min-[400px]:h-16 min-[400px]:text-2xl sm:h-[4.5rem] sm:text-3xl ${
                           digit
-                            ? "border-gold-400 bg-card shadow-sm shadow-gold-400/10"
-                            : "border-border focus:border-crimson-500 focus:bg-card focus:ring-2 focus:ring-crimson-500/20"
+                            ? "border-gold-400 bg-gold-400/10"
+                            : "border-border bg-card focus:border-crimson-500 focus:ring-4 focus:ring-crimson-500/15"
                         }`}
                       />
                     );
@@ -354,13 +402,25 @@ export default function RegisterPage() {
               </div>
 
               {info && (
-                <p className="rounded-xl border border-status-green/30 bg-status-green/10 px-4 py-3 text-sm text-status-green">
-                  {info}
+                <p
+                  role="status"
+                  className="flex items-start gap-2.5 rounded-2xl border border-status-green/40 bg-status-green/10 px-4 py-3 text-sm font-medium leading-relaxed text-status-green"
+                >
+                  <span className="mt-0.5 shrink-0">
+                    <RplIcon name="check" size={16} />
+                  </span>
+                  <span className="min-w-0">{info}</span>
                 </p>
               )}
               {error && (
-                <p className="rounded-xl border border-status-red/30 bg-status-red/10 px-4 py-3 text-sm text-status-red">
-                  {error}
+                <p
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-2xl border border-status-red/40 bg-status-red/10 px-4 py-3 text-sm font-medium leading-relaxed text-status-red"
+                >
+                  <span className="mt-0.5 shrink-0">
+                    <RplIcon name="alert" size={16} />
+                  </span>
+                  <span className="min-w-0">{error}</span>
                 </p>
               )}
 
@@ -370,6 +430,7 @@ export default function RegisterPage() {
                 className={primaryButtonClass}
               >
                 {loading ? t("verifying") : t("verifyCodeButton")}
+                {!loading && <RplIcon name="check" size={18} />}
               </button>
 
               <div className="text-center">
@@ -377,32 +438,33 @@ export default function RegisterPage() {
                   type="button"
                   onClick={handleResendCode}
                   disabled={loading}
-                  className="text-xs font-semibold text-muted-foreground underline-offset-4 transition hover:text-crimson-500 hover:underline disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-muted-foreground underline-offset-4 transition hover:text-crimson-500 hover:underline disabled:opacity-60"
                 >
                   {t("resendCode")}
                 </button>
               </div>
 
-              <div className="rounded-xl border border-status-amber/40 bg-status-amber/10 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+              <div className="rounded-2xl border border-status-amber/40 bg-status-amber/10 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
                 <span className="font-semibold text-status-amber">
                   {t("devModeLabel")}
                 </span>{" "}
                 {t("regDevMailNote")}
               </div>
-            </form>
+            </motion.form>
           )}
+          </AnimatePresence>
 
-          <p className="mt-6 border-t border-border/60 pt-5 text-center text-sm text-muted-foreground">
+          <p className="mt-5 border-t border-border pt-4 text-center text-sm text-muted-foreground">
             {t("alreadyHaveAccount")}{" "}
             <Link
               href="/login"
-              className="font-semibold text-crimson-500 underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center px-1 font-bold text-crimson-500 underline-offset-4 hover:underline"
             >
               {t("signInNow")}
             </Link>
           </p>
         </div>
-      </section>
+      </motion.section>
     </main>
   );
 }

@@ -9,7 +9,10 @@ import {
 } from "@/lib/admin-api";
 import SettingsPanel from "@/components/settings/SettingsPanel";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import { PageTitle, QueryState, Section, errorMessage } from "../shared";
+import { QueryState, errorMessage } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon, { type RplIconName } from "@/components/icons/RplIcon";
+import { OpsHeader, OpsSection } from "./ops-ui";
 import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
 
 /**
@@ -27,7 +30,7 @@ import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
  * flow and cannot be changed here.
  */
 export default function AdminSettingsClient() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const { data, isPending, error } = useQuery({
     queryKey: ["admin-settings"],
@@ -36,14 +39,18 @@ export default function AdminSettingsClient() {
 
   return (
     <>
-      <PageTitle>{t("systemSettings")}</PageTitle>
+      <OpsHeader
+        icon="settings"
+        eyebrow={roleLabel("admin", lang)}
+        title={t("systemSettings")}
+      />
       <QueryState isPending={isPending} error={error}>
         {data && <SettingsForm initial={data.settings} />}
       </QueryState>
 
-      <Section title={t("personalSettings")}>
+      <OpsSection title={t("personalSettings")} icon="user">
         <SettingsPanel />
-      </Section>
+      </OpsSection>
     </>
   );
 }
@@ -117,7 +124,7 @@ function SettingsForm({ initial }: { initial: AdminSettings }) {
         mutation.mutate();
       }}
     >
-          <SettingsSection title={t("generalSettings")}>
+          <SettingsSection icon="settings" title={t("generalSettings")}>
             <TextField
               label={t("platformName")}
               value={platformName}
@@ -131,7 +138,7 @@ function SettingsForm({ initial }: { initial: AdminSettings }) {
             />
           </SettingsSection>
 
-          <SettingsSection title={t("tournamentSettings")}>
+          <SettingsSection icon="trophy" title={t("tournamentSettings")}>
             <TextField
               label={t("defaultMaxTeams")}
               value={defaultMaxTeams}
@@ -145,7 +152,7 @@ function SettingsForm({ initial }: { initial: AdminSettings }) {
             />
           </SettingsSection>
 
-          <SettingsSection title={t("registrationSettings")}>
+          <SettingsSection icon="clipboard" title={t("registrationSettings")}>
             <CheckField
               label={t("requireTeamApproval")}
               checked={requireTeamApproval}
@@ -153,7 +160,7 @@ function SettingsForm({ initial }: { initial: AdminSettings }) {
             />
           </SettingsSection>
 
-          <SettingsSection title={t("notificationSettings")}>
+          <SettingsSection icon="bell" title={t("notificationSettings")}>
             <CheckField
               label={t("emailOnRegistration")}
               checked={emailOnRegistration}
@@ -161,7 +168,7 @@ function SettingsForm({ initial }: { initial: AdminSettings }) {
             />
           </SettingsSection>
 
-          <SettingsSection title={t("securitySettings")}>
+          <SettingsSection icon="lock" title={t("securitySettings")}>
             <TextField
               label={t("sessionTimeoutHours")}
               value={sessionTimeoutHours}
@@ -169,11 +176,15 @@ function SettingsForm({ initial }: { initial: AdminSettings }) {
               type="number"
             />
             <div>
-              <span className="mb-1.5 block text-sm font-semibold">
+              <span className="rpl-label">
                 {t("maxDevicesPerUser")}
               </span>
-              <p className="rounded-xl bg-card-elevated px-4 py-2.5 text-sm">
-                <strong>2</strong>
+              <p className="rounded-2xl bg-muted px-4 py-3 text-sm">
+                <span className="flex items-center gap-2">
+                  <RplIcon name="monitor" size={16} />
+                  <RplIcon name="smartphone" size={16} />
+                  <strong className="tabular-nums">2</strong>
+                </span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
                   {t("maxDevicesNote")}
                 </span>
@@ -182,14 +193,18 @@ function SettingsForm({ initial }: { initial: AdminSettings }) {
           </SettingsSection>
 
           <FeedbackBanner feedback={feedback} />
-          <p className="text-xs text-muted-foreground">
+          <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+            <span className="mt-0.5 shrink-0" aria-hidden>
+              <RplIcon name="info" size={16} />
+            </span>
             {t("settingsStoredNote")}
           </p>
       <button
         type="submit"
         disabled={mutation.isPending}
-        className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+        className="rpl-btn rpl-btn-primary"
       >
+        <RplIcon name="save" size={18} />
         {t("save")}
       </button>
     </form>
@@ -201,15 +216,25 @@ function str(value: unknown): string {
 }
 
 function SettingsSection({
+  icon,
   title,
   children,
 }: {
+  icon: RplIconName;
   title: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-border bg-card p-6 shadow">
-      <h2 className="text-lg font-bold">{title}</h2>
+    <section className="rpl-card rpl-card-pad">
+      <h2 className="flex items-center gap-2.5 text-lg font-bold">
+        <span
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-crimson-600 dark:text-gold-400"
+          aria-hidden
+        >
+          <RplIcon name={icon} size={18} />
+        </span>
+        {title}
+      </h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">{children}</div>
     </section>
   );
@@ -228,7 +253,7 @@ function TextField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-semibold">{label}</span>
+      <span className="rpl-label">{label}</span>
       <input
         type={type}
         value={value}
@@ -249,14 +274,20 @@ function CheckField({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <label className="flex items-center gap-3 rounded-xl bg-card-elevated px-4 py-3 text-sm">
+    <label
+      className={`flex min-h-11 cursor-pointer items-center gap-3 self-start rounded-2xl border px-4 py-3 text-sm transition ${
+        checked
+          ? "border-gold-500/60 bg-gold-400/10 dark:border-gold-400/50"
+          : "border-transparent bg-muted hover:border-border"
+      }`}
+    >
       <input
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4"
+        className="h-5 w-5 shrink-0 accent-[#d91e2a]"
       />
-      <span className="font-medium">{label}</span>
+      <span className="font-semibold">{label}</span>
     </label>
   );
 }

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { PublicResult } from "@/lib/public-api";
+import { Reveal } from "@/components/motion/Reveal";
 import { DbNotConfiguredNotice, ErrorState } from "./EmptyState";
 
 /**
@@ -29,12 +30,20 @@ export function SectionShell({
   children: ReactNode;
 }) {
   return (
-    <section className="mt-10">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
+    <Reveal className="rpl-section min-w-0">
+      <section>
+        <div className="rpl-section-head">
+          <h2 className="flex min-w-0 items-center gap-2.5">
+            <span
+              className="h-6 w-1 shrink-0 rounded-full bg-linear-to-b from-crimson-600 to-gold-400"
+              aria-hidden
+            />
+            <span className="rpl-section-title break-words">{title}</span>
+          </h2>
+          {action}
+        </div>
+        {children}
+      </section>
+    </Reveal>
   );
 }

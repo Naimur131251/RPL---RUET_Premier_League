@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
+import RplIcon from "@/components/icons/RplIcon";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   cancelSquadRequest,
@@ -63,7 +65,7 @@ function CategoryChip({ value }: { value: string | null | undefined }) {
   const letter = categoryOf(value);
   if (!letter) return null;
   return (
-    <span className="shrink-0 rounded-md bg-gold-400 px-1.5 py-0.5 text-[11px] font-black text-navy-950">
+    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gold-400 text-xs font-black text-navy-950 shadow-[var(--shadow-card)]">
       {letter}
     </span>
   );
@@ -231,35 +233,40 @@ function SquadManager({ teamId }: { teamId: string }) {
     return (
       <div
         key={p.id}
-        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 ${
+        className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-border bg-card-elevated px-3.5 py-2.5 sm:px-4 ${
           rel === "requested" ? "opacity-60" : ""
         }`}
       >
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy-900 text-xs font-black text-gold-400 ring-1 ring-gold-400/30">
+            {(p.name ?? "?").slice(0, 2).toUpperCase()}
+          </span>
           <div className="min-w-0">
-            <p className="truncate font-semibold">{p.name}</p>
+            <p className="flex items-center gap-2 font-bold leading-snug">
+              <span className="truncate">{p.name}</span>
+              <CategoryChip value={p.category} />
+            </p>
             <p className="text-xs text-muted-foreground">{p.position ?? "—"}</p>
           </div>
-          <CategoryChip value={p.category} />
         </div>
         {rel === "free" &&
           (sectionFull ? (
-            <span className="flex items-center gap-2">
-              <span className="rounded-full bg-status-green px-2.5 py-0.5 text-xs font-semibold text-white">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="rpl-badge rpl-badge-green">
                 {t("freePlayer")}
               </span>
               <button
                 type="button"
                 disabled
                 title={t("categoryFull")}
-                className="cursor-not-allowed rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold opacity-50"
+                className="rpl-btn rpl-btn-outline cursor-not-allowed px-4 opacity-50"
               >
                 {t("requestAdd")}
               </button>
             </span>
           ) : (
-            <span className="flex items-center gap-2">
-              <span className="rounded-full bg-status-green px-2.5 py-0.5 text-xs font-semibold text-white">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="rpl-badge rpl-badge-green">
                 {t("freePlayer")}
               </span>
               <button
@@ -269,39 +276,43 @@ function SquadManager({ teamId }: { teamId: string }) {
                   setFeedback(null);
                   requestMutation.mutate(p.id);
                 }}
-                className="rounded-full bg-crimson-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+                className="rpl-btn rpl-btn-primary px-4"
               >
+                <RplIcon name="plus" size={16} />
                 {t("requestAdd")}
               </button>
             </span>
           ))}
         {rel === "requested" && (
-          <span className="flex items-center gap-2">
+          <span className="flex flex-wrap items-center gap-2">
             <StatusBadge status="pending" />
             <button
               type="button"
               disabled
-              className="cursor-not-allowed rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold opacity-50"
+              className="rpl-btn rpl-btn-outline cursor-not-allowed px-4 opacity-50"
             >
               {t("requested")}
             </button>
           </span>
         )}
         {rel === "own" && (
-          <span className="rounded-full bg-card-elevated px-2.5 py-0.5 text-xs font-semibold">
+          <span className="rpl-badge rpl-badge-gold">
+            <RplIcon name="check" size={16} />
             {t("inYourTeam")}
           </span>
         )}
         {rel === "other" && (
-          <span className="flex items-center gap-2">
-            <span className="rounded-full bg-status-amber px-2.5 py-0.5 text-xs font-semibold text-white">
-              {t("inAnotherTeam")}: {p.teamName ?? "—"}
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="rpl-badge rpl-badge-amber max-w-full">
+              <span className="truncate">
+                {t("inAnotherTeam")}: {p.teamName ?? "—"}
+              </span>
             </span>
             <button
               type="button"
               disabled
               title={t("onlyAdminCanSwitch")}
-              className="cursor-not-allowed rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold opacity-50"
+              className="rpl-btn rpl-btn-outline cursor-not-allowed px-4 opacity-50"
             >
               {t("requestAdd")}
             </button>
@@ -313,7 +324,7 @@ function SquadManager({ teamId }: { teamId: string }) {
 
   return (
     <>
-      <Section title={`${t("roster")} (${squad.length})`}>
+      <Section title={`${t("roster")} (${squad.length})`} icon="users">
         {squadQuery.isPending ? (
           <TableSkeleton rows={4} />
         ) : squad.length ? (
@@ -321,7 +332,7 @@ function SquadManager({ teamId }: { teamId: string }) {
             {squad.map((member) => (
               <div
                 key={member.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3"
+                className="rpl-card flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-5"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   {member.image ? (
@@ -329,10 +340,10 @@ function SquadManager({ teamId }: { teamId: string }) {
                     <img
                       src={member.image}
                       alt={member.name ?? ""}
-                      className="h-9 w-9 rounded-full object-cover"
+                      className="h-11 w-11 shrink-0 rounded-full border-2 border-border object-cover"
                     />
                   ) : (
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-navy-900 text-xs font-bold text-gold-400">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy-900 text-xs font-black text-gold-400 ring-1 ring-gold-400/30">
                       {(member.name ?? "?").slice(0, 2).toUpperCase()}
                     </span>
                   )}
@@ -349,8 +360,9 @@ function SquadManager({ teamId }: { teamId: string }) {
                 <button
                   type="button"
                   onClick={() => setPendingRemove(member)}
-                  className="rounded-full border border-status-red/50 px-3.5 py-1.5 text-xs font-semibold text-status-red transition hover:bg-status-red hover:text-white"
+                  className="rpl-btn rpl-btn-danger px-4"
                 >
+                  <RplIcon name="trash" size={16} />
                   {t("remove")}
                 </button>
               </div>
@@ -363,6 +375,7 @@ function SquadManager({ teamId }: { teamId: string }) {
 
       <Section
         title={`${t("pendingRequestsTitle")} (${pendingRequests.length})`}
+        icon="timer"
       >
         {requestsQuery.isPending ? (
           <TableSkeleton rows={2} />
@@ -382,25 +395,36 @@ function SquadManager({ teamId }: { teamId: string }) {
         )}
       </Section>
 
-      <Section title={t("addPlayer")}>
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("searchPlayers")}
-          aria-label={t("searchPlayers")}
-          className="w-full max-w-md rounded-xl border border-border bg-card px-4 py-2.5 text-sm outline-none transition focus:border-gold-400"
-        />
+      <Section title={t("addPlayer")} icon="search">
+        <div className="relative max-w-md">
+          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+            <RplIcon name="search" size={18} />
+          </span>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t("searchPlayers")}
+            aria-label={t("searchPlayers")}
+            className="rpl-input pl-11"
+          />
+        </div>
         {feedback && (
           <p
-            className={`mt-3 rounded-xl px-4 py-3 text-sm ${
+            className={`mt-3 flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium leading-relaxed ${
               feedback.kind === "ok"
-                ? "bg-status-green/10 text-status-green"
-                : "bg-status-red/10 text-status-red"
+                ? "border-status-green/40 bg-status-green/10 text-status-green"
+                : "border-status-red/40 bg-status-red/10 text-status-red"
             }`}
             role="status"
           >
-            {feedback.text}
+            <span className="mt-0.5 shrink-0">
+              <RplIcon
+                name={feedback.kind === "ok" ? "check" : "alert"}
+                size={16}
+              />
+            </span>
+            <span className="min-w-0">{feedback.text}</span>
           </p>
         )}
         <div className="mt-4 space-y-5">
@@ -413,38 +437,97 @@ function SquadManager({ teamId }: { teamId: string }) {
                 : 0;
               const full = group.letter !== null && used >= categoryLimit;
               return (
-                <div key={group.letter ?? "others"}>
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <h4 className="text-sm font-bold">
+                <motion.div
+                  key={group.letter ?? "others"}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                  className={`rpl-card p-4 sm:p-5 ${full ? "border-status-red/40" : ""}`}
+                >
+                  <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    {group.letter ? (
+                      <span
+                        aria-hidden
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-black ${
+                          full
+                            ? "bg-status-red/10 text-status-red"
+                            : "bg-gold-400 text-navy-950"
+                        }`}
+                      >
+                        {group.letter}
+                      </span>
+                    ) : (
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                        <RplIcon name="users" size={18} />
+                      </span>
+                    )}
+                    <h4 className="text-base font-bold">
                       {group.letter
                         ? `${t("category")} ${group.letter}`
                         : t("others")}
                     </h4>
                     {group.letter && (
-                      <span className="text-xs text-muted-foreground">
-                        {t("categoryQuota")
-                          .replace("{count}", String(used))
-                          .replace("{limit}", String(categoryLimit))}
-                      </span>
+                      <>
+                        {/* Quota pips: filled = used (members + pending) */}
+                        <span aria-hidden className="flex items-center gap-1.5">
+                          {Array.from({ length: categoryLimit }).map(
+                            (_, i) => (
+                              <span
+                                key={i}
+                                className={`h-2.5 w-2.5 rounded-full ${
+                                  i < used
+                                    ? full
+                                      ? "bg-status-red"
+                                      : "bg-gold-400 ring-1 ring-gold-500/50"
+                                    : "bg-muted ring-1 ring-border"
+                                }`}
+                              />
+                            ),
+                          )}
+                        </span>
+                        <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+                          {t("categoryQuota")
+                            .replace("{count}", String(used))
+                            .replace("{limit}", String(categoryLimit))}
+                        </span>
+                      </>
                     )}
                     {full && (
-                      <span className="rounded-full bg-status-red px-2.5 py-0.5 text-xs font-semibold text-white">
+                      <span className="rpl-badge rpl-badge-crimson">
                         {t("categoryFull")}
                       </span>
                     )}
                   </div>
+                  {group.letter && (
+                    <div
+                      aria-hidden
+                      className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted"
+                    >
+                      <div
+                        className={`h-full rounded-full ${
+                          full ? "bg-status-red" : "bg-gold-400"
+                        }`}
+                        style={{
+                          width: `${Math.min(100, (used / Math.max(1, categoryLimit)) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                  )}
                   <div className={`space-y-2 ${full ? "opacity-60" : ""}`}>
                     {group.players.map((p) => playerRow(p, full))}
                   </div>
-                </div>
+                </motion.div>
               );
             })
           ) : (
             <EmptyState message={t("emptyRoster")} />
           )}
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">
-          {t("squadApprovalNote")}
+        <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+          <span className="mt-0.5 shrink-0 text-crimson-500 dark:text-gold-400">
+            <RplIcon name="info" size={16} />
+          </span>
+          <span className="min-w-0">{t("squadApprovalNote")}</span>
         </p>
       </Section>
 
@@ -477,17 +560,17 @@ function PendingRequestRow({
   const { t } = useLanguage();
   const player = request.player;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-card px-4 py-3 opacity-70">
+    <div className="rpl-card flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-dashed px-4 py-3 opacity-75 sm:px-5">
       <div className="flex min-w-0 items-center gap-3">
         {player?.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={player.image}
             alt={player.name ?? ""}
-            className="h-9 w-9 rounded-full object-cover grayscale"
+            className="h-11 w-11 shrink-0 rounded-full border-2 border-border object-cover grayscale"
           />
         ) : (
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-card-elevated text-xs font-bold text-muted-foreground">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-black text-muted-foreground">
             {(player?.name ?? "?").slice(0, 2).toUpperCase()}
           </span>
         )}
@@ -501,13 +584,13 @@ function PendingRequestRow({
           </p>
         </div>
       </div>
-      <span className="flex items-center gap-2">
+      <span className="flex flex-wrap items-center gap-2">
         <StatusBadge status={request.status} />
         <button
           type="button"
           disabled={busy}
           onClick={onCancel}
-          className="rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold transition hover:border-status-red hover:text-status-red disabled:opacity-60"
+          className="rpl-btn rpl-btn-outline px-4 hover:border-status-red/60 hover:text-status-red"
         >
           {t("cancelRequest")}
         </button>

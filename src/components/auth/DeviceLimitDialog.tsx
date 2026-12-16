@@ -1,6 +1,8 @@
 "use client";
 
-import { MonitorSmartphone } from "lucide-react";
+import { motion } from "framer-motion";
+import RplIcon from "@/components/icons/RplIcon";
+import { overlayFade, sheetUp } from "@/components/motion/motion";
 import type { ExistingDevice } from "@/lib/api";
 import { useLanguage } from "@/components/language/LanguageProvider";
 
@@ -41,43 +43,70 @@ export default function DeviceLimitDialog({
     : null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
+    <motion.div
+      variants={overlayFade}
+      initial="hidden"
+      animate="visible"
+      exit="exit"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/70 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="device-limit-title"
     >
-      <section className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl sm:p-8">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-status-amber/15 text-status-amber">
-            <MonitorSmartphone className="h-5 w-5" aria-hidden />
+      <motion.section
+        variants={sheetUp}
+        initial="hidden"
+        animate="visible"
+        exit="exit"
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[24px] border border-border bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-pop)] sm:rounded-[24px] sm:p-7"
+      >
+        <div
+          aria-hidden
+          className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-muted-foreground/35 sm:hidden"
+        />
+        <div className="flex items-center gap-3.5">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-status-amber/15 text-status-amber ring-1 ring-inset ring-status-amber/30">
+            <RplIcon name="smartphone" size={22} />
           </span>
-          <h2 id="device-limit-title" className="text-lg font-bold">
+          <h2
+            id="device-limit-title"
+            className="min-w-0 text-lg font-extrabold leading-snug text-foreground sm:text-xl"
+          >
             {t("deviceLimitTitle")}
           </h2>
         </div>
 
-        <p className="mt-4 text-sm text-muted-foreground">
+        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
           {t("deviceLimitBody").replace("{deviceType}", deviceTypeLabel)}
         </p>
-        <div className="mt-3 rounded-xl bg-card-elevated px-4 py-3 text-sm">
-          <p className="font-semibold">{existingDevice.deviceName}</p>
-          {lastActive && (
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {t("lastActiveLabel")} {lastActive}
-            </p>
-          )}
+        <div className="mt-3.5 flex items-center gap-3 rounded-2xl border border-border/70 bg-muted/60 px-4 py-3.5 text-sm">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-gold-400 ring-1 ring-inset ring-navy-700">
+            <RplIcon
+              name={existingDevice.deviceType === "phone" ? "smartphone" : "monitor"}
+              size={18}
+            />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate font-bold leading-snug text-foreground">
+              {existingDevice.deviceName}
+            </span>
+            {lastActive && (
+              <span className="mt-0.5 block text-xs leading-snug tabular-nums text-muted-foreground">
+                {t("lastActiveLabel")} {lastActive}
+              </span>
+            )}
+          </span>
         </div>
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className="mt-3.5 text-sm leading-relaxed text-muted-foreground">
           {t("deviceLimitExplain")}
         </p>
 
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:gap-3">
           <button
             type="button"
             onClick={onCancel}
             disabled={swapping}
-            className="flex-1 rounded-full border border-border px-4 py-2.5 text-sm font-semibold transition hover:bg-card-elevated disabled:opacity-60"
+            className="rpl-btn rpl-btn-outline flex-1"
           >
             {t("cancel")}
           </button>
@@ -85,12 +114,12 @@ export default function DeviceLimitDialog({
             type="button"
             onClick={onSwap}
             disabled={swapping}
-            className="flex-1 rounded-full bg-crimson-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+            className="rpl-btn rpl-btn-primary flex-1"
           >
             {swapping ? t("swappingLabel") : t("swapLoginHere")}
           </button>
         </div>
-      </section>
-    </div>
+      </motion.section>
+    </motion.div>
   );
 }

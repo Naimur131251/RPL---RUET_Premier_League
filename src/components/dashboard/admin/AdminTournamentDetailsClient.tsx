@@ -26,14 +26,12 @@ import { EmptyState } from "@/components/public/EmptyState";
 import { PublicResultNotice } from "@/components/public/PublicResultNotice";
 import { formatDate } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import {
-  PageTitle,
-  QueryState,
-  ResultsList,
-  StatCard,
-  errorMessage,
-} from "../shared";
-import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
+import { QueryState, ResultsList, errorMessage } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon, { type RplIconName } from "@/components/icons/RplIcon";
+import { Stagger, StaggerItem } from "@/components/motion/Reveal";
+import { OpsHeader, OpsModal, OpsStat } from "./ops-ui";
+import { FeedbackBanner, type Feedback } from "./dialogs";
 import type { DashboardResult } from "@/lib/core-api";
 
 type Tab = "overview" | "applications" | "matches" | "results" | "standings";
@@ -113,30 +111,45 @@ export default function AdminTournamentDetailsClient({ id }: { id: string }) {
   const standings =
     standingsResult?.kind === "ok" ? standingsResult.data.standings : [];
 
-  const tabs: { key: Tab; label: string }[] = [
-    { key: "overview", label: t("overview") },
-    { key: "applications", label: t("applications") },
-    { key: "matches", label: t("matches") },
-    { key: "results", label: t("results") },
-    { key: "standings", label: t("standings") },
+  const tabs: { key: Tab; label: string; icon: RplIconName }[] = [
+    { key: "overview", label: t("overview"), icon: "info" },
+    { key: "applications", label: t("applications"), icon: "clipboard" },
+    { key: "matches", label: t("matches"), icon: "calendar" },
+    { key: "results", label: t("results"), icon: "results" },
+    { key: "standings", label: t("standings"), icon: "standings" },
   ];
 
   return (
     <>
       <Link
         href="/admin/tournaments"
-        className="text-sm font-semibold text-muted-foreground transition hover:text-gold-500"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted-foreground transition hover:text-crimson-600 dark:hover:text-gold-400"
       >
-        ← {t("backToTournaments")}
+        <span className="rotate-180" aria-hidden>
+          <RplIcon name="arrowRight" size={16} />
+        </span>
+        {t("backToTournaments")}
       </Link>
-      <div className="mt-3">
-        <PageTitle>{t("tournamentManagement")}</PageTitle>
+      <div className="mt-2">
+        <OpsHeader
+          icon="trophy"
+          eyebrow={roleLabel("admin", lang)}
+          title={t("tournamentManagement")}
+        />
       </div>
       <QueryState isPending={isPending} error={error}>
         {tournament && (
           <>
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-extrabold">{tournament.name}</h2>
+            <div className="rpl-hero mt-5 flex flex-wrap items-center gap-3 px-5 py-4 sm:px-6">
+              <span
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gold-400 text-navy-950"
+                aria-hidden
+              >
+                <RplIcon name="trophy" size={20} />
+              </span>
+              <h2 className="min-w-0 text-xl font-extrabold leading-tight sm:text-2xl">
+                {tournament.name}
+              </h2>
               <StatusBadge status={tournament.status} />
             </div>
 
@@ -152,12 +165,13 @@ export default function AdminTournamentDetailsClient({ id }: { id: string }) {
                   role="tab"
                   aria-selected={tab === item.key}
                   onClick={() => setTab(item.key)}
-                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                  className={`rpl-chip ${
                     tab === item.key
-                      ? "bg-gold-400 text-navy-950"
-                      : "border border-border bg-card hover:border-gold-400"
+                      ? "border-gold-400 bg-gold-400 font-bold text-navy-950 hover:bg-gold-500"
+                      : ""
                   }`}
                 >
+                  <RplIcon name={item.icon} size={16} />
                   {item.label}
                 </button>
               ))}
@@ -165,25 +179,21 @@ export default function AdminTournamentDetailsClient({ id }: { id: string }) {
 
             {tab === "overview" && (
               <div className="mt-6 space-y-6">
-                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                  <StatCard
-                    label={t("participatingTeams")}
-                    value={tournament.approvedTeamsCount}
-                  />
-                  <StatCard
-                    label={t("matchesCount")}
-                    value={tournament.matchesCount}
-                  />
-                  <StatCard
-                    label={t("maxTeams")}
-                    value={tournament.maxTeams ?? "—"}
-                  />
-                  <StatCard
-                    label={t("category")}
-                    value={tournament.category ?? "—"}
-                  />
-                </div>
-                <section className="rounded-2xl border border-border bg-card p-6 shadow">
+                <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                  <StaggerItem>
+                    <OpsStat icon="shield" label={t("participatingTeams")} value={tournament.approvedTeamsCount} />
+                  </StaggerItem>
+                  <StaggerItem>
+                    <OpsStat icon="calendar" label={t("matchesCount")} value={tournament.matchesCount} />
+                  </StaggerItem>
+                  <StaggerItem>
+                    <OpsStat icon="users" label={t("maxTeams")} value={tournament.maxTeams ?? "—"} />
+                  </StaggerItem>
+                  <StaggerItem>
+                    <OpsStat icon="award" label={t("category")} value={tournament.category ?? "—"} />
+                  </StaggerItem>
+                </Stagger>
+                <section className="rpl-card rpl-card-pad">
                   <dl className="grid gap-x-8 gap-y-2.5 text-sm sm:grid-cols-2">
                     {[
                       [t("startDate"), formatDate(tournament.startDate, lang)],
@@ -215,16 +225,16 @@ export default function AdminTournamentDetailsClient({ id }: { id: string }) {
                     ))}
                   </dl>
                 </section>
-                <section className="rounded-2xl border border-border bg-card p-6 shadow">
+                <section className="rpl-card rpl-card-pad">
                   <h3 className="font-bold">{t("applicationCounts")}</h3>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {APP_STATUSES.map((s) => (
                       <span
                         key={s}
-                        className="inline-flex items-center gap-2 rounded-full bg-card-elevated px-3 py-1.5 text-sm"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-muted px-3.5 py-1.5 text-sm"
                       >
                         <StatusBadge status={s} />
-                        <strong>
+                        <strong className="tabular-nums">
                           {applications.filter((a) => a.status === s).length}
                         </strong>
                       </span>
@@ -236,7 +246,7 @@ export default function AdminTournamentDetailsClient({ id }: { id: string }) {
 
             {tab === "applications" && (
               <div className="mt-6 space-y-4">
-                <section className="rounded-2xl border border-border bg-card p-5 shadow">
+                <section className="rpl-card rpl-card-pad">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="font-bold">{t("applications")}</h3>
@@ -255,17 +265,15 @@ export default function AdminTournamentDetailsClient({ id }: { id: string }) {
                         setSwitchFeedback(null);
                         toggleMutation.mutate(!tournament.applicationsOpen);
                       }}
-                      className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-60 ${
+                      className={`relative h-11 w-[4.5rem] shrink-0 rounded-full border transition disabled:opacity-60 ${
                         tournament.applicationsOpen
-                          ? "bg-status-green"
-                          : "bg-muted"
+                          ? "border-status-green bg-status-green"
+                          : "border-border bg-muted"
                       }`}
                     >
                       <span
-                        className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
-                          tournament.applicationsOpen
-                            ? "left-6"
-                            : "left-1"
+                        className={`absolute left-1.5 top-1/2 h-8 w-8 -translate-y-1/2 rounded-full bg-white shadow transition-transform duration-200 ${
+                          tournament.applicationsOpen ? "translate-x-8" : ""
                         }`}
                       />
                     </button>
@@ -374,18 +382,18 @@ function ApplicationRow({
       decision: "approved",
       labelKey: "approveApplication",
       className:
-        "border-status-green/50 text-status-green hover:bg-status-green hover:text-white",
+        "border-status-green/50 text-[#15803d] hover:bg-status-green hover:text-white dark:text-[#4ade80] dark:hover:text-white",
     },
     {
       decision: "rejected",
       labelKey: "rejectApplication",
       className:
-        "border-status-red/50 text-status-red hover:bg-status-red hover:text-white",
+        "border-status-red/50 text-status-red hover:bg-status-red hover:text-white dark:text-[#fb7185] dark:hover:text-white",
     },
   ];
 
   return (
-    <article className="rounded-2xl border border-border bg-card p-5 shadow">
+    <article className="rpl-card rpl-card-pad">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-bold">{application.teamName ?? "—"}</h3>
@@ -416,7 +424,7 @@ function ApplicationRow({
                 setFeedback(null);
                 setDecision(btn.decision);
               }}
-              className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${btn.className}`}
+              className={`rpl-btn border px-4 ${btn.className}`}
             >
               {t(btn.labelKey)}
             </button>
@@ -425,13 +433,8 @@ function ApplicationRow({
       )}
 
       {decision && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl">
-            <h3 className="text-lg font-bold">
+        <OpsModal labelledBy="application-decision-title">
+            <h3 id="application-decision-title" className="text-lg font-bold">
               {decision === "approved"
                 ? t("approveConfirm")
                 : t("rejectConfirm")}
@@ -440,7 +443,7 @@ function ApplicationRow({
               {application.teamName ?? "—"}
             </p>
             <label className="mt-4 block">
-              <span className="mb-1.5 block text-sm font-semibold">
+              <span className="rpl-label">
                 {t("decisionReason")}
               </span>
               <textarea
@@ -448,7 +451,7 @@ function ApplicationRow({
                 onChange={(e) => setReason(e.target.value)}
                 rows={3}
                 placeholder={t("reasonOptional")}
-                className={inputClass}
+                className="rpl-textarea"
               />
             </label>
             <div className="mt-4">
@@ -459,7 +462,7 @@ function ApplicationRow({
                 type="button"
                 onClick={() => setDecision(null)}
                 disabled={mutation.isPending}
-                className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400 disabled:opacity-60"
+                className="rpl-btn rpl-btn-outline px-4"
               >
                 {t("cancel")}
               </button>
@@ -467,13 +470,12 @@ function ApplicationRow({
                 type="button"
                 onClick={() => mutation.mutate()}
                 disabled={mutation.isPending}
-                className="rounded-full bg-crimson-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+                className="rpl-btn rpl-btn-primary"
               >
                 {t("confirm")}
               </button>
             </div>
-          </div>
-        </div>
+        </OpsModal>
       )}
     </article>
   );

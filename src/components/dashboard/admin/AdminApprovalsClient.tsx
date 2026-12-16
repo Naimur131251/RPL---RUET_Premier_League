@@ -20,13 +20,10 @@ import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import { formatDate } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import {
-  ConfirmDialog,
-  PageTitle,
-  QueryState,
-  Section,
-  errorMessage,
-} from "../shared";
+import { ConfirmDialog, QueryState, errorMessage } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader, OpsSection } from "./ops-ui";
 import { FeedbackBanner, type Feedback } from "./dialogs";
 
 /**
@@ -106,20 +103,24 @@ export default function AdminApprovalsClient() {
 
   return (
     <>
-      <PageTitle>{t("approvals")}</PageTitle>
+      <OpsHeader
+        icon="inbox"
+        eyebrow={roleLabel("admin", lang)}
+        title={t("approvals")}
+      />
 
       <div className="mt-4">
         <FeedbackBanner feedback={feedback} />
       </div>
 
-      <Section title={t("approvalsTeamsTitle")}>
+      <OpsSection title={t("approvalsTeamsTitle")} icon="shield" count={pendingTeams.length}>
         <QueryState isPending={teamsQuery.isPending} error={teamsQuery.error}>
           {pendingTeams.length ? (
             <div className="space-y-3">
               {pendingTeams.map((team) => (
                 <article
                   key={team.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5 shadow"
+                  className="flex flex-wrap items-center justify-between gap-3 rpl-card rpl-card-pad"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     {team.logoUrl ? (
@@ -127,10 +128,10 @@ export default function AdminApprovalsClient() {
                       <img
                         src={team.logoUrl}
                         alt={team.name ?? ""}
-                        className="h-12 w-12 rounded-xl object-cover"
+                        className="h-12 w-12 shrink-0 rounded-2xl object-cover ring-1 ring-border"
                       />
                     ) : (
-                      <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-navy-900 text-sm font-bold text-gold-400">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy-900 text-sm font-bold text-gold-400 ring-1 ring-navy-700">
                         {(team.name ?? "?").slice(0, 2).toUpperCase()}
                       </span>
                     )}
@@ -139,7 +140,7 @@ export default function AdminApprovalsClient() {
                         <h3 className="truncate font-bold">{team.name}</h3>
                         <StatusBadge status={team.status} />
                         {team.origin === "captain" && (
-                          <span className="rounded-full bg-gold-400 px-2.5 py-0.5 text-xs font-semibold text-navy-950">
+                          <span className="rpl-badge rpl-badge-gold">
                             {t("captainCreated")}
                           </span>
                         )}
@@ -155,7 +156,7 @@ export default function AdminApprovalsClient() {
                       )}
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={busy}
@@ -166,8 +167,9 @@ export default function AdminApprovalsClient() {
                           status: "approved",
                         });
                       }}
-                      className="rounded-full border border-status-green/50 px-3.5 py-1.5 text-xs font-semibold text-status-green transition hover:bg-status-green hover:text-white disabled:opacity-60"
+                      className="rpl-btn border border-status-green/50 px-4 text-[#15803d] hover:bg-status-green hover:text-white dark:text-[#4ade80] dark:hover:text-white"
                     >
+                      <RplIcon name="check" size={16} />
                       {t("approve")}
                     </button>
                     <button
@@ -177,8 +179,9 @@ export default function AdminApprovalsClient() {
                         setFeedback(null);
                         setConfirm({ kind: "team", team });
                       }}
-                      className="rounded-full border border-status-red/50 px-3.5 py-1.5 text-xs font-semibold text-status-red transition hover:bg-status-red hover:text-white disabled:opacity-60"
+                      className="rpl-btn border border-status-red/50 px-4 text-status-red hover:bg-status-red hover:text-white dark:text-[#fb7185] dark:hover:text-white"
                     >
+                      <RplIcon name="close" size={16} />
                       {t("reject")}
                     </button>
                   </div>
@@ -189,9 +192,9 @@ export default function AdminApprovalsClient() {
             <EmptyState message={t("emptyPendingTeams")} />
           )}
         </QueryState>
-      </Section>
+      </OpsSection>
 
-      <Section title={t("approvalsSquadTitle")}>
+      <OpsSection title={t("approvalsSquadTitle")} icon="users" count={pendingRequests.length}>
         <QueryState
           isPending={requestsQuery.isPending}
           error={requestsQuery.error}
@@ -201,7 +204,7 @@ export default function AdminApprovalsClient() {
               {pendingRequests.map((request) => (
                 <article
                   key={request.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5 shadow"
+                  className="flex flex-wrap items-center justify-between gap-3 rpl-card rpl-card-pad"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     {request.player?.image ? (
@@ -209,10 +212,10 @@ export default function AdminApprovalsClient() {
                       <img
                         src={request.player.image}
                         alt={request.player.name ?? ""}
-                        className="h-12 w-12 rounded-xl object-cover"
+                        className="h-12 w-12 shrink-0 rounded-2xl object-cover ring-1 ring-border"
                       />
                     ) : (
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-navy-900 text-sm font-bold text-gold-400">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-navy-900 text-sm font-bold text-gold-400 ring-1 ring-navy-700">
                         {(request.player?.name ?? "?")
                           .slice(0, 2)
                           .toUpperCase()}
@@ -233,7 +236,7 @@ export default function AdminApprovalsClient() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={busy}
@@ -244,8 +247,9 @@ export default function AdminApprovalsClient() {
                           decision: "approved",
                         });
                       }}
-                      className="rounded-full border border-status-green/50 px-3.5 py-1.5 text-xs font-semibold text-status-green transition hover:bg-status-green hover:text-white disabled:opacity-60"
+                      className="rpl-btn border border-status-green/50 px-4 text-[#15803d] hover:bg-status-green hover:text-white dark:text-[#4ade80] dark:hover:text-white"
                     >
+                      <RplIcon name="check" size={16} />
                       {t("approve")}
                     </button>
                     <button
@@ -255,8 +259,9 @@ export default function AdminApprovalsClient() {
                         setFeedback(null);
                         setConfirm({ kind: "squad", request });
                       }}
-                      className="rounded-full border border-status-red/50 px-3.5 py-1.5 text-xs font-semibold text-status-red transition hover:bg-status-red hover:text-white disabled:opacity-60"
+                      className="rpl-btn border border-status-red/50 px-4 text-status-red hover:bg-status-red hover:text-white dark:text-[#fb7185] dark:hover:text-white"
                     >
+                      <RplIcon name="close" size={16} />
                       {t("reject")}
                     </button>
                   </div>
@@ -267,7 +272,7 @@ export default function AdminApprovalsClient() {
             <EmptyState message={t("emptyPendingSquadRequests")} />
           )}
         </QueryState>
-      </Section>
+      </OpsSection>
 
       <ConfirmDialog
         open={confirm !== null}

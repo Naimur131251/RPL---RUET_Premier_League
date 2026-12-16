@@ -1,6 +1,6 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
+import RplIcon from "@/components/icons/RplIcon";
 import { useTheme, type Theme } from "./ThemeProvider";
 import { useLanguage } from "@/components/language/LanguageProvider";
 
@@ -27,17 +27,17 @@ export default function ThemeToggle({
     <button
       type="button"
       onClick={handleClick}
-      className="flex items-center gap-2 rounded-full px-7 py-2 text-sm font-semibold text-foreground transition hover:bg-crimson-500 hover:text-white"
+      className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-chrome-border px-4 text-sm font-semibold text-chrome-foreground transition hover:border-crimson-500 hover:bg-crimson-500 hover:text-white active:scale-95"
       aria-label={t("theme")}
     >
       {theme === "dark" ? (
         <>
-          <Sun className="h-4 w-4" aria-hidden />
+          <RplIcon name="sun" size={18} />
           {t("light")}
         </>
       ) : (
         <>
-          <Moon className="h-4 w-4" aria-hidden />
+          <RplIcon name="moon" size={18} />
           {t("dark")}
         </>
       )}

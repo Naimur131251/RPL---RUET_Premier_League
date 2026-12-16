@@ -3,20 +3,9 @@
 import { useState, useRef, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Pencil,
-  X,
-  Check,
-  Upload,
-  Link2,
-  Phone,
-  Mail,
-  Shield,
-  Hash,
-  Users,
-  Award,
-  Info,
-} from "lucide-react";
+import { motion } from "framer-motion";
+import RplIcon from "@/components/icons/RplIcon";
+import { crossfade } from "@/components/motion/motion";
 import { authClient } from "@/lib/auth-client";
 import { uploadImage } from "@/lib/upload";
 import {
@@ -198,23 +187,17 @@ export default function ProfileClient({
   }
 
   const tabClass = (active: boolean) =>
-    `rounded-full px-5 py-2 text-sm font-semibold transition ${
-      active
-        ? "bg-crimson-600 text-white shadow-sm shadow-crimson-600/20"
-        : "border border-border bg-card hover:border-gold-400"
-    }`;
+    `rpl-chip px-5 ${active ? "rpl-chip-active" : ""}`;
 
-  const inputClass =
-    "w-full rounded-xl border border-border bg-background/80 px-4 py-2.5 text-sm text-foreground outline-none transition focus:border-crimson-500 focus:ring-2 focus:ring-crimson-500/20";
-  const labelClass =
-    "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-foreground/80";
+  const inputClass = "rpl-input";
+  const labelClass = "rpl-label";
 
   return (
     <>
       <PageTitle>{t("profile")}</PageTitle>
 
       {showStats && (
-        <div className="mt-5 flex gap-2" role="tablist">
+        <div className="mt-5 flex flex-wrap gap-2" role="tablist">
           <button
             type="button"
             role="tab"
@@ -242,28 +225,38 @@ export default function ProfileClient({
         <>
           {!isEditing && feedback && (
             <div
-              className={`mt-5 flex items-center justify-between rounded-2xl border px-4 py-3 text-sm ${
+              className={`mt-5 flex items-start justify-between gap-2 rounded-2xl border px-4 py-3 text-sm font-medium leading-relaxed ${
                 feedback.kind === "ok"
                   ? "border-status-green/30 bg-status-green/10 text-status-green"
                   : "border-status-red/30 bg-status-red/10 text-status-red"
               }`}
               role="status"
             >
-              <span>{feedback.text}</span>
+              <span className="flex min-w-0 items-start gap-2.5">
+                <span className="mt-0.5 shrink-0">
+                  <RplIcon
+                    name={feedback.kind === "ok" ? "check" : "alert"}
+                    size={16}
+                  />
+                </span>
+                <span className="min-w-0">{feedback.text}</span>
+              </span>
               <button
                 type="button"
                 onClick={() => setFeedback(null)}
-                className="opacity-70 hover:opacity-100"
+                aria-label={t("close")}
+                className="rpl-icon-btn -my-2 -mr-2 shrink-0 opacity-80 transition hover:bg-muted hover:opacity-100"
               >
-                <X className="h-4 w-4" />
+                <RplIcon name="close" size={18} />
               </button>
             </div>
           )}
 
           {/* Main Profile Card */}
-          <section className="mt-6 overflow-hidden rounded-3xl border border-border bg-card shadow-xl">
+          <section className="rpl-card mt-6 overflow-hidden">
             {/* Top Gradient Banner with Edit Icon */}
             <div className="relative h-24 bg-linear-to-r from-navy-950 via-crimson-600/50 to-gold-400/50">
+              <div aria-hidden className="rpl-accent-rule absolute inset-x-0 top-0" />
               <div className="absolute top-4 right-4">
                 {!isEditing ? (
                   <button
@@ -271,9 +264,9 @@ export default function ProfileClient({
                     onClick={startEditing}
                     title={t("editProfile")}
                     aria-label={t("editProfile")}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-navy-950/75 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:border-gold-400 hover:bg-navy-950 hover:text-gold-400"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/20 bg-navy-950/75 px-4 text-xs font-semibold text-white backdrop-blur-md transition hover:border-gold-400 hover:bg-navy-950 hover:text-gold-400"
                   >
-                    <Pencil className="h-3.5 w-3.5" />
+                    <RplIcon name="pencil" size={16} />
                     <span>{t("editProfile")}</span>
                   </button>
                 ) : (
@@ -282,16 +275,16 @@ export default function ProfileClient({
                     onClick={cancelEditing}
                     title={t("cancel")}
                     aria-label={t("cancel")}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-navy-950/75 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:border-status-red hover:text-status-red"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/20 bg-navy-950/75 px-4 text-xs font-semibold text-white backdrop-blur-md transition hover:border-status-red hover:text-status-red"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <RplIcon name="close" size={16} />
                     <span>{t("cancel")}</span>
                   </button>
                 )}
               </div>
             </div>
 
-            <div className="px-6 pb-6 sm:px-8 sm:pb-8">
+            <div className="px-5 pb-6 min-[400px]:px-6 sm:px-8 sm:pb-8">
               {/* Avatar & Identity Header */}
               <div className="relative z-10 -mt-13 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="flex items-start gap-3 sm:gap-4">
@@ -321,11 +314,11 @@ export default function ProfileClient({
                   <div className="min-w-0 flex-1 pt-7 sm:pt-5">
                     {/* মোবাইলে টেক্সট সাইজ একটু ছোট (text-lg) ও ফ্লেক্স র‍্যাপ */}
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <h2 className="truncate text-lg font-extrabold leading-tight tracking-tight text-foreground sm:text-2xl">
+                      <h2 className="text-lg font-extrabold leading-snug text-foreground sm:text-2xl">
                         {user.name ?? "—"}
                       </h2>
                       {user.nickname && !isEditing && (
-                        <span className="shrink-0 rounded-full border border-crimson-500/30 bg-crimson-600/15 px-2 py-0.5 text-[11px] font-semibold text-crimson-500 sm:px-2.5 sm:text-xs">
+                        <span className="rpl-badge rpl-badge-crimson shrink-0">
                           “{user.nickname}”
                         </span>
                       )}
@@ -341,9 +334,11 @@ export default function ProfileClient({
                     {(user.roles ?? []).map((role) => (
                       <span
                         key={role}
-                        className="inline-flex items-center gap-1 rounded-full border border-border bg-background/80 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-foreground/80"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 text-xs font-bold text-foreground/85"
                       >
-                        <Award className="h-3 w-3 text-gold-400" />
+                        <span className="text-crimson-500 dark:text-gold-400">
+                          <RplIcon name="award" size={16} />
+                        </span>
                         {role}
                       </span>
                     ))}
@@ -355,34 +350,34 @@ export default function ProfileClient({
               {!isEditing ? (
                 <div className="mt-6 space-y-5">
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <div className="rounded-2xl border border-border bg-background/50 p-3.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="rounded-2xl border border-border bg-muted/40 p-3.5">
+                      <p className="text-xs font-bold text-muted-foreground">
                         {t("position")}
                       </p>
                       <p className="mt-1 text-sm font-bold text-foreground">
                         {user.position || "—"}
                       </p>
                     </div>
-                    <div className="rounded-2xl border border-border bg-background/50 p-3.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="rounded-2xl border border-border bg-muted/40 p-3.5">
+                      <p className="text-xs font-bold text-muted-foreground">
                         {tx("jerseyNumber")}
                       </p>
-                      <p className="mt-1 text-sm font-bold text-gold-400">
+                      <p className="mt-1 text-base font-black tabular-nums text-navy-950 dark:text-gold-400">
                         {user.jerseyNumber != null && user.jerseyNumber !== ""
                           ? `#${user.jerseyNumber}`
                           : "—"}
                       </p>
                     </div>
-                    <div className="rounded-2xl border border-border bg-background/50 p-3.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="rounded-2xl border border-border bg-muted/40 p-3.5">
+                      <p className="text-xs font-bold text-muted-foreground">
                         {tx("battingStyle")}
                       </p>
                       <p className="mt-1 text-sm font-bold text-foreground">
                         {user.battingStyle || "—"}
                       </p>
                     </div>
-                    <div className="rounded-2xl border border-border bg-background/50 p-3.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="rounded-2xl border border-border bg-muted/40 p-3.5">
+                      <p className="text-xs font-bold text-muted-foreground">
                         {tx("bowlingStyle")}
                       </p>
                       <p className="mt-1 text-sm font-bold text-foreground">
@@ -391,37 +386,37 @@ export default function ProfileClient({
                     </div>
                   </div>
 
-                  <div className="divide-y divide-border rounded-2xl border border-border bg-background/40 px-4">
-                    <div className="flex items-center justify-between gap-4 py-3 text-sm">
+                  <div className="divide-y divide-border rounded-2xl border border-border bg-muted/40 px-4">
+                    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm">
                       <span className="inline-flex items-center gap-2 text-muted-foreground">
-                        <Shield className="h-4 w-4 text-crimson-500" />
+                        <span className="shrink-0 text-crimson-500"><RplIcon name="shield" size={18} /></span>
                         {tx("nickname")}
                       </span>
                       <span className="font-semibold text-foreground">
                         {user.nickname || "—"}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-4 py-3 text-sm">
+                    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm">
                       <span className="inline-flex items-center gap-2 text-muted-foreground">
-                        <Phone className="h-4 w-4 text-crimson-500" />
+                        <span className="shrink-0 text-crimson-500"><RplIcon name="phone" size={18} /></span>
                         {t("phone")}
                       </span>
                       <span className="font-semibold text-foreground">
                         {user.phoneNumber ?? "—"}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-4 py-3 text-sm">
+                    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm">
                       <span className="inline-flex items-center gap-2 text-muted-foreground">
-                        <Mail className="h-4 w-4 text-crimson-500" />
+                        <span className="shrink-0 text-crimson-500"><RplIcon name="mail" size={18} /></span>
                         {t("email")}
                       </span>
                       <span className="break-all font-semibold text-foreground">
                         {user.email ?? "—"}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-4 py-3 text-sm">
+                    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm">
                       <span className="inline-flex items-center gap-2 text-muted-foreground">
-                        <Users className="h-4 w-4 text-crimson-500" />
+                        <span className="shrink-0 text-crimson-500"><RplIcon name="users" size={18} /></span>
                         {t("team")}
                       </span>
                       <span className="font-semibold text-foreground">
@@ -434,52 +429,60 @@ export default function ProfileClient({
                     </div>
                   </div>
 
-                  <p className="flex items-start gap-2 rounded-xl border border-border bg-card-elevated px-4 py-3 text-xs text-muted-foreground">
-                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold-400" />
-                    <span>{t("teamCannotChange")}</span>
+                  <p className="flex items-start gap-2.5 rounded-2xl border border-border bg-card-elevated px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+                    <span className="mt-0.5 shrink-0 text-crimson-500 dark:text-gold-400">
+                      <RplIcon name="info" size={16} />
+                    </span>
+                    <span className="min-w-0">{t("teamCannotChange")}</span>
                   </p>
                 </div>
               ) : (
                 /* EDIT FORM */
-                <form className="mt-6 space-y-5" onSubmit={handleSave}>
+                <motion.form
+                  variants={crossfade}
+                  initial="hidden"
+                  animate="visible"
+                  className="mt-6 space-y-5"
+                  onSubmit={handleSave}
+                >
                   {/* Photo Upload or URL */}
-                  <div className="rounded-2xl border border-border bg-background/40 p-4">
+                  <div className="rounded-2xl border border-border bg-muted/40 p-4">
                     <div className="mb-3 flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-foreground/80">
-                        {t("avatarUrl")}
-                      </span>
-                      <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-xs">
+                      <span className="rpl-label mb-0">{t("avatarUrl")}</span>
+                      <div className="inline-flex shrink-0 rounded-full border border-border bg-muted/60 p-1 text-xs">
                         <button
                           type="button"
                           onClick={() => setImageMode("upload")}
-                          className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
+                          className={`flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-semibold transition ${
                             imageMode === "upload"
                               ? "bg-crimson-600 text-white"
                               : "text-muted-foreground hover:text-foreground"
                           }`}
                         >
-                          <Upload className="h-3 w-3" />
+                          <RplIcon name="upload" size={16} />
                           {t("upload")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setImageMode("url")}
-                          className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
+                          className={`flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-semibold transition ${
                             imageMode === "url"
                               ? "bg-crimson-600 text-white"
                               : "text-muted-foreground hover:text-foreground"
                           }`}
                         >
-                          <Link2 className="h-3 w-3" />
+                          <RplIcon name="link2" size={16} />
                           URL
                         </button>
                       </div>
                     </div>
 
                     {imageMode === "upload" ? (
-                      <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/50 px-4 py-4 text-center transition hover:border-crimson-500/60 hover:bg-crimson-600/5">
-                        <Upload className="h-5 w-5 text-crimson-500" />
-                        <span className="mt-1.5 text-xs font-semibold text-foreground">
+                      <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/50 px-4 py-5 text-center transition hover:border-crimson-500/60 hover:bg-crimson-600/5">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-crimson-600/10 text-crimson-500">
+                          <RplIcon name="upload" size={20} />
+                        </span>
+                        <span className="mt-2 text-sm font-semibold text-foreground">
                           {uploading
                             ? t("uploadingImage")
                             : t("selectNewPhoto")}
@@ -526,13 +529,15 @@ export default function ProfileClient({
                         {tx("nickname")}
                       </label>
                       <div className="relative">
-                        <Shield className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                        <RplIcon name="shield" size={18} />
+                      </span>
                         <input
                           id="edit-nickname"
                           type="text"
                           value={nickname}
                           onChange={(e) => setNickname(e.target.value)}
-                          className={`${inputClass} pl-10`}
+                          className={`${inputClass} pl-11`}
                         />
                       </div>
                     </div>
@@ -542,7 +547,9 @@ export default function ProfileClient({
                         {tx("jerseyNumber")}
                       </label>
                       <div className="relative">
-                        <Hash className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                        <RplIcon name="hash" size={18} />
+                      </span>
                         <input
                           id="edit-jersey"
                           type="number"
@@ -550,7 +557,7 @@ export default function ProfileClient({
                           max={999}
                           value={jerseyNumber}
                           onChange={(e) => setJerseyNumber(e.target.value)}
-                          className={`${inputClass} pl-10`}
+                          className={`${inputClass} pl-11`}
                         />
                       </div>
                     </div>
@@ -566,10 +573,10 @@ export default function ProfileClient({
                         return (
                           <label
                             key={opt.value}
-                            className={`cursor-pointer rounded-xl border p-3 transition-all ${
+                            className={`flex min-h-[4.5rem] cursor-pointer items-center rounded-2xl border p-3.5 transition focus-within:ring-4 focus-within:ring-crimson-500/15 ${
                               isSelected
                                 ? "border-crimson-500 bg-crimson-600/10 ring-1 ring-crimson-500"
-                                : "border-border bg-background/60 hover:border-crimson-500/40"
+                                : "border-border bg-card hover:border-crimson-500/40"
                             }`}
                           >
                             <input
@@ -622,13 +629,10 @@ export default function ProfileClient({
                             key={style}
                             type="button"
                             onClick={() => setBattingStyle(active ? "" : style)}
-                            className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
-                              active
-                                ? "border-crimson-500 bg-crimson-600 text-white"
-                                : "border-border bg-background/70 text-muted-foreground hover:border-crimson-500/40 hover:text-foreground"
-                            }`}
+                            className={`rpl-chip ${active ? "rpl-chip-active" : ""}`}
+                            aria-pressed={active}
                           >
-                            {active && <Check className="h-3 w-3" />}
+                            {active && <RplIcon name="check" size={16} />}
                             {style}
                           </button>
                         );
@@ -648,13 +652,10 @@ export default function ProfileClient({
                             key={style}
                             type="button"
                             onClick={() => setBowlingStyle(active ? "" : style)}
-                            className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
-                              active
-                                ? "border-crimson-500 bg-crimson-600 text-white"
-                                : "border-border bg-background/70 text-muted-foreground hover:border-crimson-500/40 hover:text-foreground"
-                            }`}
+                            className={`rpl-chip ${active ? "rpl-chip-active" : ""}`}
+                            aria-pressed={active}
                           >
-                            {active && <Check className="h-3 w-3" />}
+                            {active && <RplIcon name="check" size={16} />}
                             {style}
                           </button>
                         );
@@ -664,7 +665,7 @@ export default function ProfileClient({
 
                   {feedback && feedback.kind === "error" && (
                     <p
-                      className="rounded-xl border border-status-red/30 bg-status-red/10 px-4 py-3 text-sm text-status-red"
+                      className="rounded-2xl border border-status-red/40 bg-status-red/10 px-4 py-3 text-sm font-medium leading-relaxed text-status-red"
                       role="status"
                     >
                       {feedback.text}
@@ -677,19 +678,20 @@ export default function ProfileClient({
                       type="button"
                       onClick={cancelEditing}
                       disabled={busy}
-                      className="flex shrink-0 items-center justify-center rounded-xl border border-border bg-background/70 px-5 py-3 text-sm font-semibold text-foreground/85 transition hover:border-status-red/50 hover:text-status-red disabled:opacity-60"
+                      className="rpl-btn rpl-btn-outline shrink-0 hover:border-status-red/50 hover:text-status-red"
                     >
                       {t("cancel")}
                     </button>
                     <button
                       type="submit"
                       disabled={busy || uploading}
-                      className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-crimson-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500 disabled:opacity-60"
+                      className="rpl-btn rpl-btn-primary rpl-btn-lg flex-1"
                     >
+                      {!busy && <RplIcon name="save" size={18} />}
                       {busy ? t("updating") : t("update")}
                     </button>
                   </div>
-                </form>
+                </motion.form>
               )}
             </div>
           </section>
@@ -727,11 +729,21 @@ function ProfileStatsTab({ userId }: { userId: string | null }) {
         {stats ? (
           <>
             <section>
-              <h2 className="mb-3 text-lg font-bold">{tx("badges")}</h2>
+              <h2 className="rpl-section-title mb-3 flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-crimson-600/10 text-crimson-500 dark:bg-gold-400/10 dark:text-gold-400">
+                  <RplIcon name="award" size={18} />
+                </span>
+                {tx("badges")}
+              </h2>
               <PlayerBadges stats={stats} />
             </section>
             <section>
-              <h2 className="mb-3 text-lg font-bold">{tx("recentForm")}</h2>
+              <h2 className="rpl-section-title mb-3 flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-crimson-600/10 text-crimson-500 dark:bg-gold-400/10 dark:text-gold-400">
+                  <RplIcon name="history" size={18} />
+                </span>
+                {tx("recentForm")}
+              </h2>
               <RecentFormList stats={stats} />
             </section>
             <PlayerStatsTables stats={stats} />

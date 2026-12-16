@@ -1,6 +1,6 @@
 "use client";
 
-import { Languages } from "lucide-react";
+import RplIcon from "@/components/icons/RplIcon";
 import { useLanguage, type Language } from "./LanguageProvider";
 
 /**
@@ -22,16 +22,16 @@ export default function LanguageToggle({
 
   return (
     <div
-      className="flex items-center gap-1 rounded-full border border-border p-1"
+      className="flex shrink-0 items-center gap-1 rounded-full border border-chrome-border p-1"
       role="group"
       aria-label={t("language")}
     >
-      <Languages className="ml-1.5 h-4 w-4 text-muted-foreground" aria-hidden />
+      <span className="ml-1.5 shrink-0 text-chrome-muted"><RplIcon name="languages" size={16} /></span>
       <button
         type="button"
         onClick={() => choose("bn")}
         aria-pressed={lang === "bn"}
-        className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+        className={`min-h-9 shrink-0 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold transition active:scale-95 ${
           lang === "bn"
             ? "bg-gold-400 text-navy-950"
             : "text-muted-foreground hover:bg-navy-900 hover:text-white"
@@ -43,7 +43,7 @@ export default function LanguageToggle({
         type="button"
         onClick={() => choose("en")}
         aria-pressed={lang === "en"}
-        className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+        className={`min-h-9 shrink-0 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold transition active:scale-95 ${
           lang === "en"
             ? "bg-gold-400 text-navy-950"
             : "text-muted-foreground hover:bg-navy-900 hover:text-white"

@@ -23,12 +23,10 @@ import {
   useLanguage,
   type MessageKey,
 } from "@/components/language/LanguageProvider";
-import {
-  ConfirmDialog,
-  PageTitle,
-  QueryState,
-  errorMessage,
-} from "../shared";
+import { ConfirmDialog, QueryState, errorMessage } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader, OpsModal } from "./ops-ui";
 import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
 
 /**
@@ -132,16 +130,22 @@ export default function AdminTournamentsClient() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PageTitle>{t("tournamentManagement")}</PageTitle>
-        <button
-          type="button"
-          onClick={() => setShowCreate((v) => !v)}
-          className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
-        >
-          {t("createTournament")}
-        </button>
-      </div>
+      <OpsHeader
+        icon="trophy"
+        eyebrow={roleLabel("admin", lang)}
+        title={t("tournamentManagement")}
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowCreate((v) => !v)}
+            aria-expanded={showCreate}
+            className="rpl-btn rpl-btn-primary"
+          >
+            <RplIcon name="plus" size={18} />
+            {t("createTournament")}
+          </button>
+        }
+      />
 
       {showCreate && (
         <TournamentForm
@@ -153,15 +157,23 @@ export default function AdminTournamentsClient() {
         />
       )}
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        <input
-          type="search"
+      <div className="rpl-card mt-5 grid gap-3 p-4 sm:grid-cols-3 sm:p-5">
+        <div className="relative">
+          <span
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          >
+            <RplIcon name="search" size={18} />
+          </span>
+          <input
+            type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder={t("searchTournaments")}
-          aria-label={t("search")}
-          className={inputClass}
-        />
+            placeholder={t("searchTournaments")}
+            aria-label={t("search")}
+            className={`${inputClass} pl-11`}
+          />
+        </div>
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
@@ -210,7 +222,7 @@ export default function AdminTournamentsClient() {
             {tournaments.map((tournament) => (
               <article
                 key={tournament.id}
-                className="rounded-2xl border border-border bg-card p-5 shadow"
+                className="rpl-card rpl-card-pad"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -218,26 +230,37 @@ export default function AdminTournamentsClient() {
                       <h2 className="font-bold">{tournament.name}</h2>
                       <StatusBadge status={tournament.status} />
                     </div>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
-                      {tournament.category ?? ""} ·{" "}
-                      {formatDate(tournament.startDate, lang)} —{" "}
-                      {formatDate(tournament.endDate, lang)} ·{" "}
-                      {t("maxTeams")}: {tournament.maxTeams ?? "—"}
+                    <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm tabular-nums text-muted-foreground">
+                      {tournament.category && (
+                        <span className="rpl-badge rpl-badge-gold">
+                          {tournament.category}
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1.5">
+                        <RplIcon name="calendar" size={16} />
+                        {formatDate(tournament.startDate, lang)} —{" "}
+                        {formatDate(tournament.endDate, lang)}
+                      </span>
+                      <span>
+                        {t("maxTeams")}: {tournament.maxTeams ?? "—"}
+                      </span>
                     </p>
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-1.5">
+                <div className="mt-4 flex flex-wrap gap-2">
                   <Link
                     href={`/admin/tournaments/${tournament.id}`}
-                    className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition hover:border-gold-400"
+                    className="rpl-btn rpl-btn-outline px-4"
                   >
+                    <RplIcon name="eye" size={16} />
                     {t("viewDetails")}
                   </Link>
                   <button
                     type="button"
                     onClick={() => setEditTournament(tournament)}
-                    className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition hover:border-gold-400"
+                    className="rpl-btn rpl-btn-outline px-4"
                   >
+                    <RplIcon name="pencil" size={16} />
                     {t("edit")}
                   </button>
                   {(TRANSITIONS[tournament.status ?? ""] ?? []).map((tr) => (
@@ -259,10 +282,10 @@ export default function AdminTournamentsClient() {
                           });
                         }
                       }}
-                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      className={`rpl-btn border px-4 ${
                         tr.status === "cancelled"
-                          ? "border-status-red/50 text-status-red hover:bg-status-red hover:text-white"
-                          : "border-border hover:border-gold-400"
+                          ? "border-status-red/50 text-status-red hover:bg-status-red hover:text-white dark:text-[#fb7185] dark:hover:text-white"
+                          : "rpl-btn-outline"
                       }`}
                     >
                       {t(tr.labelKey)}
@@ -273,8 +296,9 @@ export default function AdminTournamentsClient() {
                     onClick={() =>
                       setConfirmAction({ kind: "delete", tournament })
                     }
-                    className="rounded-full border border-status-red/50 px-3 py-1.5 text-xs font-semibold text-status-red transition hover:bg-status-red hover:text-white"
+                    className="rpl-btn border border-status-red/50 px-4 text-status-red hover:bg-status-red hover:text-white dark:text-[#fb7185] dark:hover:text-white"
                   >
+                    <RplIcon name="trash" size={16} />
                     {t("delete")}
                   </button>
                 </div>
@@ -404,7 +428,7 @@ function TournamentForm({
       }}
     >
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">{t("name")}</span>
+        <span className="rpl-label">{t("name")}</span>
         <input
           type="text"
           required
@@ -414,7 +438,7 @@ function TournamentForm({
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">
+        <span className="rpl-label">
           {t("bannerUrl")}
         </span>
         <input
@@ -427,7 +451,7 @@ function TournamentForm({
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">
+          <span className="rpl-label">
             {t("category")}
           </span>
           <input
@@ -439,7 +463,7 @@ function TournamentForm({
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">
+          <span className="rpl-label">
             {t("maxTeams")}
           </span>
           <input
@@ -452,7 +476,7 @@ function TournamentForm({
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">
+          <span className="rpl-label">
             {t("startDate")}
           </span>
           <input
@@ -464,7 +488,7 @@ function TournamentForm({
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">
+          <span className="rpl-label">
             {t("endDate")}
           </span>
           <input
@@ -476,7 +500,7 @@ function TournamentForm({
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">
+          <span className="rpl-label">
             {t("registrationStart")}
           </span>
           <input
@@ -487,7 +511,7 @@ function TournamentForm({
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">
+          <span className="rpl-label">
             {t("registrationDeadline")}
           </span>
           <input
@@ -499,7 +523,7 @@ function TournamentForm({
         </label>
       </div>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">{t("format")}</span>
+        <span className="rpl-label">{t("format")}</span>
         <input
           type="text"
           value={format}
@@ -508,39 +532,39 @@ function TournamentForm({
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">
+        <span className="rpl-label">
           {t("description")}
         </span>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
-          className={inputClass}
+          className="rpl-textarea"
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">
+        <span className="rpl-label">
           {t("entryRequirements")}
         </span>
         <textarea
           value={entryRequirements}
           onChange={(e) => setEntryRequirements(e.target.value)}
           rows={2}
-          className={inputClass}
+          className="rpl-textarea"
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">{t("rules")}</span>
+        <span className="rpl-label">{t("rules")}</span>
         <textarea
           value={rules}
           onChange={(e) => setRules(e.target.value)}
           rows={3}
-          className={inputClass}
+          className="rpl-textarea"
         />
       </label>
       {!tournament && (
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">
+          <span className="rpl-label">
             {t("status")}
           </span>
           <select
@@ -553,7 +577,7 @@ function TournamentForm({
           </select>
         </label>
       )}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-muted px-4 py-2">
         <span className="text-sm font-semibold">{t("applications")}</span>
         <button
           type="button"
@@ -561,13 +585,15 @@ function TournamentForm({
           aria-checked={applicationsOpen}
           aria-label={t("applications")}
           onClick={() => setApplicationsOpen((v) => !v)}
-          className={`relative h-7 w-12 shrink-0 rounded-full transition ${
-            applicationsOpen ? "bg-status-green" : "bg-muted"
+          className={`relative h-11 w-[4.5rem] shrink-0 rounded-full border transition ${
+            applicationsOpen
+              ? "border-status-green bg-status-green"
+              : "border-border bg-card"
           }`}
         >
           <span
-            className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
-              applicationsOpen ? "left-6" : "left-1"
+            className={`absolute left-1.5 top-1/2 h-8 w-8 -translate-y-1/2 rounded-full bg-white shadow transition-transform duration-200 ${
+              applicationsOpen ? "translate-x-8" : ""
             }`}
           />
         </button>
@@ -581,7 +607,7 @@ function TournamentForm({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+            className="rpl-btn rpl-btn-outline px-4"
           >
             {t("cancel")}
           </button>
@@ -596,7 +622,7 @@ function TournamentForm({
             !endDate ||
             !maxTeams
           }
-          className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+          className="rpl-btn rpl-btn-primary"
         >
           {t("save")}
         </button>
@@ -606,22 +632,26 @@ function TournamentForm({
 
   if (!tournament) {
     return (
-      <section className="mt-5 rounded-2xl border border-border bg-card p-6 shadow">
-        <h2 className="mb-4 text-lg font-bold">{t("createTournament")}</h2>
+      <section className="rpl-card rpl-card-pad mt-5">
+        <h2 className="mb-4 flex items-center gap-2.5 text-lg font-bold">
+          <span
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-crimson-600 dark:text-gold-400"
+            aria-hidden
+          >
+            <RplIcon name="trophy" size={18} />
+          </span>
+          {t("createTournament")}
+        </h2>
         {form}
       </section>
     );
   }
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-xl">
-        <h2 className="mb-4 text-lg font-bold">{t("editTournament")}</h2>
-        {form}
-      </div>
-    </div>
+    <OpsModal wide labelledBy="edit-tournament-title">
+      <h2 id="edit-tournament-title" className="mb-4 text-lg font-bold">
+        {t("editTournament")}
+      </h2>
+      {form}
+    </OpsModal>
   );
 }

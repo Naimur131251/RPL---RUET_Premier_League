@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import PublicShell from "@/components/public/PublicShell";
+import { PageHeader } from "@/components/public/PublicUi";
 import StandingsTable from "@/components/public/StandingsTable";
 import { EmptyState } from "@/components/public/EmptyState";
 import { TableSkeleton } from "@/components/public/LoadingSkeleton";
@@ -40,10 +41,10 @@ function StandingsContent() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold">{t("standings")}</h1>
+      <PageHeader icon="standings" title={t("standings")} />
 
-      <label className="mt-6 block max-w-md">
-        <span className="mb-2 block text-sm font-semibold">
+      <label className="rpl-card mt-6 block max-w-xl p-4 sm:p-5">
+        <span className="rpl-label">
           {t("selectTournament")}
         </span>
         <select
@@ -56,7 +57,7 @@ function StandingsContent() {
                 : "/standings"
             );
           }}
-          className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm outline-none transition focus:border-gold-400"
+          className="rpl-select"
           aria-label={t("tournament")}
         >
           <option value="">{t("selectTournament")}</option>
@@ -68,7 +69,7 @@ function StandingsContent() {
         </select>
       </label>
 
-      <div className="mt-6">
+      <div className="mt-6 empty:hidden">
         <PublicResultNotice result={result} />
       </div>
 

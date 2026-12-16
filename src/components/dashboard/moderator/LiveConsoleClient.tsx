@@ -33,7 +33,10 @@ import {
   useLanguage,
   type MessageKey,
 } from "@/components/language/LanguageProvider";
-import { PageTitle, QueryState, errorMessage } from "../shared";
+import { QueryState, errorMessage } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader } from "../admin/ops-ui";
 import { FeedbackBanner, inputClass, type Feedback } from "../admin/dialogs";
 
 /**
@@ -732,12 +735,27 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
     <>
       <Link
         href="/moderator/matches"
-        className="text-sm font-semibold text-muted-foreground transition hover:text-gold-500"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted-foreground transition hover:text-crimson-600 dark:hover:text-gold-400"
       >
-        ← {t("backToMatches")}
+        <span className="rotate-180" aria-hidden>
+          <RplIcon name="arrowRight" size={16} />
+        </span>
+        {t("backToMatches")}
       </Link>
-      <div className="mt-3">
-        <PageTitle>{t("liveScoring")}</PageTitle>
+      <div className="mt-2">
+        <OpsHeader
+          icon="radio"
+          eyebrow={roleLabel(isAdmin ? "admin" : "moderator", lang)}
+          title={t("liveScoring")}
+          actions={
+            match?.status === "live" ? (
+              <span className="rpl-badge rpl-badge-live px-3 py-1 text-xs">
+                <span className="rpl-live-dot" aria-hidden />
+                LIVE
+              </span>
+            ) : undefined
+          }
+        />
       </div>
       <div className="mt-4">
         <FeedbackBanner feedback={feedback} />
@@ -750,20 +768,23 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
         {match && (
           <div className="mt-5 space-y-5">
             {/* Match header */}
-            <div className="rounded-2xl border border-border bg-card p-5 shadow">
+            <div className="rpl-hero px-5 py-5 sm:px-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs font-bold text-gold-400">
                   {match.tournamentName ?? ""}
                   {match.round ? ` · ${match.round}` : ""}
                 </p>
                 <StatusBadge status={match.status} />
               </div>
-              <p className="mt-2 text-lg font-bold">
+              <p className="mt-2.5 text-xl font-extrabold leading-tight sm:text-2xl">
                 {match.teamA?.name ?? "—"}{" "}
-                <span className="text-crimson-500">VS</span>{" "}
+                <span className="text-base font-black tracking-wide text-crimson-500">
+                  VS
+                </span>{" "}
                 {match.teamB?.name ?? "—"}
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm tabular-nums text-white/70">
+                <RplIcon name="calendar" size={16} />
                 {formatDate(match.date, lang)}
                 {match.time ? ` · ${match.time}` : ""}
                 {match.venue ? ` · ${match.venue}` : ""}
@@ -772,7 +793,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
 
             {/* Lock panel */}
             <div
-              className={`rounded-2xl border p-5 shadow ${
+              className={`rounded-[var(--radius-card)] border p-5 shadow-[var(--shadow-card)] ${
                 lockedByOther
                   ? "border-status-amber/60 bg-status-amber/10"
                   : isMine
@@ -782,34 +803,44 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
               role="status"
             >
               {lockedByOther ? (
-                <p className="font-semibold">
+                <p className="flex items-center gap-2.5 font-semibold">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-status-amber/20 text-[#b45309] dark:text-[#fbbf24]" aria-hidden>
+                    <RplIcon name="lock" size={18} />
+                  </span>
                   {t("scoringLockedBy")} {scorer?.scorerName ?? "—"}
                 </p>
               ) : isMine ? (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="font-semibold text-status-green">
+                  <p className="flex items-center gap-2.5 font-semibold text-[#15803d] dark:text-[#4ade80]">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-status-green/15" aria-hidden>
+                      <RplIcon name="check" size={18} />
+                    </span>
                     {t("lockActiveYou")}
                   </p>
                   <button
                     type="button"
                     disabled={busy}
                     onClick={handleRelease}
-                    className="rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold transition hover:border-gold-400 disabled:opacity-60"
+                    className="rpl-btn rpl-btn-outline px-4"
                   >
                     {t("releaseLock")}
                   </button>
                 </div>
               ) : match.status === "scheduled" || match.status === "live" ? (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="font-medium">
+                  <p className="flex items-center gap-2.5 font-medium">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-crimson-600 dark:text-gold-400" aria-hidden>
+                      <RplIcon name="radio" size={18} />
+                    </span>
                     {scorer?.isStale ? t("lockStale") : t("lockFree")}
                   </p>
                   <button
                     type="button"
                     disabled={busy}
                     onClick={handleStartScoring}
-                    className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+                    className="rpl-btn rpl-btn-primary"
                   >
+                    <RplIcon name="radio" size={18} />
                     {t("startScoring")}
                   </button>
                 </div>
@@ -821,7 +852,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                   type="button"
                   disabled={busy}
                   onClick={handleStartScoring}
-                  className="mt-3 rounded-full bg-gold-400 px-5 py-2.5 text-sm font-semibold text-navy-950 transition hover:bg-gold-500 disabled:opacity-60"
+                  className="rpl-btn rpl-btn-gold mt-3"
                 >
                   {t("startMatch")}
                 </button>
@@ -829,10 +860,15 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
             </div>
 
             {/* Scoreboard */}
-            <div className="rounded-2xl border border-border bg-card p-5 shadow">
-              <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
-                {t("scoreboard")} · {t("innings")}{" "}
-                {displayScore.currentInnings}
+            <div className="rpl-card rpl-card-pad">
+              <h2 className="flex items-center gap-2.5 text-base font-bold">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-crimson-600 dark:text-gold-400" aria-hidden>
+                  <RplIcon name="standings" size={18} />
+                </span>
+                {t("scoreboard")}
+                <span className="rpl-badge rpl-badge-gold">
+                  {t("innings")} {displayScore.currentInnings}
+                </span>
               </h2>
               {(["teamA", "teamB"] as const).map((key) => {
                 const team = key === "teamA" ? match.teamA : match.teamB;
@@ -843,21 +879,24 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                 return (
                   <div
                     key={key}
-                    className={`mt-3 flex items-center justify-between gap-3 rounded-xl px-4 py-3 ${
-                      isBatting ? "bg-card-elevated" : ""
+                    className={`mt-3 flex items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 ${
+                      isBatting
+                        ? "border-gold-500/50 bg-gold-400/10 dark:border-gold-400/40"
+                        : "border-transparent bg-muted/60"
                     }`}
                   >
                     <p className="min-w-0 truncate font-bold">
                       {team?.name ?? "—"}
                       {isBatting && (
-                        <span className="ml-2 rounded-full bg-crimson-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                        <span className="rpl-badge rpl-badge-live ml-2 align-middle">
+                          <span className="rpl-live-dot" aria-hidden />
                           {t("batting")}
                         </span>
                       )}
                     </p>
-                    <p className="shrink-0 text-xl font-extrabold text-gold-500">
+                    <p className="shrink-0 text-2xl font-black tabular-nums text-crimson-600 dark:text-gold-400 sm:text-3xl">
                       {ts.runs}/{ts.wickets}{" "}
-                      <span className="text-sm font-semibold text-muted-foreground">
+                      <span className="text-sm font-semibold tabular-nums text-muted-foreground">
                         ({ts.overs.toFixed(1)} {t("overs")})
                       </span>
                     </p>
@@ -866,13 +905,15 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
               })}
               {match.status === "live" && card.current && (
                 <div className="mt-3 space-y-1 border-t border-border pt-3 text-sm">
-                  <p>
+                  <p className="flex flex-wrap items-center gap-x-1.5">
+                    <span className="text-crimson-600 dark:text-gold-400" aria-hidden><RplIcon name="target" size={16} /></span>
                     <span className="text-muted-foreground">{tx("striker")}: </span>
                     <span className="font-semibold">
                       {nameOf(card.strikerId)} *
                     </span>
                   </p>
-                  <p>
+                  <p className="flex flex-wrap items-center gap-x-1.5">
+                    <span className="text-muted-foreground" aria-hidden><RplIcon name="user" size={16} /></span>
                     <span className="text-muted-foreground">
                       {tx("nonStriker")}:{" "}
                     </span>
@@ -880,14 +921,16 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                       {nameOf(card.nonStrikerId)}
                     </span>
                   </p>
-                  <p>
+                  <p className="flex flex-wrap items-center gap-x-1.5">
+                    <span className="text-muted-foreground" aria-hidden><RplIcon name="zap" size={16} /></span>
                     <span className="text-muted-foreground">{tx("bowler")}: </span>
                     <span className="font-semibold">{nameOf(card.bowlerId)}</span>
                   </p>
                 </div>
               )}
               {chasing && target != null && (
-                <p className="mt-3 text-sm font-semibold">
+                <p className="mt-3 inline-flex flex-wrap items-center gap-1.5 rounded-full bg-gold-400 px-3.5 py-1.5 text-sm font-bold tabular-nums text-navy-950">
+                  <RplIcon name="target" size={16} />
                   {t("target")}: {target}
                   {runsNeeded != null && runsNeeded > 0
                     ? ` · ${runsNeeded} ${t("runsNeeded")}`
@@ -903,10 +946,10 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
 
             {/* Innings setup: opening pair + opening bowler */}
             {canScore && !card.current && (
-              <div className="rounded-2xl border border-gold-400/60 bg-card p-5 shadow">
+              <div className="rpl-card rpl-card-pad border-gold-400/60">
                 <h2 className="text-lg font-bold">{tx("inningsSetupTitle")}</h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                  <label className="flex flex-col gap-1 text-sm font-medium">
+                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
                     {tx("striker")}
                     <select
                       value={setup.striker}
@@ -923,7 +966,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                       ))}
                     </select>
                   </label>
-                  <label className="flex flex-col gap-1 text-sm font-medium">
+                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
                     {tx("nonStriker")}
                     <select
                       value={setup.nonStriker}
@@ -942,7 +985,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                         ))}
                     </select>
                   </label>
-                  <label className="flex flex-col gap-1 text-sm font-medium">
+                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
                     {tx("bowler")}
                     <select
                       value={setup.bowler}
@@ -969,7 +1012,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                     setup.striker === setup.nonStriker
                   }
                   onClick={confirmSetup}
-                  className="mt-4 rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+                  className="mt-4 rpl-btn rpl-btn-primary"
                 >
                   {tx("startInnings")}
                 </button>
@@ -978,13 +1021,13 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
 
             {/* New batsman picker */}
             {canScore && card.awaitingBatsman && (
-              <div className="rounded-2xl border border-gold-400/60 bg-card p-5 shadow">
+              <div className="rpl-card rpl-card-pad border-gold-400/60">
                 <h2 className="text-lg font-bold">{tx("selectNewBatsman")}</h2>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <select
                     value={newBatsmanId}
                     onChange={(e) => setNewBatsmanId(e.target.value)}
-                    className={`${pickerSelectClass} min-w-52 flex-1`}
+                    className={`${pickerSelectClass} min-w-0 flex-1 basis-52`}
                     aria-label={tx("selectNewBatsman")}
                   >
                     <option value="">{tx("selectPlayer")}</option>
@@ -998,7 +1041,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                     type="button"
                     disabled={!newBatsmanId}
                     onClick={confirmNewBatsman}
-                    className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+                    className="rpl-btn rpl-btn-primary"
                   >
                     {t("confirm")}
                   </button>
@@ -1008,13 +1051,13 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
 
             {/* Next-over bowler picker */}
             {canScore && !card.awaitingBatsman && card.awaitingBowler && (
-              <div className="rounded-2xl border border-gold-400/60 bg-card p-5 shadow">
+              <div className="rpl-card rpl-card-pad border-gold-400/60">
                 <h2 className="text-lg font-bold">{tx("selectNextBowler")}</h2>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <select
                     value={nextBowlerId}
                     onChange={(e) => setNextBowlerId(e.target.value)}
-                    className={`${pickerSelectClass} min-w-52 flex-1`}
+                    className={`${pickerSelectClass} min-w-0 flex-1 basis-52`}
                     aria-label={tx("selectNextBowler")}
                   >
                     <option value="">{tx("selectPlayer")}</option>
@@ -1028,13 +1071,13 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                     type="button"
                     disabled={!nextBowlerId}
                     onClick={confirmNextBowler}
-                    className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+                    className="rpl-btn rpl-btn-primary"
                   >
                     {t("confirm")}
                   </button>
                 </div>
                 {nextBowlerId && nextBowlerId === card.prevBowlerId && (
-                  <p className="mt-2 text-sm text-status-amber" role="status">
+                  <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-[#b45309] dark:text-[#fbbf24]" role="status"><RplIcon name="alert" size={16} />
                     {tx("sameBowlerWarning")}
                   </p>
                 )}
@@ -1043,10 +1086,10 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
 
             {/* Dismissal picker */}
             {canScore && dismissal && (
-              <div className="rounded-2xl border border-crimson-600/60 bg-card p-5 shadow">
+              <div className="rpl-card rpl-card-pad border-crimson-600/60">
                 <h2 className="text-lg font-bold">{tx("wicketDetails")}</h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                  <label className="flex flex-col gap-1 text-sm font-medium">
+                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
                     {tx("dismissalHow")}
                     <select
                       value={dismissal.how}
@@ -1071,7 +1114,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                   {(dismissal.how === "caught" ||
                     dismissal.how === "run_out" ||
                     dismissal.how === "stumped") && (
-                    <label className="flex flex-col gap-1 text-sm font-medium">
+                    <label className="flex flex-col gap-1.5 text-sm font-semibold">
                       {tx("fielder")}
                       <select
                         value={dismissal.fielderId}
@@ -1092,7 +1135,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                     </label>
                   )}
                   {dismissal.how === "run_out" && (
-                    <label className="flex flex-col gap-1 text-sm font-medium">
+                    <label className="flex flex-col gap-1.5 text-sm font-semibold">
                       {tx("whoIsOut")}
                       <select
                         value={dismissal.outSlot}
@@ -1124,14 +1167,14 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                   <button
                     type="button"
                     onClick={confirmDismissal}
-                    className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
+                    className="rpl-btn rpl-btn-primary"
                   >
                     {t("confirm")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setDismissal(null)}
-                    className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold transition hover:border-gold-400"
+                    className="rpl-btn rpl-btn-outline"
                   >
                     {t("cancel")}
                   </button>
@@ -1141,7 +1184,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
 
             {/* Scoring controls */}
             {match.status === "live" && (
-              <div className="rounded-2xl border border-border bg-card p-5 shadow">
+              <div className="rpl-card rpl-card-pad">
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                   {[0, 1, 2, 3, 4, 6].map((n) => (
                     <button
@@ -1149,7 +1192,11 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                       type="button"
                       disabled={!controlsReady}
                       onClick={() => applyRuns(n)}
-                      className="rounded-2xl bg-navy-900 py-4 text-2xl font-extrabold text-white transition hover:bg-navy-800 disabled:opacity-40 dark:bg-card-elevated"
+                      className={`min-h-16 rounded-2xl text-3xl font-black tabular-nums transition hover:brightness-110 active:scale-95 disabled:opacity-40 ${
+                        n === 4 || n === 6
+                          ? "bg-gold-400 text-navy-950 hover:bg-gold-500"
+                          : "bg-navy-900 text-white ring-1 ring-navy-700 hover:bg-navy-800 dark:bg-card-elevated"
+                      }`}
                     >
                       {n}
                     </button>
@@ -1166,7 +1213,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                         outSlot: "striker",
                       })
                     }
-                    className="rounded-2xl bg-crimson-600 py-4 text-base font-bold text-white transition hover:bg-crimson-500 disabled:opacity-40"
+                    className="min-h-14 rounded-2xl bg-crimson-600 px-2 text-base font-bold text-white shadow-[0_8px_20px_rgb(217_30_42/0.28)] transition hover:bg-crimson-500 active:scale-95 disabled:opacity-40"
                   >
                     {t("wicketBtn")}
                   </button>
@@ -1174,7 +1221,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                     type="button"
                     disabled={!controlsReady}
                     onClick={applyWide}
-                    className="rounded-2xl border border-border py-4 text-base font-bold transition hover:border-gold-400 disabled:opacity-40"
+                    className="min-h-14 rounded-2xl border border-border bg-card px-2 text-base font-bold transition hover:border-gold-500 active:scale-95 disabled:opacity-40 dark:hover:border-gold-400"
                   >
                     {t("wideBtn")} +1
                   </button>
@@ -1182,7 +1229,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                     type="button"
                     disabled={!controlsReady}
                     onClick={applyNoBall}
-                    className="rounded-2xl border border-border py-4 text-base font-bold transition hover:border-gold-400 disabled:opacity-40"
+                    className="min-h-14 rounded-2xl border border-border bg-card px-2 text-base font-bold transition hover:border-gold-500 active:scale-95 disabled:opacity-40 dark:hover:border-gold-400"
                   >
                     {t("noBallBtn")} +1
                   </button>
@@ -1192,20 +1239,22 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                     type="button"
                     disabled={!canScore || history.length === 0}
                     onClick={handleUndo}
-                    className="rounded-2xl border border-border py-3 text-sm font-semibold transition hover:border-gold-400 disabled:opacity-40"
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-border bg-card px-3 text-sm font-semibold transition hover:border-gold-500 active:scale-95 disabled:opacity-40 dark:hover:border-gold-400"
                   >
+                    <RplIcon name="history" size={16} />
                     {t("undo")}
                   </button>
                   <button
                     type="button"
                     disabled={!canScore || displayScore.currentInnings !== 1}
                     onClick={handleEndInnings}
-                    className="rounded-2xl border border-border py-3 text-sm font-semibold transition hover:border-gold-400 disabled:opacity-40"
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-border bg-card px-3 text-sm font-semibold transition hover:border-gold-500 active:scale-95 disabled:opacity-40 dark:hover:border-gold-400"
                   >
+                    <RplIcon name="flag" size={16} />
                     {t("endInnings")}
                   </button>
                 </div>
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                   <input
                     type="text"
                     value={score?.note ?? ""}
@@ -1221,7 +1270,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                     type="button"
                     disabled={!canScore || !score}
                     onClick={() => score && pushState({ score, card }, false)}
-                    className="shrink-0 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400 disabled:opacity-40"
+                    className="rpl-btn rpl-btn-outline shrink-0 px-4"
                   >
                     {t("saveNote")}
                   </button>
@@ -1233,27 +1282,38 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
             {match.status === "live" &&
               (match.resultStatus === "pending" ? (
                 <div
-                  className="rounded-2xl border border-status-amber/60 bg-status-amber/10 p-5"
+                  className="rounded-[var(--radius-card)] border border-status-amber/60 bg-status-amber/10 p-5"
                   role="status"
                 >
-                  <p className="font-semibold">{t("resultPendingNote")}</p>
+                  <p className="flex items-center gap-2.5 font-semibold">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-status-amber/20 text-[#b45309] dark:text-[#fbbf24]" aria-hidden>
+                      <RplIcon name="timer" size={18} />
+                    </span>
+                    {t("resultPendingNote")}
+                  </p>
                 </div>
               ) : match.resultStatus === "verified" ? (
                 <div
-                  className="rounded-2xl border border-status-green/60 bg-status-green/10 p-5"
+                  className="rounded-[var(--radius-card)] border border-status-green/60 bg-status-green/10 p-5"
                   role="status"
                 >
-                  <p className="font-semibold">{t("resultVerifiedNote")}</p>
+                  <p className="flex items-center gap-2.5 font-semibold">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-status-green/15 text-[#15803d] dark:text-[#4ade80]" aria-hidden>
+                      <RplIcon name="check" size={18} />
+                    </span>
+                    {t("resultVerifiedNote")}
+                  </p>
                 </div>
               ) : (
                 (isMine || isAdmin) && (
-                  <div className="rounded-2xl border border-border bg-card p-5 shadow">
+                  <div className="rpl-card rpl-card-pad">
                     {!showResultForm ? (
                       <button
                         type="button"
                         onClick={openResultForm}
-                        className="rounded-full bg-gold-400 px-5 py-2.5 text-sm font-semibold text-navy-950 transition hover:bg-gold-500"
+                        className="rpl-btn rpl-btn-gold"
                       >
+                        <RplIcon name="trophy" size={18} />
                         {t("submitResult")}
                       </button>
                     ) : (
@@ -1268,28 +1328,28 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                           {t("submitResult")}
                         </h2>
                         <div className="grid gap-4 sm:grid-cols-2">
-                          <div className="rounded-xl bg-card-elevated px-4 py-3">
+                          <div className="rounded-2xl bg-muted px-4 py-3.5">
                             <p className="text-sm font-semibold">
                               {match.teamA?.name ?? "—"}
                             </p>
-                            <p className="text-xl font-extrabold text-gold-500">
+                            <p className="text-xl font-black tabular-nums text-crimson-600 dark:text-gold-400">
                               {displayScore.teamA.runs}/
                               {displayScore.teamA.wickets} (
                               {displayScore.teamA.overs.toFixed(1)})
                             </p>
                           </div>
-                          <div className="rounded-xl bg-card-elevated px-4 py-3">
+                          <div className="rounded-2xl bg-muted px-4 py-3.5">
                             <p className="text-sm font-semibold">
                               {match.teamB?.name ?? "—"}
                             </p>
-                            <p className="text-xl font-extrabold text-gold-500">
+                            <p className="text-xl font-black tabular-nums text-crimson-600 dark:text-gold-400">
                               {displayScore.teamB.runs}/
                               {displayScore.teamB.wickets} (
                               {displayScore.teamB.overs.toFixed(1)})
                             </p>
                           </div>
                         </div>
-                        <label className="flex flex-col gap-1 text-sm font-medium">
+                        <label className="flex flex-col gap-1.5 text-sm font-semibold">
                           {t("winnerTeam")}
                           <select
                             value={winnerId}
@@ -1309,17 +1369,17 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                             )}
                           </select>
                         </label>
-                        <label className="flex flex-col gap-1 text-sm font-medium">
+                        <label className="flex flex-col gap-1.5 text-sm font-semibold">
                           {t("resultSummary")}
                           <textarea
                             required
                             value={summary}
                             onChange={(e) => setSummary(e.target.value)}
                             rows={3}
-                            className={inputClass}
+                            className="rpl-textarea"
                           />
                         </label>
-                        <label className="flex flex-col gap-1 text-sm font-medium">
+                        <label className="flex flex-col gap-1.5 text-sm font-semibold">
                           {t("manOfTheMatch")}
                           <input
                             type="text"
@@ -1331,7 +1391,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                         <button
                           type="submit"
                           disabled={resultMutation.isPending || !summary.trim()}
-                          className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+                          className="rpl-btn rpl-btn-primary"
                         >
                           {t("submitResult")}
                         </button>

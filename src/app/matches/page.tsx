@@ -4,6 +4,8 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import PublicShell from "@/components/public/PublicShell";
+import { Stagger, StaggerItem } from "@/components/motion/Reveal";
+import { PageHeader } from "@/components/public/PublicUi";
 import MatchCard from "@/components/public/MatchCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import { ListSkeleton } from "@/components/public/LoadingSkeleton";
@@ -50,8 +52,6 @@ function MatchesContent() {
   });
   const matches = result?.kind === "ok" ? result.data.matches : [];
 
-  const selectClass =
-    "w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm outline-none transition focus:border-gold-400";
 
   const kindTabs: { key: MatchKind; label: string }[] = [
     { key: "tournament", label: t("matchesTabTournament") },
@@ -60,7 +60,7 @@ function MatchesContent() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold">{t("matches")}</h1>
+      <PageHeader icon="calendar" title={t("matches")} />
 
       <div className="mt-6 flex flex-wrap gap-2" role="tablist">
         {kindTabs.map((item) => (
@@ -70,22 +70,18 @@ function MatchesContent() {
             role="tab"
             aria-selected={kind === item.key}
             onClick={() => setKind(item.key)}
-            className={`rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-              kind === item.key
-                ? "bg-gold-400 text-navy-950"
-                : "border border-border bg-card hover:border-gold-400"
-            }`}
+            className={`rpl-chip ${kind === item.key ? "rpl-chip-active" : ""}`}
           >
             {item.label}
           </button>
         ))}
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="rpl-card mt-4 grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
         <select
           value={tournamentId}
           onChange={(e) => setTournamentId(e.target.value)}
-          className={selectClass}
+          className="rpl-select"
           aria-label={t("tournament")}
         >
           <option value="">
@@ -100,7 +96,7 @@ function MatchesContent() {
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className={selectClass}
+          className="rpl-select"
           aria-label={t("status")}
         >
           <option value="">{t("allStatuses")}</option>
@@ -112,19 +108,27 @@ function MatchesContent() {
         </select>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-6 empty:hidden">
         <PublicResultNotice result={result} />
       </div>
 
       <div className="mt-6">
         {isPending ? (
-          <ListSkeleton rows={4} />
+          <ListSkeleton rows={4} className="grid gap-4 sm:gap-5 md:grid-cols-2" />
         ) : matches.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {matches.map((match) => (
-              <MatchCard key={match.id} match={match} />
-            ))}
-          </div>
+          <Stagger className="grid gap-4 sm:gap-5 md:grid-cols-2">
+            {matches.map((match, i) =>
+              i < 12 ? (
+                <StaggerItem key={match.id} className="h-full">
+                  <MatchCard match={match} />
+                </StaggerItem>
+              ) : (
+                <div key={match.id} className="h-full">
+                  <MatchCard match={match} />
+                </div>
+              ),
+            )}
+          </Stagger>
         ) : result?.kind === "ok" ? (
           <EmptyState message={t("emptyMatches")} />
         ) : null}

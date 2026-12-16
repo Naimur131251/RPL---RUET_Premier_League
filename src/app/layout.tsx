@@ -12,6 +12,7 @@ import {
 import PreferencesSync from "@/components/settings/PreferencesSync";
 import PwaRegister from "@/components/PwaRegister";
 import SplashScreen from "@/components/SplashScreen";
+import MotionProvider from "@/components/motion/MotionProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -51,6 +52,11 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0A1931",
+  width: "device-width",
+  initialScale: 1,
+  // Lets env(safe-area-inset-*) work on notched phones / installed PWA;
+  // shells pad their fixed bottom bars with it (DESIGN-SPEC.md §4).
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -70,6 +76,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <ThemeProvider>
           <LanguageProvider>
+            <MotionProvider>
             {/* Phase 4: apply the server-saved theme/language once,
                 when API tokens exist. Renders nothing. */}
             <PreferencesSync />
@@ -78,8 +85,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <PwaRegister />
             {/* Animated splash: once per app session, over the first
                 screen (the phone's static PWA splash cannot animate). */}
-            <SplashScreen />
-            {children}
+              <SplashScreen />
+              {children}
+            </MotionProvider>
           </LanguageProvider>
         </ThemeProvider>
       </body>

@@ -7,23 +7,9 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import {
-  Bell,
-  CalendarDays,
-  CheckCheck,
-  ClipboardList,
-  Flag,
-  ListChecks,
-  Megaphone,
-  Radio,
-  Shield,
-  Trash2,
-  Trophy,
-  UserCog,
-  UserPlus,
-  XCircle,
-  type LucideIcon,
-} from "lucide-react";
+import { motion } from "framer-motion";
+import RplIcon, { type RplIconName } from "@/components/icons/RplIcon";
+import { EASE_OUT } from "@/components/motion/motion";
 import {
   deleteNotification,
   listNotifications,
@@ -66,24 +52,24 @@ import { errorMessage, isDbNotConfigured } from "./shared";
 
 const PAGE_SIZE = 20;
 
-const TYPE_ICONS: Record<string, LucideIcon> = {
-  application_submitted: ClipboardList,
-  application_decision: ClipboardList,
-  announcement: Megaphone,
-  match_scheduled: CalendarDays,
-  match_live: Radio,
-  result_submitted: ListChecks,
-  result_verified: Trophy,
-  result_rejected: XCircle,
-  report_status: Flag,
-  role_changed: UserCog,
-  team_joined: Shield,
-  team_switched: Shield,
-  team_removed: Shield,
-  team_created: Shield,
-  team_decision: Shield,
-  squad_request_submitted: UserPlus,
-  squad_request_decision: UserPlus,
+const TYPE_ICONS: Record<string, RplIconName> = {
+  application_submitted: "clipboard",
+  application_decision: "clipboard",
+  announcement: "megaphone",
+  match_scheduled: "calendar",
+  match_live: "radio",
+  result_submitted: "results",
+  result_verified: "trophy",
+  result_rejected: "alert",
+  report_status: "flag",
+  role_changed: "user",
+  team_joined: "shield",
+  team_switched: "shield",
+  team_removed: "shield",
+  team_created: "shield",
+  team_decision: "shield",
+  squad_request_submitted: "users",
+  squad_request_decision: "users",
 };
 
 const TYPE_TITLE_KEYS: Record<string, MessageKey> = {
@@ -283,9 +269,9 @@ export default function NotificationList() {
             type="button"
             onClick={() => readAllMutation.mutate()}
             disabled={readAllMutation.isPending}
-            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-sm font-medium transition hover:bg-muted disabled:opacity-60"
+            className="rpl-btn rpl-btn-outline px-4"
           >
-            <CheckCheck className="h-4 w-4" aria-hidden />
+            <RplIcon name="checkCheck" size={18} />
             {t("notifMarkAllRead")}
           </button>
         </div>
@@ -294,52 +280,64 @@ export default function NotificationList() {
       {items.length === 0 ? (
         <EmptyState message={t("notifEmpty")} />
       ) : (
-        <ul className="space-y-2.5">
-          {items.map((n) => {
-            const Icon = TYPE_ICONS[n.type] ?? Bell;
+        <ul className="space-y-3">
+          {items.map((n, itemIndex) => {
+            const iconName = TYPE_ICONS[n.type] ?? "bell";
             const { title, body } = renderText(n);
             return (
-              <li
+              <motion.li
                 key={n.id}
-                className={`flex items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-sm transition ${
+                initial={itemIndex < 12 ? { opacity: 0, y: 8 } : false}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.22,
+                  delay: Math.min(itemIndex, 8) * 0.03,
+                  ease: EASE_OUT,
+                }}
+                className={`flex items-start gap-3 rounded-[20px] border shadow-[var(--shadow-card)] transition-colors ${
                   n.isRead
                     ? "border-border bg-card"
-                    : "border-gold-400/50 bg-card"
-                } ${n.link ? "cursor-pointer hover:bg-muted/60" : ""}`}
-                onClick={() => onItemClick(n)}
+                    : "border-gold-400/60 bg-gold-400/[0.06]"
+                } ${n.link ? "hover:border-gold-400/70 hover:bg-muted/50" : ""}`}
               >
+                <button
+                  type="button"
+                  onClick={() => onItemClick(n)}
+                  className="flex min-w-0 flex-1 items-start gap-3 rounded-[20px] py-4 pr-0 pl-4 text-left"
+                >
                 <span
-                  className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
                     n.isRead
                       ? "bg-muted text-muted-foreground"
-                      : "bg-gold-400/15 text-gold-500"
+                      : "bg-gold-400 text-navy-950 shadow-sm shadow-gold-400/30"
                   }`}
                 >
-                  <Icon className="h-4.5 w-4.5" aria-hidden />
+                  <RplIcon name={iconName} size={20} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <span
-                      className={`truncate text-sm ${
-                        n.isRead ? "font-medium" : "font-bold"
+                      className={`min-w-0 truncate text-sm leading-snug text-foreground ${
+                        n.isRead ? "font-semibold" : "font-extrabold"
                       }`}
                     >
                       {title}
                     </span>
                     {!n.isRead && (
                       <span
-                        className="h-2 w-2 shrink-0 rounded-full bg-gold-400"
-                        aria-label={t("notifGenericTitle")}
+                        aria-hidden
+                        className="h-2.5 w-2.5 shrink-0 rounded-full bg-gold-400 ring-2 ring-gold-400/25"
                       />
                     )}
                   </span>
-                  <span className="mt-0.5 block text-sm text-muted-foreground">
+                  <span className="mt-1 block break-words text-sm leading-relaxed text-muted-foreground">
                     {body}
                   </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">
+                  <span className="mt-1.5 block text-xs tabular-nums text-muted-foreground">
                     {relativeTime(n.createdAt)}
                   </span>
                 </span>
+                </button>
                 <button
                   type="button"
                   aria-label={t("delete")}
@@ -348,11 +346,11 @@ export default function NotificationList() {
                     e.stopPropagation();
                     deleteMutation.mutate(n.id);
                   }}
-                  className="shrink-0 rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-status-red disabled:opacity-60"
+                  className="rpl-icon-btn mt-3 mr-2 shrink-0 text-muted-foreground transition hover:bg-status-red/10 hover:text-status-red disabled:opacity-50"
                 >
-                  <Trash2 className="h-4 w-4" aria-hidden />
+                  <RplIcon name="trash" size={18} />
                 </button>
-              </li>
+              </motion.li>
             );
           })}
         </ul>
@@ -364,7 +362,7 @@ export default function NotificationList() {
             type="button"
             onClick={() => void query.fetchNextPage()}
             disabled={query.isFetchingNextPage}
-            className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-medium transition hover:bg-muted disabled:opacity-60"
+            className="rpl-btn rpl-btn-outline min-w-44 px-5"
           >
             {t("notifLoadMore")}
           </button>

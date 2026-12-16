@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import RplIcon from "@/components/icons/RplIcon";
+import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { useQuery } from "@tanstack/react-query";
 import { getCaptainDashboard } from "@/lib/core-api";
 import MatchCard from "@/components/public/MatchCard";
@@ -35,8 +37,13 @@ export default function CaptainDashboardClient() {
       <QueryState isPending={isPending} error={error}>
         {data &&
           (data.team === null ? (
-            <div className="mt-6 rounded-2xl border border-dashed border-border bg-card px-6 py-10 text-center">
-              <p className="text-lg font-bold">{t("noTeamAssignedTitle")}</p>
+            <div className="rpl-empty mt-6">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-crimson-600/10 text-crimson-500 dark:bg-gold-400/10 dark:text-gold-400">
+                <RplIcon name="shield" size={28} />
+              </span>
+              <p className="text-lg font-bold text-foreground">
+                {t("noTeamAssignedTitle")}
+              </p>
               <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
                 {t("noTeamAssignedText")}
               </p>
@@ -44,43 +51,56 @@ export default function CaptainDashboardClient() {
           ) : (
             <>
               {/* Team card */}
-              <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-6 shadow">
+              <div className="rpl-hero mt-6 flex flex-wrap items-center gap-4 p-5 sm:p-6">
+                <div aria-hidden className="rpl-accent-rule absolute inset-x-0 top-0" />
                 {data.team.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={data.team.logoUrl}
                     alt={data.team.name ?? ""}
-                    className="h-16 w-16 rounded-2xl object-cover"
+                    className="h-16 w-16 shrink-0 rounded-2xl border-2 border-gold-400/50 object-cover min-[400px]:h-20 min-[400px]:w-20"
                   />
                 ) : (
-                  <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-navy-900 text-lg font-bold text-gold-400">
+                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-gold-400/40 bg-navy-900 text-xl font-black text-gold-400 min-[400px]:h-20 min-[400px]:w-20">
                     {(data.team.name ?? "?").slice(0, 2).toUpperCase()}
                   </span>
                 )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-xl font-extrabold">{data.team.name}</h2>
+                    <h2 className="text-xl font-extrabold leading-snug text-white sm:text-2xl">
+                      {data.team.name}
+                    </h2>
                     <StatusBadge status={data.team.status} />
                   </div>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {t("captain")}: {data.team.captainName ?? "—"}
+                  <p className="mt-1 flex items-center gap-1.5 text-sm text-white/70">
+                    <span className="text-gold-400">
+                      <RplIcon name="award" size={16} />
+                    </span>
+                    {t("captain")}:{" "}
+                    <span className="font-semibold text-white">
+                      {data.team.captainName ?? "—"}
+                    </span>
                   </p>
                 </div>
               </div>
 
-              <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <Link
-                  href="/captain/squad"
-                  className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
-                >
-                  <StatCard label={t("squadCount")} value={data.squadCount} />
-                </Link>
-
-                <Link
-                  href="/captain/tournaments"
-                  className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
-                >
+              <Stagger className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                <StaggerItem className="min-w-0">
+                <Link href="/captain/squad" className="block h-full rounded-[20px]">
                   <StatCard
+                    icon="users"
+                    interactive
+                    label={t("squadCount")}
+                    value={data.squadCount}
+                  />
+                </Link>
+                </StaggerItem>
+
+                <StaggerItem className="min-w-0">
+                <Link href="/captain/tournaments" className="block h-full rounded-[20px]">
+                  <StatCard
+                    icon="clipboard"
+                    interactive
                     label={t("pendingApplications")}
                     value={
                       data.applications.filter((a) => a.status === "pending")
@@ -88,22 +108,24 @@ export default function CaptainDashboardClient() {
                     }
                   />
                 </Link>
+                </StaggerItem>
 
-                <Link
-                  href="/captain/matches"
-                  className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
-                >
+                <StaggerItem className="min-w-0">
+                <Link href="/captain/matches" className="block h-full rounded-[20px]">
                   <StatCard
+                    icon="calendar"
+                    interactive
                     label={t("upcomingMatches")}
                     value={data.upcomingMatches.length}
                   />
                 </Link>
+                </StaggerItem>
 
-                <Link
-                  href="/captain/standings"
-                  className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
-                >
+                <StaggerItem className="min-w-0">
+                <Link href="/captain/standings" className="block h-full rounded-[20px]">
                   <StatCard
+                    icon="standings"
+                    interactive
                     label={t("teamRanking")}
                     value={
                       data.teamStanding
@@ -112,7 +134,8 @@ export default function CaptainDashboardClient() {
                     }
                   />
                 </Link>
-              </div>
+                </StaggerItem>
+              </Stagger>
 
               {/* <Section title={t("quickActions")}>
                 <div className="flex flex-wrap gap-2">
@@ -134,19 +157,24 @@ export default function CaptainDashboardClient() {
                 </div>
               </Section> */}
 
-              <Section title={t("applications")}>
+              <Section title={t("applications")} icon="clipboard">
                 {data.applications.length ? (
                   <div className="space-y-2">
                     {data.applications.map((a) => (
                       <div
                         key={a.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3"
+                        className="rpl-card flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 sm:px-5"
                       >
                         <Link
                           href={`/captain/tournaments/${a.tournamentId}`}
-                          className="font-semibold hover:text-gold-500"
+                          className="inline-flex min-h-11 min-w-0 items-center gap-2 font-bold leading-snug transition hover:text-crimson-500 dark:hover:text-gold-400"
                         >
-                          {a.tournamentName ?? "—"}
+                          <span className="shrink-0 text-crimson-500 dark:text-gold-400">
+                            <RplIcon name="trophy" size={18} />
+                          </span>
+                          <span className="min-w-0">
+                            {a.tournamentName ?? "—"}
+                          </span>
                         </Link>
                         <StatusBadge status={a.status} />
                       </div>
@@ -157,7 +185,7 @@ export default function CaptainDashboardClient() {
                 )}
               </Section>
 
-              <Section title={t("upcomingMatches")}>
+              <Section title={t("upcomingMatches")} icon="calendar">
                 {data.upcomingMatches.length ? (
                   <div className="grid gap-4 sm:grid-cols-2">
                     {data.upcomingMatches.map((m) => (
@@ -169,21 +197,23 @@ export default function CaptainDashboardClient() {
                 )}
               </Section>
 
-              <Section title={t("latestResults")}>
+              <Section title={t("latestResults")} icon="results">
                 <ResultsList results={data.recentResults} />
               </Section>
 
-              <Section title={t("latestAnnouncements")}>
+              <Section title={t("latestAnnouncements")} icon="megaphone">
                 {data.announcements.length ? (
                   <div className="space-y-2">
                     {data.announcements.map((a) => (
-                      <div
-                        key={a.id}
-                        className="rounded-xl border border-border bg-card px-4 py-3"
-                      >
-                        <p className="font-semibold">{a.title}</p>
+                    <div key={a.id} className="rpl-card px-4 py-3.5 sm:px-5">
+                      <p className="flex items-start gap-2.5 font-bold leading-snug">
+                        <span className="mt-0.5 shrink-0 text-crimson-500 dark:text-gold-400">
+                          <RplIcon name="megaphone" size={16} />
+                        </span>
+                        <span className="min-w-0">{a.title}</span>
+                      </p>
                         {a.content && (
-                          <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
+                          <p className="mt-1 line-clamp-2 pl-[26px] text-sm leading-relaxed text-muted-foreground">
                             {a.content}
                           </p>
                         )}

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import SettingsPanel from "@/components/settings/SettingsPanel";
+import { Reveal } from "@/components/motion/Reveal";
 import LoadingFallback from "@/components/LoadingFallback";
 
 /**
@@ -13,7 +14,9 @@ export default function Page() {
   return (
     <Suspense fallback={<LoadingFallback />}>
       <DashboardLayout role="player">
+        <Reveal>
         <SettingsPanel />
+      </Reveal>
       </DashboardLayout>
     </Suspense>
   );

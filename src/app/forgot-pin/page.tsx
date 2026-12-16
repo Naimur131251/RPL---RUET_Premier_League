@@ -2,7 +2,9 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { CheckCircle2, KeyRound, Mail, Phone } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import RplIcon from "@/components/icons/RplIcon";
+import { crossfade, fadeRise } from "@/components/motion/motion";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import {
   forgotPinRequestSchema,
@@ -157,29 +159,70 @@ export default function ForgotPinPage() {
     setError(null);
   }
 
-  const inputClass =
-    "w-full rounded-xl border border-border bg-background px-4 py-2.5 text-foreground outline-none transition focus:border-crimson-500";
-  const labelClass = "mb-1.5 block text-sm font-medium";
+  const inputClass = "rpl-input pl-11";
+  const labelClass = "rpl-label";
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-12">
-      <section className="rounded-2xl border border-border bg-card p-6 shadow sm:p-8">
-        <h1 className="text-2xl font-bold">{t("forgotPinTitle")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("forgotPinSubtitle")}
-        </p>
+    <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center overflow-hidden px-4 py-10 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-6">
+      {/* Hero ambience (decorative, both themes) */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgb(225_29_72/0.22),transparent_65%)]" />
+        <div className="absolute -bottom-28 -left-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgb(250_204_21/0.16),transparent_65%)]" />
+        <div className="absolute top-16 -left-20 h-44 w-44 rounded-full border border-border/50" />
+      </div>
+      <motion.section
+        variants={fadeRise}
+        initial="hidden"
+        animate="visible"
+        className="rpl-card relative overflow-hidden"
+      >
+        <div aria-hidden className="rpl-accent-rule" />
+        <div className="p-5 min-[400px]:p-6 sm:p-8">
+        <div className="flex items-center gap-3.5">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-navy-800 to-navy-950 text-gold-400 shadow-[var(--shadow-card)] ring-1 ring-gold-400/30">
+            <RplIcon name="lock" size={22} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="rpl-title">{t("forgotPinTitle")}</h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {t("forgotPinSubtitle")}
+            </p>
+          </div>
+        </div>
+        {/* Step dots: phone -> code/new PIN -> done (existing steps only) */}
+        <div aria-hidden className="mt-5 flex items-center gap-2">
+          <span className="h-1.5 flex-1 rounded-full bg-crimson-600" />
+          <span
+            className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+              step !== "phone" ? "bg-gold-400" : "bg-muted"
+            }`}
+          />
+          <span
+            className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+              step === "done" ? "bg-status-green" : "bg-muted"
+            }`}
+          />
+        </div>
+        <AnimatePresence mode="wait" initial={false}>
 
         {step === "phone" && (
-          <form onSubmit={handleRequest} className="mt-6 flex flex-col gap-4">
+          <motion.form
+            key="phone"
+            variants={crossfade}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            onSubmit={handleRequest}
+            className="mt-6 flex flex-col gap-4"
+          >
             <div>
               <label htmlFor="fp-phone" className={labelClass}>
                 {t("forgotPinPhoneLabel")}
               </label>
               <div className="relative">
-                <Phone
-                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden
-                />
+                <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                  <RplIcon name="phone" size={18} />
+                </span>
                 <input
                   id="fp-phone"
                   type="tel"
@@ -188,50 +231,63 @@ export default function ForgotPinPage() {
                   placeholder="01XXXXXXXXX"
                   value={phone}
                   onChange={(event) => setPhone(event.target.value)}
-                  className={`${inputClass} pl-10`}
+                  className={inputClass}
                 />
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="rpl-hint">
                 {t("forgotPinPhoneHint")}
               </p>
             </div>
 
             {lookupEmail && (
-              <div className="flex items-start gap-3 rounded-xl border border-gold-400/40 bg-gold-400/10 px-4 py-3">
-                <Mail
-                  className="mt-0.5 h-5 w-5 shrink-0 text-gold-400"
-                  aria-hidden
-                />
-                <p className="text-sm font-medium">
+              <div className="flex items-start gap-3 rounded-2xl border border-gold-400/40 bg-gold-400/10 px-4 py-3">
+                <span className="mt-0.5 shrink-0 text-crimson-500 dark:text-gold-400">
+                  <RplIcon name="mail" size={18} />
+                </span>
+                <p className="min-w-0 break-words text-sm font-medium leading-relaxed">
                   {fill(t("codeWillGoToEmail"), { email: lookupEmail })}
                 </p>
               </div>
             )}
 
             {error && (
-              <p className="rounded-xl bg-status-red/15 px-4 py-2.5 text-sm text-status-red">
-                {error}
+              <p
+                role="alert"
+                className="flex items-start gap-2.5 rounded-2xl border border-status-red/40 bg-status-red/10 px-4 py-3 text-sm font-medium leading-relaxed text-status-red"
+              >
+                <span className="mt-0.5 shrink-0">
+                  <RplIcon name="alert" size={16} />
+                </span>
+                <span className="min-w-0">{error}</span>
               </p>
             )}
 
             <button
               type="submit"
               disabled={loading}
-              className="rounded-full bg-crimson-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+              className="rpl-btn rpl-btn-primary rpl-btn-lg rpl-btn-block"
             >
               {loading ? t("forgotPinSending") : t("forgotPinSendCode")}
+              {!loading && <RplIcon name="mail" size={18} />}
             </button>
-          </form>
+          </motion.form>
         )}
 
         {step === "reset" && (
-          <form onSubmit={handleReset} className="mt-6 flex flex-col gap-4">
-            <div className="flex items-start gap-3 rounded-xl border border-gold-400/40 bg-gold-400/10 px-4 py-3">
-              <Mail
-                className="mt-0.5 h-5 w-5 shrink-0 text-gold-400"
-                aria-hidden
-              />
-              <p className="text-sm font-medium">
+          <motion.form
+            key="reset"
+            variants={crossfade}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            onSubmit={handleReset}
+            className="mt-6 flex flex-col gap-4"
+          >
+            <div className="flex items-start gap-3 rounded-2xl border border-gold-400/40 bg-gold-400/10 px-4 py-3">
+              <span className="mt-0.5 shrink-0 text-crimson-500 dark:text-gold-400">
+                <RplIcon name="mail" size={18} />
+              </span>
+              <p className="min-w-0 break-words text-sm font-medium leading-relaxed">
                 {maskedEmail
                   ? fill(t("codeSentToEmail"), { email: maskedEmail })
                   : t("forgotPinCodeSentGeneric")}
@@ -243,7 +299,7 @@ export default function ForgotPinPage() {
                 {t("forgotPinCodeLabel")}
               </label>
               <div
-                className="mt-2 grid grid-cols-6 gap-2 sm:gap-3"
+                className="mt-2 grid grid-cols-6 gap-1.5 min-[400px]:gap-2 sm:gap-3"
                 onPaste={(e) => {
                   e.preventDefault();
                   const pasted = e.clipboardData
@@ -301,10 +357,10 @@ export default function ForgotPinPage() {
                             ?.focus();
                         }
                       }}
-                      className={`h-14 w-full rounded-2xl border-2 bg-background/80 text-center font-mono text-2xl font-extrabold text-foreground outline-none transition-all ${
+                      className={`h-14 w-full min-w-0 rounded-2xl border-2 text-center text-xl font-black tabular-nums text-foreground outline-none transition-colors duration-200 min-[400px]:h-16 min-[400px]:text-2xl sm:h-[4.5rem] sm:text-3xl ${
                         digit
-                          ? "border-gold-400 bg-card shadow-sm shadow-gold-400/10"
-                          : "border-border focus:border-crimson-500 focus:bg-card focus:ring-2 focus:ring-crimson-500/20"
+                          ? "border-gold-400 bg-gold-400/10"
+                          : "border-border bg-card focus:border-crimson-500 focus:ring-4 focus:ring-crimson-500/15"
                       }`}
                     />
                   );
@@ -317,10 +373,9 @@ export default function ForgotPinPage() {
                 {t("forgotPinNewPin")}
               </label>
               <div className="relative">
-                <KeyRound
-                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden
-                />
+                <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                  <RplIcon name="lock" size={18} />
+                </span>
                 <input
                   id="fp-new-pin"
                   type="password"
@@ -330,7 +385,7 @@ export default function ForgotPinPage() {
                   maxLength={4}
                   value={newPin}
                   onChange={(event) => setNewPin(event.target.value)}
-                  className={`${inputClass} pl-10`}
+                  className={inputClass}
                 />
               </div>
             </div>
@@ -340,10 +395,9 @@ export default function ForgotPinPage() {
                 {t("forgotPinConfirmPin")}
               </label>
               <div className="relative">
-                <KeyRound
-                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden
-                />
+                <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+                  <RplIcon name="lock" size={18} />
+                </span>
                 <input
                   id="fp-confirm-pin"
                   type="password"
@@ -353,39 +407,55 @@ export default function ForgotPinPage() {
                   maxLength={4}
                   value={confirmPin}
                   onChange={(event) => setConfirmPin(event.target.value)}
-                  className={`${inputClass} pl-10`}
+                  className={inputClass}
                 />
               </div>
             </div>
 
             {error && (
-              <p className="rounded-xl bg-status-red/15 px-4 py-2.5 text-sm text-status-red">
-                {error}
+              <p
+                role="alert"
+                className="flex items-start gap-2.5 rounded-2xl border border-status-red/40 bg-status-red/10 px-4 py-3 text-sm font-medium leading-relaxed text-status-red"
+              >
+                <span className="mt-0.5 shrink-0">
+                  <RplIcon name="alert" size={16} />
+                </span>
+                <span className="min-w-0">{error}</span>
               </p>
             )}
 
             <button
               type="submit"
               disabled={loading}
-              className="rounded-full bg-crimson-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+              className="rpl-btn rpl-btn-primary rpl-btn-lg rpl-btn-block"
             >
               {loading ? t("forgotPinResetting") : t("forgotPinResetButton")}
+              {!loading && <RplIcon name="check" size={18} />}
             </button>
 
             <button
               type="button"
               onClick={restart}
-              className="inline-flex items-center justify-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
+              className="rpl-btn rpl-btn-ghost"
             >
-              <Mail className="h-4 w-4" aria-hidden />
+              <RplIcon name="phone" size={18} />
               {t("forgotPinDifferentPhone")}
             </button>
-          </form>
+          </motion.form>
         )}
 
         {step === "done" && (
-          <div className="mt-6 flex flex-col items-center gap-3 text-center">
-            <CheckCircle2 className="h-12 w-12 text-status-green" aria-hidden />
+          <motion.div
+            key="done"
+            variants={crossfade}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="mt-6 flex flex-col items-center gap-3 text-center"
+          >
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-status-green/10 text-status-green ring-1 ring-status-green/30">
+              <RplIcon name="check" size={32} />
+            </span>
             <p className="text-lg font-semibold">
               {t("forgotPinSuccessTitle")}
             </p>
@@ -394,24 +464,27 @@ export default function ForgotPinPage() {
             </p>
             <Link
               href="/login"
-              className="mt-2 rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500"
+              className="rpl-btn rpl-btn-primary rpl-btn-lg mt-2"
             >
               {t("forgotPinBackToLogin")}
+              <RplIcon name="arrowRight" size={18} />
             </Link>
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
 
         {step !== "done" && (
-          <p className="mt-6 text-center text-sm text-muted-foreground">
+          <p className="mt-5 border-t border-border pt-4 text-center text-sm text-muted-foreground">
             <Link
               href="/login"
-              className="font-semibold text-crimson-500 underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center px-1 font-bold text-crimson-500 underline-offset-4 hover:underline"
             >
               {t("forgotPinBackToLogin")}
             </Link>
           </p>
         )}
-      </section>
+        </div>
+      </motion.section>
     </main>
   );
 }

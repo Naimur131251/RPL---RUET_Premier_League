@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import RplIcon from "@/components/icons/RplIcon";
+import { Stagger, StaggerItem } from "@/components/motion/Reveal";
+import { PageHeader } from "@/components/public/PublicUi";
 import PublicShell from "@/components/public/PublicShell";
 import TeamCard from "@/components/public/TeamCard";
 import { EmptyState } from "@/components/public/EmptyState";
@@ -23,23 +25,22 @@ function TeamsContent() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold">{t("teams")}</h1>
+      <PageHeader icon="shield" title={t("teams")} />
 
-      <label className="relative mt-6 block max-w-md">
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
+      <label className="rpl-card relative mt-6 block max-w-xl p-4 sm:p-5">
+        <span className="pointer-events-none absolute top-1/2 left-7 -translate-y-1/2 text-muted-foreground sm:left-8">
+          <RplIcon name="search" size={18} />
+        </span>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t("searchTeams")}
           aria-label={t("search")}
-          className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-gold-400"
+          className="rpl-input pl-11"
         />
       </label>
 
-      <div className="mt-6">
+      <div className="mt-6 empty:hidden">
         <PublicResultNotice result={result} />
       </div>
 
@@ -47,11 +48,19 @@ function TeamsContent() {
         {isPending ? (
           <ListSkeleton rows={6} />
         ) : teams.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {teams.map((team) => (
-              <TeamCard key={team.id} team={team} />
-            ))}
-          </div>
+          <Stagger className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+            {teams.map((team, i) =>
+              i < 12 ? (
+                <StaggerItem key={team.id} className="h-full">
+                  <TeamCard team={team} />
+                </StaggerItem>
+              ) : (
+                <div key={team.id} className="h-full">
+                  <TeamCard team={team} />
+                </div>
+              ),
+            )}
+          </Stagger>
         ) : result?.kind === "ok" ? (
           <EmptyState message={t("emptyTeams")} />
         ) : null}

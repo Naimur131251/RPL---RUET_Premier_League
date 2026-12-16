@@ -17,7 +17,10 @@ import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import { formatDate, statusLabel } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import { PageTitle, QueryState, errorMessage } from "../shared";
+import { QueryState, errorMessage } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader } from "../admin/ops-ui";
 import { FeedbackBanner, inputClass, type Feedback } from "../admin/dialogs";
 
 /**
@@ -36,7 +39,7 @@ import { FeedbackBanner, inputClass, type Feedback } from "../admin/dialogs";
 const STATUS_FILTERS = ["pending", "verified", "rejected"] as const;
 
 export default function ModeratorResultsClient() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [tab, setTab] = useState<"mine" | "all">("mine");
   const [statusFilter, setStatusFilter] = useState("");
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -53,7 +56,11 @@ export default function ModeratorResultsClient() {
 
   return (
     <>
-      <PageTitle>{t("results")}</PageTitle>
+      <OpsHeader
+        icon="results"
+        eyebrow={roleLabel("moderator", lang)}
+        title={t("results")}
+      />
       <div className="mt-4">
         <FeedbackBanner feedback={feedback} />
       </div>
@@ -71,10 +78,10 @@ export default function ModeratorResultsClient() {
             role="tab"
             aria-selected={tab === item.key}
             onClick={() => setTab(item.key)}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+            className={`rpl-chip ${
               tab === item.key
-                ? "bg-gold-400 text-navy-950"
-                : "border border-border bg-card hover:border-gold-400"
+                ? "border-gold-400 bg-gold-400 font-bold text-navy-950 hover:bg-gold-500"
+                : ""
             }`}
           >
             {item.label}
@@ -83,7 +90,7 @@ export default function ModeratorResultsClient() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className={`${inputClass} ml-auto w-auto`}
+          className={`${inputClass} w-full sm:ml-auto sm:w-auto sm:min-w-44`}
           aria-label={t("status")}
         >
           <option value="">{t("allStatuses")}</option>
@@ -141,26 +148,31 @@ function ResultCard({
         : null;
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow sm:p-5">
+    <div className="rpl-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="rpl-stat-label">
           {result.tournamentName ?? ""}
           {result.matchDate ? ` · ${formatDate(result.matchDate, lang)}` : ""}
         </p>
         <StatusBadge status={result.status} />
       </div>
-      <p className="mt-2 font-bold">
+      <p className="mt-2 text-base font-bold leading-relaxed">
         {result.teamA?.name ?? "—"}{" "}
-        <span className="font-semibold text-gold-500">
+        <span className="rounded-lg bg-muted px-2 py-0.5 font-black tabular-nums text-crimson-600 dark:text-gold-400">
           {scoreLine(result.teamAScore)}
         </span>{" "}
-        <span className="text-crimson-500">VS</span>{" "}
+        <span className="text-sm font-black tracking-wide text-crimson-600 dark:text-crimson-500">
+          VS
+        </span>{" "}
         {result.teamB?.name ?? "—"}{" "}
-        <span className="font-semibold text-gold-500">
+        <span className="rounded-lg bg-muted px-2 py-0.5 font-black tabular-nums text-crimson-600 dark:text-gold-400">
           {scoreLine(result.teamBScore)}
         </span>
       </p>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+        <span className="text-crimson-600 dark:text-gold-400" aria-hidden>
+          <RplIcon name="trophy" size={16} />
+        </span>
         {result.isTie
           ? t("tie")
           : winnerName
@@ -178,7 +190,7 @@ function ResultCard({
       </p>
 
       {result.status === "rejected" && (
-        <div className="mt-3 rounded-xl bg-status-red/10 px-4 py-3 text-sm text-status-red">
+        <div className="mt-3 rounded-2xl border border-status-red/40 bg-status-red/10 px-4 py-3 text-sm text-status-red dark:text-[#fb7185]">
           <p>
             <strong>{t("rejectionReason")}:</strong>{" "}
             {result.rejectionReason ?? "—"}
@@ -189,8 +201,9 @@ function ResultCard({
               {result.matchId && (
                 <Link
                   href={`/moderator/live/${result.matchId}`}
-                  className="mt-2 inline-block rounded-full bg-crimson-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-crimson-500"
+                  className="rpl-btn rpl-btn-primary mt-2 px-4"
                 >
+                  <RplIcon name="radio" size={18} />
                   {t("openConsole")}
                 </Link>
               )}
@@ -203,8 +216,10 @@ function ResultCard({
         <button
           type="button"
           onClick={() => setEditing((v) => !v)}
-          className="mt-3 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+          aria-expanded={editing}
+          className="rpl-btn rpl-btn-outline mt-3 px-4"
         >
+          <RplIcon name="pencil" size={16} />
           {t("editResult")}
         </button>
       )}
@@ -238,7 +253,7 @@ function ScoreInputs({
     labelText: string,
     step?: string
   ) => (
-    <label className="flex flex-col gap-1 text-sm font-medium">
+    <label className="flex flex-col gap-1.5 text-sm font-semibold">
       {labelText}
       <input
         type="number"
@@ -254,7 +269,7 @@ function ScoreInputs({
   );
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-semibold">{label}</legend>
+      <legend className="mb-2 flex items-center gap-2 text-sm font-bold"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-navy-900 text-gold-400" aria-hidden><RplIcon name="shield" size={16} /></span>{label}</legend>
       <div className="grid grid-cols-3 gap-3">
         {field("runs", t("runs"))}
         {field("wickets", t("wickets"))}
@@ -320,7 +335,7 @@ function ResultEditForm({
         value={teamBScore}
         onChange={setTeamBScore}
       />
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
         {t("winner")}
         <select
           value={winnerTeamId}
@@ -336,17 +351,17 @@ function ResultEditForm({
           )}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
         {t("resultSummary")}
         <textarea
           required
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
           rows={2}
-          className={inputClass}
+          className="rpl-textarea"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
         {t("manOfTheMatch")} {t("optional")}
         <input
           type="text"
@@ -358,8 +373,9 @@ function ResultEditForm({
       <button
         type="submit"
         disabled={mutation.isPending}
-        className="rounded-full bg-crimson-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+        className="rpl-btn rpl-btn-primary"
       >
+        <RplIcon name="save" size={18} />
         {t("save")}
       </button>
     </form>

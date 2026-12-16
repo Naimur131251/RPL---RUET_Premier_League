@@ -9,18 +9,9 @@ import {
   type ReactNode,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  Clock,
-  MessageCircle,
-  Reply,
-  Send,
-  Shield,
-  Trash2,
-  Users,
-  WifiOff,
-  X,
-} from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import RplIcon from "@/components/icons/RplIcon";
+import { EASE_OUT, overlayFade, popIn, sheetUp } from "@/components/motion/motion";
 import { useSession } from "@/lib/auth-client";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import {
@@ -240,6 +231,17 @@ export default function ChatClient({
   const [online, setOnline] = useState(true);
   // Message action sheet (long-press / right-click on a message).
   const [menuMessage, setMenuMessage] = useState<ChatMessage | null>(null);
+
+  // Escape closes the message action sheet (keyboard parity with the
+  // overlay click / Cancel button).
+  useEffect(() => {
+    if (!menuMessage) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuMessage(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuMessage]);
   // Pack 15 — the message the draft is a reply to, the mentions
   // picked for the draft, and the open @-token in the composer
   // (its start index in the draft + the query typed after the @).
@@ -746,12 +748,12 @@ export default function ChatClient({
       className={
         panel
           ? "flex h-full flex-col overflow-hidden bg-card"
-          : "overflow-hidden rounded-3xl border border-border bg-card shadow"
+          : "rpl-card overflow-hidden"
       }
     >
       <div
         className={
-          panel ? "flex min-h-0 flex-1" : "grid md:grid-cols-[300px_1fr]"
+          panel ? "flex min-h-0 flex-1" : "grid md:grid-cols-[320px_1fr]"
         }
       >
         {/* Group list */}
@@ -765,21 +767,34 @@ export default function ChatClient({
           }
         >
           {!panel && (
-            <div className="border-b border-border px-4 py-3">
-              <h1 className="text-base font-bold text-foreground">
+            <div className="flex items-center gap-3 border-b border-border px-4 py-3.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-crimson-600/10 text-crimson-600 dark:text-gold-400">
+                <RplIcon name="chat" size={20} />
+              </span>
+              <h1 className="min-w-0 truncate text-base font-extrabold leading-snug text-foreground">
                 {t("chat")}
               </h1>
             </div>
           )}
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto px-2 pb-3">
             {!groupsLoaded && (
-              <p className="px-4 py-6 text-sm text-muted-foreground">
-                {t("loading")}
-              </p>
+              <div className="space-y-2 px-2 py-4" aria-label={t("loading")}>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div className="rpl-skeleton h-12 w-12 shrink-0 rounded-2xl" />
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="rpl-skeleton h-3.5 w-2/3" />
+                      <div className="rpl-skeleton h-3 w-1/2" />
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
             {groupsLoaded && groups.length === 0 && (
-              <div className="px-4 py-8 text-center">
-                <MessageCircle className="mx-auto h-8 w-8 text-muted-foreground" />
+              <div className="px-4 py-10 text-center">
+                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <RplIcon name="chat" size={28} />
+                </span>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                   {t("chatNoGroups")}
                 </p>
@@ -787,46 +802,77 @@ export default function ChatClient({
             )}
             {groupSections.map((section) => (
               <div key={section.key}>
-                <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="px-3 pb-1.5 pt-4 text-[11px] font-bold uppercase leading-snug text-muted-foreground">
                   {section.label}
                 </p>
-                {section.items.map((group) => {
+                {section.items.map((group, itemIndex) => {
                   const active = group.key === selectedKey;
                   return (
-                    <button
+                    <motion.button
                       key={group.key}
                       type="button"
                       onClick={() => void openGroup(group.key)}
-                      className={`flex w-full items-center gap-3 px-4 py-3 text-left transition ${
-                        active ? "bg-crimson-600/10" : "hover:bg-background/60"
+                      initial={itemIndex < 12 ? { opacity: 0, y: 8 } : false}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.22,
+                        delay: Math.min(itemIndex, 8) * 0.03,
+                        ease: EASE_OUT,
+                      }}
+                      aria-current={active ? "true" : undefined}
+                      className={`flex min-h-16 w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors ${
+                        active
+                          ? "bg-crimson-600/10 ring-1 ring-inset ring-crimson-600/25"
+                          : "hover:bg-muted/70 active:bg-muted"
                       }`}
                     >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy-900 text-gold-400">
-                        {group.type === "captains" ? (
-                          <Users className="h-5 w-5" aria-hidden />
-                        ) : (
-                          <Shield className="h-5 w-5" aria-hidden />
-                        )}
+                      <span
+                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset ${
+                          group.type === "captains"
+                            ? "bg-gold-400 text-navy-950 ring-gold-500/50"
+                            : "bg-navy-900 text-gold-400 ring-navy-700"
+                        }`}
+                      >
+                        <RplIcon
+                          name={group.type === "captains" ? "users" : "shield"}
+                          size={20}
+                        />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-2">
-                          <span className="truncate text-sm font-semibold text-foreground">
+                          <span
+                            className={`truncate text-sm leading-snug text-foreground ${
+                              group.unreadCount > 0 ? "font-extrabold" : "font-semibold"
+                            }`}
+                          >
                             {groupTitle(group)}
                           </span>
                           {group.lastMessage && (
-                            <span className="shrink-0 text-[11px] text-muted-foreground">
+                            <span
+                              className={`shrink-0 text-[11px] tabular-nums ${
+                                group.unreadCount > 0
+                                  ? "font-bold text-crimson-600 dark:text-gold-400"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
                               {formatListTime(group.lastMessage.createdAt)}
                             </span>
                           )}
                         </span>
                         <span className="mt-0.5 flex items-center justify-between gap-2">
-                          <span className="truncate text-xs text-muted-foreground">
+                          <span
+                            className={`truncate text-xs leading-snug ${
+                              group.unreadCount > 0
+                                ? "font-semibold text-foreground/80"
+                                : "text-muted-foreground"
+                            }`}
+                          >
                             {group.lastMessage
                               ? `${group.lastMessage.senderName ?? ""}: ${group.lastMessage.text ?? ""}`
                               : t("chatNoMessages")}
                           </span>
                           {group.unreadCount > 0 && (
-                            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-crimson-600 px-1.5 text-[11px] font-bold text-white">
+                            <span className="rpl-count-badge shrink-0">
                               {group.unreadCount > 99
                                 ? "99+"
                                 : group.unreadCount}
@@ -834,7 +880,7 @@ export default function ChatClient({
                           )}
                         </span>
                       </span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -851,9 +897,11 @@ export default function ChatClient({
           }
         >
           {!selectedGroup && (
-            <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-              <MessageCircle className="h-10 w-10 text-muted-foreground" />
-              <p className="mt-3 text-sm text-muted-foreground">
+            <div className="flex flex-1 flex-col items-center justify-center bg-background/40 px-6 text-center">
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <RplIcon name="chat" size={32} />
+              </span>
+              <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
                 {t("chatSelectPrompt")}
               </p>
             </div>
@@ -861,7 +909,7 @@ export default function ChatClient({
 
           {selectedGroup && (
             <>
-              <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+              <div className="flex items-center gap-2 border-b border-border bg-card px-3 py-2.5 sm:px-4">
                 <button
                   type="button"
                   onClick={() => {
@@ -870,24 +918,37 @@ export default function ChatClient({
                     setDraftMentions([]);
                     setMentionState(null);
                   }}
-                  className={`rounded-full p-1.5 text-muted-foreground transition hover:bg-background hover:text-foreground ${panel ? "" : "md:hidden"}`}
+                  className={`rpl-icon-btn -ml-1 text-muted-foreground transition hover:bg-muted hover:text-foreground ${panel ? "" : "md:hidden"}`}
                   aria-label={t("chatBackToList")}
                 >
-                  <ArrowLeft className="h-5 w-5" aria-hidden />
+                  <RplIcon name="arrowLeft" size={20} />
                 </button>
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset ${
+                    selectedGroup.type === "captains"
+                      ? "bg-gold-400 text-navy-950 ring-gold-500/50"
+                      : "bg-navy-900 text-gold-400 ring-navy-700"
+                  }`}
+                >
+                  <RplIcon
+                    name={selectedGroup.type === "captains" ? "users" : "shield"}
+                    size={18}
+                  />
+                </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-foreground">
+                  <p className="truncate text-sm font-extrabold leading-snug text-foreground">
                     {groupTitle(selectedGroup)}
                   </p>
-                  <p className="text-xs text-muted-foreground">
-                    {selectedGroup.memberCount} {t("chatMembersLabel")}
+                  <p className="text-xs leading-snug text-muted-foreground">
+                    <span className="tabular-nums">{selectedGroup.memberCount}</span>{" "}
+                    {t("chatMembersLabel")}
                   </p>
                 </div>
               </div>
 
               {!online && (
-                <p className="flex items-center gap-2 bg-status-amber/15 px-4 py-2 text-xs text-muted-foreground">
-                  <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <p className="flex items-center gap-2 border-b border-status-amber/25 bg-status-amber/15 px-4 py-2.5 text-xs font-medium leading-snug text-foreground">
+                  <span className="inline-flex shrink-0 text-status-amber"><RplIcon name="wifiOff" size={16} /></span>
                   {t("chatOfflineQueued")}
                 </p>
               )}
@@ -899,7 +960,7 @@ export default function ChatClient({
                   stickRef.current =
                     el.scrollHeight - el.scrollTop - el.clientHeight < 120;
                 }}
-                className="flex-1 overflow-y-auto px-4 py-4"
+                className="flex-1 overflow-y-auto bg-background/40 px-3 py-4 sm:px-4"
               >
                 {hasMore && (
                   <div className="mb-4 text-center">
@@ -907,29 +968,36 @@ export default function ChatClient({
                       type="button"
                       onClick={() => void handleLoadOlder()}
                       disabled={loadingOlder}
-                      className="rounded-full border border-border px-4 py-1.5 text-xs font-medium text-muted-foreground transition hover:text-foreground disabled:opacity-60"
+                      className="rpl-btn rpl-btn-outline min-h-11 px-5 text-xs"
                     >
                       {loadingOlder ? t("loading") : t("chatLoadOlder")}
                     </button>
                   </div>
                 )}
                 {threadError && thread.length === 0 && (
-                  <p className="rounded-xl bg-status-red/10 px-4 py-3 text-center text-sm text-status-red">
+                  <p className="rounded-2xl border border-status-red/30 bg-status-red/10 px-4 py-3 text-center text-sm font-medium leading-relaxed text-status-red">
                     {t("chatLoadFailed")}
                   </p>
                 )}
                 {!threadError && threadLoading && thread.length === 0 && (
-                  <p className="py-10 text-center text-sm text-muted-foreground">
-                    {t("loading")}
-                  </p>
+                  <div className="space-y-3 py-2" aria-label={t("loading")}>
+                    <div className="rpl-skeleton h-12 w-3/5 rounded-2xl rounded-bl-md" />
+                    <div className="rpl-skeleton ml-auto h-12 w-1/2 rounded-2xl rounded-br-md" />
+                    <div className="rpl-skeleton h-16 w-2/3 rounded-2xl rounded-bl-md" />
+                  </div>
                 )}
                 {!threadError && !threadLoading && thread.length === 0 && (
-                  <p className="py-10 text-center text-sm text-muted-foreground">
-                    {t("chatNoMessages")}
-                  </p>
+                  <div className="py-12 text-center">
+                    <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                      <RplIcon name="chat" size={28} />
+                    </span>
+                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                      {t("chatNoMessages")}
+                    </p>
+                  </div>
                 )}
                 <div className="space-y-3">
-                  {thread.map((message) => {
+                  {thread.map((message, messageIndex) => {
                     const mine = message.senderId === myId;
                     // Pack 15: every sent message is actionable (hold /
                     // right-click → sheet, swipe → reply); the sheet's
@@ -942,12 +1010,33 @@ export default function ChatClient({
                       (message.mentions ?? []).some((m) => m.id === myId);
                     const dragging = drag?.id === message.id;
                     return (
-                      <div
+                      <motion.div
                         key={message.id}
-                        className={`flex ${mine ? "justify-end" : "justify-start"}`}
+                        initial={
+                          messageIndex >= thread.length - 12
+                            ? { opacity: 0, y: 8 }
+                            : false
+                        }
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.2, ease: EASE_OUT }}
+                        className={`relative flex ${mine ? "justify-end" : "justify-start"}`}
                       >
+                        {dragging && (
+                          <span
+                            aria-hidden
+                            className={`absolute top-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-gold-400 text-navy-950 shadow-md ${
+                              mine ? "left-1" : "left-11"
+                            }`}
+                            style={{
+                              opacity: Math.min(drag.dx / 56, 1),
+                              transform: `translateY(-50%) scale(${0.7 + Math.min(drag.dx / 56, 1) * 0.3})`,
+                            }}
+                          >
+                            <RplIcon name="reply" size={16} />
+                          </span>
+                        )}
                         {!mine && (
-                          <span className="mr-2 flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-navy-900 text-[11px] font-bold text-gold-400">
+                          <span className="mr-2 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-navy-900 text-[11px] font-bold text-gold-400 ring-1 ring-inset ring-navy-700">
                             {message.senderImage ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
@@ -961,16 +1050,18 @@ export default function ChatClient({
                           </span>
                         )}
                         <div
-                          className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 sm:max-w-[70%] ${
+                          className={`max-w-[85%] rounded-[20px] px-3.5 py-2.5 shadow-sm sm:max-w-[72%] ${
                             mine
-                              ? "rounded-br-md bg-crimson-600 text-white"
-                              : "rounded-bl-md bg-background text-foreground"
+                              ? "rounded-br-md bg-gradient-to-br from-crimson-500 to-crimson-600 text-white"
+                              : "rounded-bl-md border border-border/70 bg-card-elevated text-foreground"
                           } ${message.pending ? "opacity-70" : ""} ${
                             canAct
                               ? "select-none [touch-action:pan-y] [-webkit-touch-callout:none]"
                               : ""
                           } ${dragging ? "" : "transition-transform duration-200"} ${
-                            mentionedMe ? "border-l-4 border-l-gold-400" : ""
+                            mentionedMe
+                              ? "border-l-4 border-l-gold-400 ring-1 ring-gold-400/50"
+                              : ""
                           }`}
                           style={
                             dragging
@@ -997,15 +1088,15 @@ export default function ChatClient({
                             : {})}
                         >
                           {!mine && (
-                            <p className="mb-0.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                            <p className="mb-1 flex flex-wrap items-center gap-1.5 text-xs font-bold leading-snug text-crimson-600 dark:text-gold-400">
                               {message.senderName}
                               {message.senderBadge === "captain" && (
-                                <span className="rounded-full bg-gold-400 px-1.5 py-px text-[10px] font-bold text-navy-950">
+                                <span className="rounded-full bg-gold-400 px-2 py-0.5 text-[10px] font-extrabold leading-tight text-navy-950">
                                   {t("chatCaptainBadge")}
                                 </span>
                               )}
                               {message.senderBadge === "admin" && (
-                                <span className="rounded-full bg-crimson-600 px-1.5 py-px text-[10px] font-bold text-white">
+                                <span className="rounded-full bg-crimson-600 px-2 py-0.5 text-[10px] font-extrabold leading-tight text-white">
                                   {t("chatAdminBadge")}
                                 </span>
                               )}
@@ -1013,10 +1104,10 @@ export default function ChatClient({
                           )}
                           {message.replyToId && (
                             <div
-                              className={`mb-1.5 rounded-lg border-l-[3px] px-2 py-1.5 ${
+                              className={`mb-1.5 rounded-xl border-l-4 px-2.5 py-2 ${
                                 mine
-                                  ? "border-gold-400 bg-white/10"
-                                  : "border-crimson-500 bg-card/70"
+                                  ? "border-gold-400 bg-navy-950/25"
+                                  : "border-crimson-500 bg-background/70"
                               }`}
                             >
                               <p className="text-[11px] font-bold leading-tight">
@@ -1031,13 +1122,13 @@ export default function ChatClient({
                             {renderMessageText(message, mine)}
                           </p>
                           <p
-                            className={`mt-1 flex items-center gap-1 text-[10px] ${
+                            className={`mt-1 flex items-center gap-1 text-[10px] tabular-nums ${
                               mine ? "text-white/70" : "text-muted-foreground"
                             } ${mine ? "justify-end" : ""}`}
                           >
                             {message.pending ? (
                               <>
-                                <Clock className="h-3 w-3" aria-hidden />
+                                <span className="inline-flex shrink-0"><RplIcon name="clock" size={12} /></span>
                                 {t("chatSending")}
                               </>
                             ) : (
@@ -1045,19 +1136,27 @@ export default function ChatClient({
                             )}
                           </p>
                         </div>
-                      </div>
+                      </motion.div>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="relative">
+              <div className="relative border-t border-border bg-card">
                 {/* Pack 15 — @-mention popup: floats above the composer
                     while an @-token is open. onMouseDown (not onClick)
                     so the pick lands before the input can lose its
                     caret; the ✕ closes it without picking. */}
+                <AnimatePresence>
                 {mentionState && mentionMatches.length > 0 && (
-                  <div className="absolute inset-x-0 bottom-full z-30 max-h-60 overflow-y-auto border-t border-border bg-card shadow-[0_-10px_28px_rgba(0,0,0,0.28)]">
+                  <motion.div
+                    key="mention-popup"
+                    variants={popIn}
+                    initial="hidden"
+                    animate="visible"
+                    exit="exit"
+                    className="absolute inset-x-3 bottom-full z-30 mb-2 max-h-64 origin-bottom overflow-y-auto rounded-2xl border border-border bg-card-elevated p-1.5 shadow-[var(--shadow-pop)]"
+                  >
                     <button
                       type="button"
                       aria-label={t("cancel")}
@@ -1065,9 +1164,9 @@ export default function ChatClient({
                         e.preventDefault();
                         setMentionState(null);
                       }}
-                      className="absolute right-2 top-2 z-10 rounded-full p-1 text-muted-foreground transition hover:bg-background hover:text-foreground"
+                      className="rpl-icon-btn absolute right-1 top-1 z-10 text-muted-foreground transition hover:bg-muted hover:text-foreground"
                     >
-                      <X className="h-3.5 w-3.5" aria-hidden />
+                      <RplIcon name="close" size={16} />
                     </button>
                     {mentionMatches.map((member) => (
                       <button
@@ -1077,9 +1176,9 @@ export default function ChatClient({
                           e.preventDefault();
                           selectMention(member);
                         }}
-                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left transition hover:bg-background"
+                        className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2.5 py-2 pr-12 text-left transition hover:bg-muted active:bg-muted"
                       >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-navy-900 text-[11px] font-bold text-gold-400">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-navy-900 text-[11px] font-bold text-gold-400 ring-1 ring-inset ring-navy-700">
                           {member.image ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -1091,27 +1190,34 @@ export default function ChatClient({
                             initials(member.name)
                           )}
                         </span>
-                        <span className="truncate text-sm font-medium text-foreground">
+                        <span className="min-w-0 truncate text-sm font-semibold leading-snug text-foreground">
+                          <span className="font-extrabold text-crimson-600 dark:text-gold-400">@</span>
                           {member.name}
                         </span>
                       </button>
                     ))}
-                  </div>
+                  </motion.div>
                 )}
+                </AnimatePresence>
 
                 {/* Pack 15 — reply preview bar: who is being replied
                     to + a one-line excerpt, ✕ cancels the reply. */}
+                <AnimatePresence>
                 {replyTo && (
-                  <div className="flex items-center gap-2.5 border-t border-border bg-background/70 px-4 py-2">
-                    <Reply
-                      className="h-4 w-4 shrink-0 text-crimson-500"
-                      aria-hidden
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-crimson-500">
+                  <motion.div
+                    key="reply-preview"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 6 }}
+                    transition={{ duration: 0.18, ease: EASE_OUT }}
+                    className="mx-3 mt-2 flex items-center gap-2.5 rounded-2xl border border-border border-l-4 border-l-gold-400 bg-muted px-3 py-1.5"
+                  >
+                    <span className="inline-flex shrink-0 text-crimson-600 dark:text-gold-400"><RplIcon name="reply" size={16} /></span>
+                    <div className="min-w-0 flex-1 py-1">
+                      <p className="truncate text-xs font-extrabold leading-snug text-crimson-600 dark:text-gold-400">
                         {replyTo.senderName}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">
+                      <p className="truncate text-xs leading-snug text-muted-foreground">
                         {replyTo.text}
                       </p>
                     </div>
@@ -1119,16 +1225,17 @@ export default function ChatClient({
                       type="button"
                       onClick={() => setReplyTo(null)}
                       aria-label={t("cancel")}
-                      className="shrink-0 rounded-full p-1 text-muted-foreground transition hover:bg-card hover:text-foreground"
+                      className="rpl-icon-btn -mr-1 shrink-0 text-muted-foreground transition hover:bg-card hover:text-foreground"
                     >
-                      <X className="h-4 w-4" aria-hidden />
+                      <RplIcon name="close" size={16} />
                     </button>
-                  </div>
+                  </motion.div>
                 )}
+                </AnimatePresence>
 
                 <form
                   onSubmit={handleSend}
-                  className="flex items-center gap-2 border-t border-border px-3 py-3"
+                  className="flex items-center gap-2 bg-card px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5"
                 >
                   <input
                     ref={inputRef}
@@ -1146,16 +1253,17 @@ export default function ChatClient({
                     }}
                     placeholder={t("chatTypeMessage")}
                     maxLength={1000}
-                    className="flex-1 rounded-full border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-crimson-500"
+                    className="h-11 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-base leading-snug text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-crimson-500 focus:ring-[3px] focus:ring-crimson-500/25"
                   />
-                  <button
+                  <motion.button
                     type="submit"
                     disabled={!draft.trim() || !myId}
                     aria-label={t("chatSend")}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-crimson-600 text-white shadow-md shadow-crimson-600/20 transition hover:bg-crimson-500 disabled:pointer-events-none disabled:opacity-50"
+                    whileTap={{ scale: 0.92 }}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-crimson-600 text-white shadow-md shadow-crimson-600/25 transition-colors hover:bg-crimson-500 disabled:pointer-events-none disabled:opacity-45"
                   >
-                    <Send className="h-4.5 w-4.5" aria-hidden />
-                  </button>
+                    <RplIcon name="send" size={20} />
+                  </motion.button>
                 </form>
               </div>
             </>
@@ -1168,51 +1276,72 @@ export default function ChatClient({
           for every message; Delete only for your own messages (or any
           message with the admin `moderate` flag), same rule as the
           server enforces. */}
+      <AnimatePresence>
       {menuMessage && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/60 p-4 sm:items-center"
+        <motion.div
+          key="chat-action-sheet"
+          variants={overlayFade}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/65 sm:items-center sm:p-4"
           onClick={() => setMenuMessage(null)}
         >
-          <div
-            className="w-full max-w-xs overflow-hidden rounded-2xl border border-border bg-card shadow-xl"
+          <motion.div
+            variants={sheetUp}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-sm rounded-t-[24px] border border-border bg-card p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-pop)] sm:rounded-[24px] sm:pb-2"
             onClick={(e) => e.stopPropagation()}
           >
+            <div
+              aria-hidden
+              className="mx-auto mb-1.5 mt-1 h-1.5 w-11 rounded-full bg-muted-foreground/35 sm:hidden"
+            />
             <button
               type="button"
-              className="flex w-full items-center gap-2 px-4 py-3.5 text-sm font-semibold text-foreground transition hover:bg-background"
+              className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3.5 py-2 text-left text-sm font-semibold leading-snug text-foreground transition hover:bg-muted active:bg-muted"
               onClick={() => {
                 const target = menuMessage;
                 setMenuMessage(null);
                 beginReply(target);
               }}
             >
-              <Reply className="h-4 w-4" aria-hidden />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-crimson-600/10 text-crimson-600 dark:text-gold-400">
+                <RplIcon name="reply" size={18} />
+              </span>
               {t("chatReply")}
             </button>
             {(menuMessage.senderId === myId || moderate) && (
               <button
                 type="button"
-                className="flex w-full items-center gap-2 border-t border-border px-4 py-3.5 text-sm font-semibold text-status-red transition hover:bg-background"
+                className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3.5 py-2 text-left text-sm font-semibold leading-snug text-status-red transition hover:bg-status-red/10 active:bg-status-red/10"
                 onClick={() => {
                   const target = menuMessage;
                   setMenuMessage(null);
                   void handleDelete(target);
                 }}
               >
-                <Trash2 className="h-4 w-4" aria-hidden />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-status-red/10">
+                  <RplIcon name="trash" size={18} />
+                </span>
                 {t("chatDeleteMessage")}
               </button>
             )}
             <button
               type="button"
-              className="flex w-full items-center gap-2 border-t border-border px-4 py-3.5 text-sm text-foreground transition hover:bg-background"
+              className="mt-1 flex min-h-12 w-full items-center justify-center rounded-2xl border-t border-border px-3.5 py-2 text-sm font-semibold leading-snug text-muted-foreground transition hover:bg-muted hover:text-foreground active:bg-muted"
               onClick={() => setMenuMessage(null)}
             >
               {t("cancel")}
             </button>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

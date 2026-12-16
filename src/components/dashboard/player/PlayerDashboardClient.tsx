@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import RplIcon from "@/components/icons/RplIcon";
+import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { useQuery } from "@tanstack/react-query";
 import { getPlayerDashboard } from "@/lib/core-api";
 import MatchCard from "@/components/public/MatchCard";
@@ -36,24 +38,27 @@ export default function PlayerDashboardClient() {
         {data && (
           <>
             {/* Identity + team card */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <div className="rpl-hero mt-6 flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+              <div aria-hidden className="rpl-accent-rule absolute inset-x-0 top-0" />
               <div className="flex items-center gap-4">
                 {data.player.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={data.player.image}
                     alt={data.player.name ?? ""}
-                    className="h-20 w-20 shrink-0 rounded-2xl border-2 border-border/80 object-cover shadow-sm"
+                    className="h-16 w-16 shrink-0 rounded-2xl border-2 border-gold-400/50 object-cover shadow-[var(--shadow-card)] min-[400px]:h-20 min-[400px]:w-20"
                   />
                 ) : (
-                  <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border-2 border-gold-400/30 bg-navy-900 text-xl font-bold text-gold-400 shadow-sm">
+                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-gold-400/40 bg-navy-900 text-xl font-black text-gold-400 min-[400px]:h-20 min-[400px]:w-20">
                     {(data.player.name ?? "?").slice(0, 2).toUpperCase()}
                   </span>
                 )}
 
                 <div className="min-w-0">
-                  <p className="text-xl font-extrabold">{data.player.name}</p>
-                  <p className="mt-0.5 text-sm text-muted-foreground">
+                  <p className="text-xl font-extrabold leading-snug text-white sm:text-2xl">
+                    {data.player.name}
+                  </p>
+                  <p className="mt-0.5 text-sm text-white/70">
                     {data.player.position ?? "—"} ·{" "}
                     {data.player.roles.join(", ")}
                   </p>
@@ -61,20 +66,23 @@ export default function PlayerDashboardClient() {
               </div>
 
               {data.team && (
-                <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-card-elevated px-4 py-2.5">
+                <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3">
                   {data.team.logoUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={data.team.logoUrl}
                       alt={data.team.name ?? ""}
-                      className="h-10 w-10 shrink-0 rounded-xl object-cover"
+                      className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-white/20"
                     />
                   )}
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <p className="flex items-center gap-1 text-xs font-bold text-gold-400">
+                      <RplIcon name="shield" size={16} />
                       {t("myTeam")}
                     </p>
-                    <p className="font-bold">{data.team.name}</p>
+                    <p className="font-bold leading-snug text-white">
+                      {data.team.name}
+                    </p>
                   </div>
                   <div className="ml-2">
                     <StatusBadge status={data.team.status} />
@@ -89,12 +97,12 @@ export default function PlayerDashboardClient() {
               </div>
             )}
 
-            <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <Link
-                href="/player/tournaments"
-                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
-              >
+            <Stagger className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              <StaggerItem className="min-w-0">
+              <Link href="/player/tournaments" className="block h-full rounded-[20px]">
                 <StatCard
+                  icon="trophy"
+                  interactive
                   label={t("currentTournament")}
                   value={
                     <span className="text-base">
@@ -103,12 +111,13 @@ export default function PlayerDashboardClient() {
                   }
                 />
               </Link>
+              </StaggerItem>
 
-              <Link
-                href="/player/standings"
-                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
-              >
+              <StaggerItem className="min-w-0">
+              <Link href="/player/standings" className="block h-full rounded-[20px]">
                 <StatCard
+                  icon="standings"
+                  interactive
                   label={t("teamRanking")}
                   value={
                     data.teamStanding
@@ -117,27 +126,30 @@ export default function PlayerDashboardClient() {
                   }
                 />
               </Link>
+              </StaggerItem>
 
-              <Link
-                href="/player/matches"
-                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
-              >
+              <StaggerItem className="min-w-0">
+              <Link href="/player/matches" className="block h-full rounded-[20px]">
                 <StatCard
+                  icon="calendar"
+                  interactive
                   label={t("upcomingMatches")}
                   value={data.upcomingMatches.length}
                 />
               </Link>
+              </StaggerItem>
 
-              <Link
-                href="/player/matches"
-                className="block rounded-2xl transition hover:scale-[1.01] [&>div]:transition [&>div]:hover:border-gold-400"
-              >
+              <StaggerItem className="min-w-0">
+              <Link href="/player/matches" className="block h-full rounded-[20px]">
                 <StatCard
+                  icon="results"
+                  interactive
                   label={t("latestResults")}
                   value={data.recentResults.length}
                 />
               </Link>
-            </div>
+              </StaggerItem>
+            </Stagger>
 
             {/* <Section title={t("quickActions")}>
               <div className="flex flex-wrap gap-2">
@@ -159,7 +171,7 @@ export default function PlayerDashboardClient() {
               </div>
             </Section> */}
 
-            <Section title={t("upcomingMatches")}>
+            <Section title={t("upcomingMatches")} icon="calendar">
               {data.upcomingMatches.length ? (
                 <div className="grid gap-4 sm:grid-cols-2">
                   {data.upcomingMatches.map((m) => (
@@ -171,21 +183,23 @@ export default function PlayerDashboardClient() {
               )}
             </Section>
 
-            <Section title={t("latestResults")}>
+            <Section title={t("latestResults")} icon="results">
               <ResultsList results={data.recentResults} />
             </Section>
 
-            <Section title={t("latestAnnouncements")}>
+            <Section title={t("latestAnnouncements")} icon="megaphone">
               {data.announcements.length ? (
                 <div className="space-y-2">
                   {data.announcements.map((a) => (
-                    <div
-                      key={a.id}
-                      className="rounded-xl border border-border bg-card px-4 py-3"
-                    >
-                      <p className="font-semibold">{a.title}</p>
+                    <div key={a.id} className="rpl-card px-4 py-3.5 sm:px-5">
+                      <p className="flex items-start gap-2.5 font-bold leading-snug">
+                        <span className="mt-0.5 shrink-0 text-crimson-500 dark:text-gold-400">
+                          <RplIcon name="megaphone" size={16} />
+                        </span>
+                        <span className="min-w-0">{a.title}</span>
+                      </p>
                       {a.content && (
-                        <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
+                        <p className="mt-1 line-clamp-2 pl-[26px] text-sm leading-relaxed text-muted-foreground">
                           {a.content}
                         </p>
                       )}

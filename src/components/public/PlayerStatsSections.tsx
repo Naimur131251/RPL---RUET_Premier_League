@@ -8,6 +8,8 @@ import {
 } from "@/components/language/LanguageProvider";
 import { formatDate } from "./public-utils";
 import { EmptyState } from "./EmptyState";
+import RplIcon from "@/components/icons/RplIcon";
+import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 
 /**
  * Shared player-stats rendering: recent form + badges (Overview tab)
@@ -39,14 +41,15 @@ export function PlayerBadges({ stats }: { stats: PlayerStats }) {
       {stats.badges.map((badge) => (
         <span
           key={badge.key}
-          className="rounded-full border border-gold-400/60 bg-gold-400/10 px-3.5 py-1.5 text-sm font-semibold text-gold-500"
+          className="inline-flex items-center gap-1.5 rounded-full border border-gold-500/50 bg-gold-400/15 px-3.5 py-2 text-sm font-bold text-navy-950 dark:border-gold-400/50 dark:text-gold-400"
         >
+          <RplIcon name="medal" size={16} />
           {tx(BADGE_KEYS[badge.key])}
           {badge.count != null && badge.count > 1 ? ` ×${badge.count}` : ""}
         </span>
       ))}
       {stats.motmAwards > 0 && (
-        <span className="rounded-full bg-card-elevated px-3.5 py-1.5 text-sm font-semibold">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3.5 py-2 text-sm font-bold tabular-nums">
           {tx("motmAwards")}: {stats.motmAwards}
         </span>
       )}
@@ -61,22 +64,22 @@ export function RecentFormList({ stats }: { stats: PlayerStats }) {
     return <EmptyState message={tx("noRecentForm")} />;
   }
   return (
-    <div className="space-y-2">
-      {stats.recentForm.map((entry) => (
+    <Stagger className="space-y-2.5">
+      {stats.recentForm.map((entry, i) => {
+        const card = (
         <Link
-          key={entry.matchId}
           href={`/matches/${entry.matchId}`}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 shadow transition hover:border-gold-400"
+          className="rpl-card rpl-card-hover flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5"
         >
           <span className="min-w-0">
             <span className="block truncate font-semibold">
               {t("opponent")}: {entry.opponent ?? "—"}
             </span>
-            <span className="block text-xs text-muted-foreground">
+            <span className="mt-0.5 block text-xs text-muted-foreground tabular-nums">
               {formatDate(entry.date, lang)}
             </span>
           </span>
-          <span className="text-right text-sm">
+          <span className="text-right text-sm tabular-nums">
             {entry.batting && (
               <span className="block">
                 {tx("batsman")}: <strong>{entry.batting}</strong>
@@ -89,8 +92,14 @@ export function RecentFormList({ stats }: { stats: PlayerStats }) {
             )}
           </span>
         </Link>
-      ))}
-    </div>
+        );
+        return i < 12 ? (
+          <StaggerItem key={entry.matchId}>{card}</StaggerItem>
+        ) : (
+          <div key={entry.matchId}>{card}</div>
+        );
+      })}
+    </Stagger>
   );
 }
 
@@ -104,10 +113,10 @@ function StatGrid({
       {items.map((item) => (
         <div
           key={item.label}
-          className="rounded-2xl bg-card-elevated px-4 py-3 text-center"
+          className="rpl-card rpl-card-elevated px-3 py-4 text-center sm:px-4"
         >
-          <dd className="text-xl font-extrabold text-gold-500">{item.value}</dd>
-          <dt className="mt-0.5 text-xs font-medium text-muted-foreground">
+          <dd className="text-xl font-black tabular-nums text-crimson-600 sm:text-2xl dark:text-gold-400">{item.value}</dd>
+          <dt className="mt-1 text-xs leading-snug font-semibold text-muted-foreground">
             {item.label}
           </dt>
         </div>
@@ -129,7 +138,8 @@ export function PlayerStatsTables({ stats }: { stats: PlayerStats }) {
   return (
     <div className="space-y-8">
       <section>
-        <h3 className="mb-3 text-base font-bold uppercase tracking-wide text-muted-foreground">
+        <h3 className="rpl-section-title mb-3 flex items-center gap-2.5">
+          <span className="h-6 w-1 shrink-0 rounded-full bg-linear-to-b from-crimson-600 to-gold-400" aria-hidden />
           {t("batting")}
         </h3>
         <StatGrid
@@ -153,7 +163,8 @@ export function PlayerStatsTables({ stats }: { stats: PlayerStats }) {
         />
       </section>
       <section>
-        <h3 className="mb-3 text-base font-bold uppercase tracking-wide text-muted-foreground">
+        <h3 className="rpl-section-title mb-3 flex items-center gap-2.5">
+          <span className="h-6 w-1 shrink-0 rounded-full bg-linear-to-b from-crimson-600 to-gold-400" aria-hidden />
           {tx("bowling")}
         </h3>
         <StatGrid
@@ -175,7 +186,8 @@ export function PlayerStatsTables({ stats }: { stats: PlayerStats }) {
         />
       </section>
       <section>
-        <h3 className="mb-3 text-base font-bold uppercase tracking-wide text-muted-foreground">
+        <h3 className="rpl-section-title mb-3 flex items-center gap-2.5">
+          <span className="h-6 w-1 shrink-0 rounded-full bg-linear-to-b from-crimson-600 to-gold-400" aria-hidden />
           {tx("fielding")}
         </h3>
         <StatGrid

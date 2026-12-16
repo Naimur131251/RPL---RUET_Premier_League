@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { KeyRound, Mail, Phone } from "lucide-react";
+import { motion } from "framer-motion";
+import RplIcon from "@/components/icons/RplIcon";
+import { Reveal } from "@/components/motion/Reveal";
+import { EASE_OUT } from "@/components/motion/motion";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { fetchMe, type ApiMe } from "@/lib/api";
 import {
@@ -80,13 +83,11 @@ export default function AccountSettings() {
 
   if (!me) return null;
 
-  const inputClass =
-    "w-full rounded-xl border border-border bg-background px-4 py-2.5 text-foreground outline-none transition focus:border-crimson-500";
-  const labelClass = "mb-1.5 block text-sm font-medium";
+  const inputClass = "rpl-input bg-background";
+  const labelClass = "rpl-label";
   const errorClass =
-    "rounded-xl bg-status-red/15 px-4 py-2.5 text-sm text-status-red";
-  const submitClass =
-    "rounded-full bg-crimson-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60";
+    "flex items-start gap-2 rounded-2xl border border-status-red/30 bg-status-red/10 px-4 py-3 text-sm font-medium leading-relaxed text-status-red";
+  const submitClass = "rpl-btn rpl-btn-primary rpl-btn-block sm:w-auto sm:self-start sm:px-7";
 
   function toggleForm(form: AccountForm) {
     setNotice(null);
@@ -263,12 +264,14 @@ export default function AccountSettings() {
     form: AccountForm,
   ) {
     return (
-      <div className="flex items-center justify-between gap-4">
-        <span className="flex min-w-0 items-center gap-2.5">
-          <span className="shrink-0 text-muted-foreground">{icon}</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-crimson-600/10 text-crimson-600 dark:text-gold-400">
+            {icon}
+          </span>
           <span className="min-w-0">
-            <span className="block text-sm font-medium">{label}</span>
-            <span className="block truncate text-xs text-muted-foreground">
+            <span className="block text-sm font-semibold leading-snug">{label}</span>
+            <span className="block truncate text-xs leading-snug text-muted-foreground">
               {value}
             </span>
           </span>
@@ -276,7 +279,8 @@ export default function AccountSettings() {
         <button
           type="button"
           onClick={() => toggleForm(form)}
-          className="shrink-0 rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold transition hover:border-crimson-500 hover:text-crimson-500"
+          aria-expanded={openForm === form}
+          className="rpl-btn rpl-btn-outline ml-auto min-h-11 shrink-0 px-4 text-xs"
         >
           {openForm === form ? t("cancel") : t("accountChange")}
         </button>
@@ -285,35 +289,52 @@ export default function AccountSettings() {
   }
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-6 text-foreground shadow-sm">
-      <h2 className="text-lg font-semibold text-foreground">
+    <Reveal>
+    <section className="rpl-card rpl-card-pad text-foreground">
+      <h2 className="rpl-section-title flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-navy-900 text-gold-400 ring-1 ring-inset ring-navy-700">
+          <RplIcon name="user" size={20} />
+        </span>
         {t("accountSection")}
       </h2>
 
       {notice && (
-        <p className="mt-4 rounded-xl border border-emerald-600/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-status-green/30 dark:bg-status-green/10 dark:text-status-green">
+        <motion.p
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: EASE_OUT }}
+          className="mt-4 flex items-start gap-2 rounded-2xl border border-status-green/35 bg-status-green/10 px-4 py-3 text-sm font-semibold leading-relaxed text-[#15803d] dark:text-status-green"
+        >
+          <span className="mt-0.5 shrink-0">
+            <RplIcon name="check" size={16} />
+          </span>
           {notice}
-        </p>
+        </motion.p>
       )}
 
-      <div className="mt-4 flex flex-col gap-3.5">
+      <div className="mt-5 flex flex-col gap-3">
         {/* Email */}
-        <div className="rounded-xl border border-border/60 bg-card-elevated px-4 py-3">
+        <div className="rounded-2xl border border-border/70 bg-muted/50 px-4 py-3.5">
           {rowHeader(
-            <Mail className="h-4 w-4 text-muted-foreground" aria-hidden />,
+            <RplIcon name="mail" size={18} />,
             t("email"),
             me.email ?? "—",
             "email",
           )}
           {openForm === "email" && (
-            <div className="mt-4 border-t border-border/80 pt-4">
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+              className="mt-4 border-t border-border/80 pt-4"
+            >
               <p className="mb-3 text-sm font-semibold text-foreground">
                 {t("accountChangeEmail")}
               </p>
               {emailStep === "enter" ? (
                 <form
                   onSubmit={handleEmailRequest}
-                  className="flex flex-col gap-3"
+                  className="flex flex-col gap-3.5"
                 >
                   <div>
                     <label htmlFor="acct-new-email" className={labelClass}>
@@ -328,7 +349,14 @@ export default function AccountSettings() {
                       className={inputClass}
                     />
                   </div>
-                  {emailError && <p className={errorClass}>{emailError}</p>}
+                  {emailError && (
+                    <p className={errorClass}>
+                      <span className="mt-0.5 shrink-0">
+                        <RplIcon name="alert" size={16} />
+                      </span>
+                      {emailError}
+                    </p>
+                  )}
                   <button
                     type="submit"
                     disabled={emailBusy}
@@ -340,14 +368,13 @@ export default function AccountSettings() {
               ) : (
                 <form
                   onSubmit={handleEmailConfirm}
-                  className="flex flex-col gap-3"
+                  className="flex flex-col gap-3.5"
                 >
-                  <div className="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 dark:border-gold-400/40 dark:bg-gold-400/10">
-                    <Mail
-                      className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-gold-400"
-                      aria-hidden
-                    />
-                    <p className="text-sm font-medium text-foreground">
+                  <div className="flex items-start gap-3 rounded-2xl border border-gold-500/50 bg-gold-400/10 px-4 py-3.5 dark:border-gold-400/40">
+                    <span className="mt-0.5 shrink-0 text-gold-500 dark:text-gold-400">
+                      <RplIcon name="mail" size={18} />
+                    </span>
+                    <p className="min-w-0 break-words text-sm font-medium leading-relaxed text-foreground">
                       {fill(t("codeSentToEmail"), { email: newEmail })}
                     </p>
                   </div>
@@ -362,7 +389,14 @@ export default function AccountSettings() {
                       onChange={setEmailCode}
                     />
                   </div>
-                  {emailError && <p className={errorClass}>{emailError}</p>}
+                  {emailError && (
+                    <p className={errorClass}>
+                      <span className="mt-0.5 shrink-0">
+                        <RplIcon name="alert" size={16} />
+                      </span>
+                      {emailError}
+                    </p>
+                  )}
                   <button
                     type="submit"
                     disabled={emailBusy}
@@ -372,22 +406,25 @@ export default function AccountSettings() {
                   </button>
                 </form>
               )}
-            </div>
+            </motion.div>
           )}
         </div>
 
         {/* Phone */}
-        <div className="rounded-xl border border-border/60 bg-card-elevated px-4 py-3">
+        <div className="rounded-2xl border border-border/70 bg-muted/50 px-4 py-3.5">
           {rowHeader(
-            <Phone className="h-4 w-4 text-muted-foreground" aria-hidden />,
+            <RplIcon name="phone" size={18} />,
             t("phone"),
             me.phoneNumber ?? "—",
             "phone",
           )}
           {openForm === "phone" && (
-            <form
+            <motion.form
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
               onSubmit={handleChangePhone}
-              className="mt-4 flex flex-col gap-3 border-t border-border/80 pt-4"
+              className="mt-4 flex flex-col gap-3.5 border-t border-border/80 pt-4"
             >
               <p className="text-sm font-semibold text-foreground">
                 {t("accountChangePhone")}
@@ -422,7 +459,14 @@ export default function AccountSettings() {
                   className={inputClass}
                 />
               </div>
-              {phoneError && <p className={errorClass}>{phoneError}</p>}
+              {phoneError && (
+                    <p className={errorClass}>
+                      <span className="mt-0.5 shrink-0">
+                        <RplIcon name="alert" size={16} />
+                      </span>
+                      {phoneError}
+                    </p>
+                  )}
               <button
                 type="submit"
                 disabled={phoneBusy}
@@ -430,22 +474,25 @@ export default function AccountSettings() {
               >
                 {phoneBusy ? t("accountSaving") : t("accountChangePhone")}
               </button>
-            </form>
+            </motion.form>
           )}
         </div>
 
         {/* PIN */}
-        <div className="rounded-xl border border-border/60 bg-card-elevated px-4 py-3">
+        <div className="rounded-2xl border border-border/70 bg-muted/50 px-4 py-3.5">
           {rowHeader(
-            <KeyRound className="h-4 w-4 text-muted-foreground" aria-hidden />,
+            <RplIcon name="keyRound" size={18} />,
             t("accountPin"),
             "••••",
             "pin",
           )}
           {openForm === "pin" && (
-            <form
+            <motion.form
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
               onSubmit={handleChangePin}
-              className="mt-4 flex flex-col gap-3 border-t border-border/80 pt-4"
+              className="mt-4 flex flex-col gap-3.5 border-t border-border/80 pt-4"
             >
               <p className="text-sm font-semibold text-foreground">
                 {t("accountChangePin")}
@@ -480,15 +527,23 @@ export default function AccountSettings() {
                   className={inputClass}
                 />
               </div>
-              {pinError && <p className={errorClass}>{pinError}</p>}
+              {pinError && (
+                    <p className={errorClass}>
+                      <span className="mt-0.5 shrink-0">
+                        <RplIcon name="alert" size={16} />
+                      </span>
+                      {pinError}
+                    </p>
+                  )}
               <button type="submit" disabled={pinBusy} className={submitClass}>
                 {pinBusy ? t("accountSaving") : t("accountChangePin")}
               </button>
-            </form>
+            </motion.form>
           )}
         </div>
       </div>
     </section>
+    </Reveal>
   );
 }
 
@@ -510,7 +565,7 @@ function CodeBoxes({
 }) {
   return (
     <div
-      className="mt-2 grid grid-cols-6 gap-2 sm:gap-3"
+      className="mt-2 grid grid-cols-6 gap-1.5 sm:gap-2.5"
       onPaste={(e) => {
         e.preventDefault();
         const pasted = e.clipboardData
@@ -560,10 +615,10 @@ function CodeBoxes({
                 document.getElementById(`${idPrefix}-${idx + 1}`)?.focus();
               }
             }}
-            className={`h-14 w-full rounded-2xl border-2 bg-background/80 text-center font-mono text-2xl font-extrabold text-foreground outline-none transition-all ${
+            className={`h-14 w-full min-w-0 rounded-2xl border-2 bg-background text-center font-mono text-xl font-extrabold tabular-nums text-foreground outline-none transition-colors sm:text-2xl ${
               digit
-                ? "border-gold-400 bg-card shadow-sm shadow-gold-400/10"
-                : "border-border focus:border-crimson-500 focus:bg-card focus:ring-2 focus:ring-crimson-500/20"
+                ? "border-gold-500 bg-gold-400/10 dark:border-gold-400"
+                : "border-border focus:border-crimson-500 focus:ring-[3px] focus:ring-crimson-500/25"
             }`}
           />
         );

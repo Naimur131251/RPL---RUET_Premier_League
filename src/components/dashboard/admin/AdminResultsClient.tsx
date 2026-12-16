@@ -23,7 +23,10 @@ import {
   useLanguage,
   type MessageKey,
 } from "@/components/language/LanguageProvider";
-import { ConfirmDialog, PageTitle, QueryState, Section, errorMessage } from "../shared";
+import { ConfirmDialog, QueryState, errorMessage } from "../shared";
+import { roleLabel } from "@/lib/roles";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader, OpsSection } from "./ops-ui";
 import { FeedbackBanner, inputClass, type Feedback } from "./dialogs";
 
 /**
@@ -40,7 +43,7 @@ const TABS = ["pending", "verified", "rejected", "all"] as const;
 type TabKey = (typeof TABS)[number];
 
 export default function AdminResultsClient() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [tab, setTab] = useState<TabKey>("pending");
   const [feedback, setFeedback] = useState<Feedback>(null);
 
@@ -55,7 +58,11 @@ export default function AdminResultsClient() {
 
   return (
     <>
-      <PageTitle>{t("resultsStandings")}</PageTitle>
+      <OpsHeader
+        icon="results"
+        eyebrow={roleLabel("admin", lang)}
+        title={t("resultsStandings")}
+      />
       <div className="mt-4">
         <FeedbackBanner feedback={feedback} />
       </div>
@@ -68,10 +75,10 @@ export default function AdminResultsClient() {
             role="tab"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+            className={`rpl-chip ${
               tab === key
-                ? "bg-gold-400 text-navy-950"
-                : "border border-border bg-card hover:border-gold-400"
+                ? "border-gold-400 bg-gold-400 font-bold text-navy-950 hover:bg-gold-500"
+                : ""
             }`}
           >
             {tabLabel(key)}
@@ -160,23 +167,31 @@ function ResultRow({
         : null;
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow sm:p-5">
+    <div className="rpl-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="rpl-stat-label">
           {result.tournamentName ?? ""}
           {result.matchDate ? ` · ${formatDate(result.matchDate, lang)}` : ""}
         </p>
         <StatusBadge status={result.status} />
       </div>
-      <p className="mt-2 text-base font-bold">
-        {result.teamA?.name ?? "—"} <span className="text-crimson-500">VS</span>{" "}
+      <p className="mt-2 text-base font-bold leading-tight sm:text-lg">
+        {result.teamA?.name ?? "—"}{" "}
+        <span className="text-sm font-black tracking-wide text-crimson-600 dark:text-crimson-500">
+          VS
+        </span>{" "}
         {result.teamB?.name ?? "—"}
       </p>
-      <p className="mt-1 text-lg font-bold text-gold-500">{scoreLine(result)}</p>
+      <p className="mt-1.5 inline-flex rounded-xl bg-muted px-3 py-1.5 text-lg font-black tabular-nums text-crimson-600 dark:text-gold-400">
+        {scoreLine(result)}
+      </p>
       {result.resultSummary && (
         <p className="mt-1 text-sm">{result.resultSummary}</p>
       )}
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+        <span className="text-crimson-600 dark:text-gold-400" aria-hidden>
+          <RplIcon name="trophy" size={16} />
+        </span>
         {result.isTie || !winnerName
           ? t("tieNoResult")
           : `${t("winner")}: ${winnerName}`}
@@ -188,7 +203,7 @@ function ResultRow({
         {t("submittedBy")}: {result.submittedByName ?? "—"}
       </p>
       {result.status === "rejected" && result.rejectionReason && (
-        <p className="mt-1 text-sm text-status-red">
+        <p className="mt-2 flex items-start gap-1.5 rounded-xl bg-status-red/10 px-3 py-2 text-sm font-medium text-status-red dark:text-[#fb7185]">
           {t("rejectionReason")}: {result.rejectionReason}
         </p>
       )}
@@ -198,15 +213,18 @@ function ResultRow({
           <button
             type="button"
             onClick={() => setConfirmVerify(true)}
-            className="rounded-full bg-status-green px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+            className="rpl-btn bg-status-green px-4 text-white hover:opacity-90"
           >
+            <RplIcon name="check" size={16} />
             {t("verifyResult")}
           </button>
           <button
             type="button"
             onClick={() => setRejecting((v) => !v)}
-            className="rounded-full border border-status-red/50 px-4 py-2 text-sm font-semibold text-status-red transition hover:bg-status-red/10"
+            aria-expanded={rejecting}
+            className="rpl-btn rpl-btn-danger px-4"
           >
+            <RplIcon name="close" size={16} />
             {t("rejectResult")}
           </button>
         </div>
@@ -220,7 +238,7 @@ function ResultRow({
             if (reason.trim()) rejectMutation.mutate();
           }}
         >
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
             {t("rejectionReason")}
             <input
               type="text"
@@ -233,7 +251,7 @@ function ResultRow({
           <button
             type="submit"
             disabled={rejectMutation.isPending || !reason.trim()}
-            className="rounded-full bg-crimson-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+            className="rpl-btn rpl-btn-primary px-4"
           >
             {t("rejectResult")}
           </button>
@@ -267,11 +285,11 @@ function StandingsSection() {
   });
 
   return (
-    <Section title={t("standings")}>
+    <OpsSection title={t("standings")} icon="standings">
       <p className="mb-3 text-sm text-muted-foreground">
         {t("standingsAutoNote")}
       </p>
-      <label className="flex max-w-md flex-col gap-1 text-sm font-medium">
+      <label className="flex max-w-md flex-col gap-1.5 text-sm font-semibold">
         {t("tournament")}
         <select
           value={tournamentId}
@@ -288,7 +306,12 @@ function StandingsSection() {
       </label>
       <div className="mt-4">
         {isPending ? (
-          <p className="text-sm text-muted-foreground">{t("loading")}</p>
+          <div className="space-y-2" aria-hidden>
+            <div className="rpl-skeleton h-11" />
+            <div className="rpl-skeleton h-11" />
+            <div className="rpl-skeleton h-11" />
+            <div className="rpl-skeleton h-11" />
+          </div>
         ) : !standingsResult || standingsResult.kind !== "ok" ? (
           <PublicResultNotice result={standingsResult} />
         ) : standingsResult.data.standings.length ? (
@@ -297,6 +320,6 @@ function StandingsSection() {
           <EmptyState message={t("noStandings")} />
         )}
       </div>
-    </Section>
+    </OpsSection>
   );
 }

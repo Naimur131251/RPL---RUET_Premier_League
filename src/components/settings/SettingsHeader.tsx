@@ -1,5 +1,6 @@
 "use client";
 
+import RplIcon from "@/components/icons/RplIcon";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { roleLabel, type Role } from "@/lib/roles";
 
@@ -18,12 +19,19 @@ export default function SettingsHeader({
 }) {
   const { t, lang } = useLanguage();
   return (
-    <div>
-      <h1 className="text-xl font-bold text-gold-400">{t("settings")}</h1>
-      <p className="text-sm text-slate-300">
+    <div className="flex min-w-0 items-center gap-3.5">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold-400 text-navy-950">
+        <RplIcon name="settings" size={22} />
+      </span>
+      <div className="min-w-0">
+      <h1 className="truncate text-xl font-extrabold leading-snug text-gold-400 sm:text-2xl">
+        {t("settings")}
+      </h1>
+      <p className="truncate text-sm leading-snug text-white/70">
         {name}
         {role ? ` (${roleLabel(role, lang)})` : ""}
       </p>
+      </div>
     </div>
   );
 }

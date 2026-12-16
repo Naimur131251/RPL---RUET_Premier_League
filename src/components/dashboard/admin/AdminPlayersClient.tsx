@@ -16,7 +16,9 @@ import { EmptyState } from "@/components/public/EmptyState";
 import { formatDate } from "@/components/public/public-utils";
 import { roleLabel } from "@/lib/roles";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import { ConfirmDialog, PageTitle, QueryState, errorMessage } from "../shared";
+import { ConfirmDialog, QueryState, errorMessage } from "../shared";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsHeader, OpsPagination } from "./ops-ui";
 import {
   ChangeRoleDialog,
   FeedbackBanner,
@@ -93,24 +95,24 @@ export default function AdminPlayersClient() {
   };
 
   const actionButtons = (user: AdminUser) => (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-2">
       <Link
         href={`/admin/players/${user.id}`}
-        className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition hover:border-gold-400"
+        className="rpl-btn rpl-btn-outline px-4"
       >
         {t("view")}
       </Link>
       <button
         type="button"
         onClick={() => setRoleUser(user)}
-        className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition hover:border-gold-400"
+        className="rpl-btn rpl-btn-outline px-4"
       >
         {t("changeRole")}
       </button>
       <button
         type="button"
         onClick={() => setTeamUser(user)}
-        className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition hover:border-gold-400"
+        className="rpl-btn rpl-btn-outline px-4"
       >
         {t("team")}
       </button>
@@ -119,14 +121,14 @@ export default function AdminPlayersClient() {
           <button
             type="button"
             onClick={() => askStatus(user, "blocked")}
-            className="rounded-full border border-status-red/50 px-3 py-1.5 text-xs font-semibold text-status-red transition hover:bg-status-red hover:text-white"
+            className="rpl-btn border border-status-red/50 px-4 text-status-red hover:bg-status-red hover:text-white dark:text-[#fb7185] dark:hover:text-white"
           >
             {t("block")}
           </button>
           <button
             type="button"
             onClick={() => askStatus(user, "suspended")}
-            className="rounded-full border border-status-amber/60 px-3 py-1.5 text-xs font-semibold text-status-amber transition hover:bg-status-amber hover:text-white"
+            className="rpl-btn border border-status-amber/60 px-4 text-[#b45309] hover:bg-status-amber hover:text-white dark:text-[#fbbf24] dark:hover:text-white"
           >
             {t("suspend")}
           </button>
@@ -135,7 +137,7 @@ export default function AdminPlayersClient() {
         <button
           type="button"
           onClick={() => askStatus(user, "active")}
-          className="rounded-full border border-status-green/50 px-3 py-1.5 text-xs font-semibold text-status-green transition hover:bg-status-green hover:text-white"
+          className="rpl-btn border border-status-green/50 px-4 text-[#15803d] hover:bg-status-green hover:text-white dark:text-[#4ade80] dark:hover:text-white"
         >
           {t("activate")}
         </button>
@@ -145,22 +147,34 @@ export default function AdminPlayersClient() {
 
   return (
     <>
-      <PageTitle>{t("playerManagement")}</PageTitle>
+      <OpsHeader
+        icon="users"
+        eyebrow={roleLabel("admin", lang)}
+        title={t("playerManagement")}
+      />
 
       <SquadRulesCard />
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        <input
-          type="search"
+      <div className="rpl-card mt-5 grid gap-3 p-4 sm:grid-cols-3 sm:p-5">
+        <div className="relative">
+          <span
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          >
+            <RplIcon name="search" size={18} />
+          </span>
+          <input
+            type="search"
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
             setPage(1);
           }}
-          placeholder={t("searchPlayers")}
-          aria-label={t("search")}
-          className={inputClass}
-        />
+            placeholder={t("searchPlayers")}
+            aria-label={t("search")}
+            className={`${inputClass} pl-11`}
+          />
+        </div>
         <select
           value={role}
           onChange={(e) => {
@@ -200,38 +214,33 @@ export default function AdminPlayersClient() {
         {users.length ? (
           <>
             {/* Desktop table */}
-            <div className="mt-5 hidden overflow-x-auto rounded-2xl border border-border md:block">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-navy-950 text-white">
+            <div className="rpl-table-wrap rpl-table-sticky-first mt-5 hidden md:block">
+              <table className="rpl-table">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3 font-semibold">{t("name")}</th>
-                    <th className="px-4 py-3 font-semibold">{t("roles")}</th>
-                    <th className="px-4 py-3 font-semibold">{t("category")}</th>
-                    <th className="px-4 py-3 font-semibold">{t("status")}</th>
-                    <th className="px-4 py-3 font-semibold">{t("team")}</th>
-                    <th className="px-4 py-3 font-semibold">
-                      {t("joinedDate")}
-                    </th>
-                    <th className="px-4 py-3 font-semibold">{t("actions")}</th>
+                    <th>{t("name")}</th>
+                    <th>{t("roles")}</th>
+                    <th>{t("category")}</th>
+                    <th>{t("status")}</th>
+                    <th>{t("team")}</th>
+                    <th>{t("joinedDate")}</th>
+                    <th>{t("actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {users.map((user) => (
-                    <tr
-                      key={user.id}
-                      className="border-t border-border bg-card"
-                    >
-                      <td className="px-4 py-3">
+                    <tr key={user.id}>
+                      <td>
                         <div className="flex items-center gap-3">
                           {user.image ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={user.image}
                               alt={user.name ?? ""}
-                              className="h-9 w-9 rounded-full object-cover"
+                              className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-border"
                             />
                           ) : (
-                            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-navy-900 text-xs font-bold text-gold-400">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy-900 text-xs font-bold text-gold-400 ring-1 ring-navy-700">
                               {(user.name ?? "?").slice(0, 2).toUpperCase()}
                             </span>
                           )}
@@ -245,26 +254,26 @@ export default function AdminPlayersClient() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td>
                         <RoleBadges roles={user.roles} />
                       </td>
-                      <td className="px-4 py-3">
+                      <td>
                         {user.category ? (
-                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gold-400 text-xs font-black text-navy-950">
+                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gold-400 text-sm font-black text-navy-950 ring-2 ring-gold-500/40">
                             {user.category}
                           </span>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td>
                         <StatusBadge status={user.status} />
                       </td>
-                      <td className="px-4 py-3">{user.teamName ?? "—"}</td>
-                      <td className="px-4 py-3">
+                      <td>{user.teamName ?? "—"}</td>
+                      <td>
                         {formatDate(user.createdAt, lang)}
                       </td>
-                      <td className="px-4 py-3">{actionButtons(user)}</td>
+                      <td>{actionButtons(user)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -276,7 +285,7 @@ export default function AdminPlayersClient() {
               {users.map((user) => (
                 <article
                   key={user.id}
-                  className="rounded-2xl border border-border bg-card p-4 shadow"
+                  className="rpl-card p-4"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -290,7 +299,7 @@ export default function AdminPlayersClient() {
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <RoleBadges roles={user.roles} />
                     {user.category && (
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-gold-400 text-[11px] font-black text-navy-950">
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gold-400 text-xs font-black text-navy-950 ring-2 ring-gold-500/40">
                         {user.category}
                       </span>
                     )}
@@ -304,31 +313,17 @@ export default function AdminPlayersClient() {
               ))}
             </div>
 
-            {/* Pagination */}
-            <div className="mt-5 flex items-center justify-between gap-3 text-sm">
-              <p className="text-muted-foreground">
-                {t("total")}: {data?.total ?? 0} · {t("page")} {data?.page ?? 1}{" "}
-                / {totalPages}
-              </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded-full border border-border px-4 py-2 font-semibold transition hover:border-gold-400 disabled:opacity-50"
-                >
-                  {t("previous")}
-                </button>
-                <button
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="rounded-full border border-border px-4 py-2 font-semibold transition hover:border-gold-400 disabled:opacity-50"
-                >
-                  {t("next")}
-                </button>
-              </div>
-            </div>
+            <OpsPagination
+              totalLabel={t("total")}
+              pageLabel={t("page")}
+              previousLabel={t("previous")}
+              nextLabel={t("next")}
+              total={data?.total ?? 0}
+              page={data?.page ?? 1}
+              totalPages={totalPages}
+              onPrevious={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => p + 1)}
+            />
           </>
         ) : (
           <div className="mt-5">
@@ -389,7 +384,13 @@ function SquadRulesCard() {
   const current = rulesQuery.data?.categoryPickLimit ?? 2;
 
   return (
-    <section className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow">
+    <section className="rpl-card mt-5 flex flex-wrap items-center gap-3 p-4 sm:p-5">
+      <span
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-navy-900 text-gold-400 ring-1 ring-navy-700"
+        aria-hidden
+      >
+        <RplIcon name="target" size={20} />
+      </span>
       <div className="min-w-0">
         <h3 className="text-sm font-bold">{t("squadRules")}</h3>
         <p className="text-xs text-muted-foreground">
@@ -409,15 +410,16 @@ function SquadRulesCard() {
             }}
             className={
               current === n
-                ? "rounded-full bg-gold-400 px-4 py-2 text-sm font-bold text-navy-950"
-                : "rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400 disabled:opacity-60"
+                ? "rpl-btn rpl-btn-gold min-w-11 px-4"
+                : "rpl-btn rpl-btn-outline min-w-11 px-4"
             }
           >
             {n}
           </button>
         ))}
         {savedNote && !mutation.isPending && (
-          <span className="text-xs font-semibold text-status-green">
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#15803d] dark:text-[#4ade80]">
+            <RplIcon name="check" size={16} />
             {t("saved")}
           </span>
         )}

@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import RplIcon from "@/components/icons/RplIcon";
+import { Stagger, StaggerItem } from "@/components/motion/Reveal";
+import { PageHeader } from "@/components/public/PublicUi";
 import PublicShell from "@/components/public/PublicShell";
 import TournamentCard from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
@@ -50,31 +52,28 @@ function TournamentsContent() {
   });
   const tournaments = result?.kind === "ok" ? result.data.tournaments : [];
 
-  const inputClass =
-    "w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm outline-none transition focus:border-gold-400";
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold">{t("tournaments")}</h1>
+      <PageHeader icon="trophy" title={t("tournaments")} />
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      <div className="rpl-card mt-6 grid gap-3 p-4 sm:grid-cols-3 sm:p-5">
         <label className="relative block">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
+          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+            <RplIcon name="search" size={18} />
+          </span>
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("searchTournaments")}
-            className={`${inputClass} pl-10`}
+            className="rpl-input pl-11"
             aria-label={t("search")}
           />
         </label>
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className={inputClass}
+          className="rpl-select"
           aria-label={t("status")}
         >
           <option value="">{t("allStatuses")}</option>
@@ -87,7 +86,7 @@ function TournamentsContent() {
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className={inputClass}
+          className="rpl-select"
           aria-label={t("category")}
         >
           <option value="">{t("allCategories")}</option>
@@ -99,7 +98,7 @@ function TournamentsContent() {
         </select>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-6 empty:hidden">
         <PublicResultNotice result={result} />
       </div>
 
@@ -107,11 +106,19 @@ function TournamentsContent() {
         {isPending ? (
           <ListSkeleton rows={6} />
         ) : tournaments.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {tournaments.map((tournament) => (
-              <TournamentCard key={tournament.id} tournament={tournament} />
-            ))}
-          </div>
+          <Stagger className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+            {tournaments.map((tournament, i) =>
+              i < 12 ? (
+                <StaggerItem key={tournament.id} className="h-full">
+                  <TournamentCard tournament={tournament} />
+                </StaggerItem>
+              ) : (
+                <div key={tournament.id} className="h-full">
+                  <TournamentCard tournament={tournament} />
+                </div>
+              ),
+            )}
+          </Stagger>
         ) : result?.kind === "ok" ? (
           <EmptyState message={t("emptyTournaments")} />
         ) : null}

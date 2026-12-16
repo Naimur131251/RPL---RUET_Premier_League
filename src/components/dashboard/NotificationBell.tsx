@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { io } from "socket.io-client";
-import { Bell } from "lucide-react";
+import RplIcon from "@/components/icons/RplIcon";
 import { fetchUnreadCount } from "@/lib/notification-api";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import type { DashboardRole } from "./DashboardShell";
@@ -69,11 +69,11 @@ export default function NotificationBell({
     <Link
       href={`/${role}/notifications`}
       aria-label={t("notifications")}
-      className="relative shrink-0 rounded-full p-2 text-chrome-muted transition hover:bg-chrome-hover hover:text-chrome-foreground"
+      className="rpl-icon-btn relative text-chrome-muted transition hover:bg-chrome-hover hover:text-chrome-foreground"
     >
-      <Bell className="h-5 w-5" aria-hidden />
+      <RplIcon name="bell" size={22} />
       {count > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-crimson-600 px-1 text-[11px] font-bold text-white">
+        <span className="rpl-count-badge absolute -right-0.5 -top-0.5 ring-2 ring-chrome">
           {count > 99 ? "99+" : count}
         </span>
       )}

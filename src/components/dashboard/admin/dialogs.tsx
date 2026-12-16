@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
 import { listTeams } from "@/lib/core-api";
 import {
   changeUserRoles,
@@ -13,6 +12,8 @@ import {
 import { roleLabel, type Role } from "@/lib/roles";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { errorMessage } from "../shared";
+import RplIcon from "@/components/icons/RplIcon";
+import { OpsModal, OpsModalHead } from "./ops-ui";
 
 /**
  * Shared Admin dialogs (Phase 8), used by the players list and the
@@ -24,16 +25,20 @@ export type Feedback = { kind: "ok" | "error"; text: string } | null;
 
 export function FeedbackBanner({ feedback }: { feedback: Feedback }) {
   if (!feedback) return null;
+  const ok = feedback.kind === "ok";
   return (
     <p
-      className={`rounded-xl px-4 py-3 text-sm ${
-        feedback.kind === "ok"
-          ? "bg-status-green/10 text-status-green"
-          : "bg-status-red/10 text-status-red"
+      className={`flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium ${
+        ok
+          ? "border-status-green/40 bg-status-green/10 text-[#15803d] dark:text-[#4ade80]"
+          : "border-status-red/40 bg-status-red/10 text-status-red dark:text-[#fb7185]"
       }`}
       role="status"
     >
-      {feedback.text}
+      <span className="mt-0.5 shrink-0" aria-hidden>
+        <RplIcon name={ok ? "check" : "alert"} size={16} />
+      </span>
+      <span className="min-w-0">{feedback.text}</span>
     </p>
   );
 }
@@ -45,14 +50,14 @@ export function RoleBadges({ roles }: { roles: string[] }) {
       {roles.map((role) => (
         <span
           key={role}
-          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+          className={`rpl-badge ${
             role === "admin"
-              ? "bg-crimson-600 text-white"
+              ? "rpl-badge-crimson"
               : role === "captain"
-                ? "bg-gold-400 text-navy-950"
+                ? "rpl-badge-gold"
                 : role === "moderator"
-                  ? "bg-navy-900 text-white dark:bg-card-elevated dark:text-foreground"
-                  : "bg-card-elevated text-foreground"
+                  ? "border border-navy-700 bg-navy-900 text-white dark:bg-card-elevated dark:text-foreground"
+                  : "rpl-badge-muted"
           }`}
         >
           {roleLabel(role as Role, lang)}
@@ -64,8 +69,7 @@ export function RoleBadges({ roles }: { roles: string[] }) {
 
 const EXTRA_ROLES: ExtraRole[] = ["admin", "captain", "moderator"];
 
-const inputClass =
-  "w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none transition focus:border-gold-400";
+const inputClass = "rpl-input";
 
 /**
  * Change Role dialog. Step 1: checkboxes for the three extra roles
@@ -111,31 +115,19 @@ export function ChangeRoleDialog({
   const finalRoles = ["player", ...EXTRA_ROLES.filter((r) => selected.includes(r))];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-xl">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold">{t("changeRole")}</h2>
-            <p className="text-sm text-muted-foreground">{user.name ?? "—"}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full border border-border p-1.5"
-            aria-label={t("cancel")}
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </button>
-        </div>
+    <OpsModal labelledBy="change-role-title">
+      <OpsModalHead
+        titleId="change-role-title"
+        title={t("changeRole")}
+        subtitle={user.name ?? "—"}
+        onClose={onClose}
+        closeLabel={t("cancel")}
+      />
 
         {step === "edit" ? (
           <div className="mt-4 space-y-2">
-            <label className="flex items-center gap-3 rounded-xl bg-card-elevated px-4 py-3 text-sm">
-              <input type="checkbox" checked disabled className="h-4 w-4" />
+            <label className="flex min-h-11 items-center gap-3 rounded-2xl border border-transparent bg-muted px-4 py-3 text-sm">
+              <input type="checkbox" checked disabled className="h-5 w-5 shrink-0 accent-[#d91e2a]" />
               <span className="font-semibold">
                 {roleLabel("player", lang)}
               </span>
@@ -146,13 +138,17 @@ export function ChangeRoleDialog({
             {EXTRA_ROLES.map((role) => (
               <label
                 key={role}
-                className="flex items-center gap-3 rounded-xl bg-card-elevated px-4 py-3 text-sm"
+                className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm transition ${
+                  selected.includes(role)
+                    ? "border-gold-500/60 bg-gold-400/10 dark:border-gold-400/50"
+                    : "border-transparent bg-muted hover:border-border"
+                }`}
               >
                 <input
                   type="checkbox"
                   checked={selected.includes(role)}
                   onChange={() => toggle(role)}
-                  className="h-4 w-4"
+                  className="h-5 w-5 shrink-0 accent-[#d91e2a]"
                 />
                 <span className="font-semibold">{roleLabel(role, lang)}</span>
               </label>
@@ -161,14 +157,14 @@ export function ChangeRoleDialog({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+                className="rpl-btn rpl-btn-outline px-4"
               >
                 {t("cancel")}
               </button>
               <button
                 type="button"
                 onClick={() => setStep("confirm")}
-                className="rounded-full bg-crimson-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-crimson-500"
+                className="rpl-btn rpl-btn-primary"
               >
                 {t("confirmRoleChange")}
               </button>
@@ -176,7 +172,7 @@ export function ChangeRoleDialog({
           </div>
         ) : (
           <div className="mt-4 space-y-3">
-            <p className="text-sm">
+            <p className="rounded-2xl bg-muted px-4 py-3.5 text-sm leading-relaxed">
               {t("roleChangeSummary")}:{" "}
               <strong>
                 {finalRoles
@@ -190,7 +186,7 @@ export function ChangeRoleDialog({
                 type="button"
                 onClick={() => setStep("edit")}
                 disabled={mutation.isPending}
-                className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400 disabled:opacity-60"
+                className="rpl-btn rpl-btn-outline px-4"
               >
                 {t("cancel")}
               </button>
@@ -198,15 +194,14 @@ export function ChangeRoleDialog({
                 type="button"
                 onClick={() => mutation.mutate()}
                 disabled={mutation.isPending}
-                className="rounded-full bg-crimson-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+                className="rpl-btn rpl-btn-primary"
               >
                 {t("confirm")}
               </button>
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </OpsModal>
   );
 }
 
@@ -248,32 +243,23 @@ export function TeamAssignDialog({
   });
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-xl">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold">{t("assignTeam")}</h2>
-            <p className="text-sm text-muted-foreground">
-              {user.name ?? "—"} · {t("currentTeam")}: {user.teamName ?? t("noTeam")}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full border border-border p-1.5"
-            aria-label={t("cancel")}
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </button>
-        </div>
+    <OpsModal labelledBy="assign-team-title">
+      <OpsModalHead
+        titleId="assign-team-title"
+        title={t("assignTeam")}
+        subtitle={
+          <>
+            {user.name ?? "—"} · {t("currentTeam")}:{" "}
+            {user.teamName ?? t("noTeam")}
+          </>
+        }
+        onClose={onClose}
+        closeLabel={t("cancel")}
+      />
 
         <div className="mt-4 space-y-3">
           <label className="block">
-            <span className="mb-1.5 block text-sm font-semibold">
+            <span className="rpl-label">
               {t("selectTeam")}
             </span>
             <select
@@ -296,7 +282,7 @@ export function TeamAssignDialog({
                 type="button"
                 onClick={() => mutation.mutate(null)}
                 disabled={mutation.isPending}
-                className="rounded-full border border-status-red/50 px-4 py-2 text-sm font-semibold text-status-red transition hover:bg-status-red hover:text-white disabled:opacity-60"
+                className="rpl-btn border border-status-red/50 px-4 text-status-red hover:bg-status-red hover:text-white dark:text-[#fb7185] dark:hover:text-white"
               >
                 {t("removeFromTeam")}
               </button>
@@ -304,7 +290,7 @@ export function TeamAssignDialog({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-gold-400"
+              className="rpl-btn rpl-btn-outline px-4"
             >
               {t("cancel")}
             </button>
@@ -312,14 +298,13 @@ export function TeamAssignDialog({
               type="button"
               onClick={() => mutation.mutate(teamId || null)}
               disabled={mutation.isPending || teamId === (user.teamId ?? "")}
-              className="rounded-full bg-crimson-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-crimson-500 disabled:opacity-60"
+              className="rpl-btn rpl-btn-primary"
             >
               {t("save")}
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </OpsModal>
   );
 }
 

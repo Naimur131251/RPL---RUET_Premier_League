@@ -1,6 +1,6 @@
 "use client";
 
-import { Download } from "lucide-react";
+import RplIcon from "@/components/icons/RplIcon";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { useInstallPrompt } from "./useInstallPrompt";
 
@@ -23,10 +23,10 @@ export default function InstallAppButton() {
       type="button"
       onClick={() => void install()}
       aria-label={t("installButton")}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-crimson-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-crimson-500"
+      className="rpl-btn rpl-btn-primary px-3.5"
     >
-      <Download className="h-4 w-4" aria-hidden />
-      <span className="hidden sm:inline">{t("installButton")}</span>
+      <RplIcon name="download" size={18} />
+      <span className="install-label hidden sm:inline">{t("installButton")}</span>
     </button>
   );
 }

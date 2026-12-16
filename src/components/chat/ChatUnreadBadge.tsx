@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
+import { springIndicator } from "@/components/motion/motion";
 import { fetchChatUnreadTotal } from "@/lib/chat-api";
 
 /**
@@ -22,8 +24,14 @@ export default function ChatUnreadBadge() {
   const count = data?.count ?? 0;
   if (count <= 0) return null;
   return (
-    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-crimson-600 px-1.5 text-[11px] font-bold text-white">
+    <motion.span
+      key={count}
+      initial={{ scale: 0.6 }}
+      animate={{ scale: 1 }}
+      transition={springIndicator}
+      className="rpl-count-badge ml-auto tabular-nums"
+    >
       {count > 99 ? "99+" : count}
-    </span>
+    </motion.span>
   );
 }

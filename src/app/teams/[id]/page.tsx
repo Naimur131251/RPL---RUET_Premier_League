@@ -2,7 +2,9 @@
 
 import { Suspense, use } from "react";
 import Link from "next/link";
-import { ArrowLeft, Shield, User } from "lucide-react";
+import RplIcon from "@/components/icons/RplIcon";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
+import { BackLink, CaptainBadge } from "@/components/public/PublicUi";
 import { useQuery } from "@tanstack/react-query";
 import PublicShell from "@/components/public/PublicShell";
 import MatchCard from "@/components/public/MatchCard";
@@ -33,35 +35,32 @@ function TeamDetailsContent({ id }: { id: string }) {
 
   return (
     <>
-      <Link
-        href="/teams"
-        className="flex items-center gap-2 text-sm font-semibold text-crimson-500 hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden /> {t("backToTeams")}
-      </Link>
+<BackLink href="/teams" label={t("backToTeams")} />
 
-      <div className="mt-6 flex flex-wrap items-center gap-5 rounded-3xl border border-border bg-card p-6 shadow">
+      <Reveal>
+        <div className="rpl-card mt-2 flex flex-wrap items-center gap-5 p-5 sm:p-6 lg:p-8">
         {team.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={team.logoUrl}
             alt={team.name ?? ""}
-            className="h-20 w-20 rounded-2xl object-cover"
+            className="h-20 w-20 shrink-0 rounded-3xl border border-border object-cover sm:h-24 sm:w-24"
           />
         ) : (
-          <span className="flex h-20 w-20 items-center justify-center rounded-2xl bg-navy-900 text-gold-400">
-            <Shield className="h-10 w-10" aria-hidden />
+          <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-navy-900 text-gold-400 ring-1 ring-navy-700 sm:h-24 sm:w-24">
+            <RplIcon name="shield" size={40} />
           </span>
         )}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-extrabold">{team.name}</h1>
+            <h1 className="rpl-title break-words">{team.name}</h1>
             <StatusBadge status={team.status} />
           </div>
           {team.captainName && (
-            <p className="mt-1 flex items-center gap-1.5 text-muted-foreground">
-              <User className="h-4 w-4" aria-hidden /> {t("captain")}:{" "}
-              {team.captainName}
+            <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-muted-foreground">
+              <RplIcon name="user" size={16} /> {t("captain")}:{" "}
+              <span className="font-semibold text-foreground">{team.captainName}</span>
+              <CaptainBadge />
             </p>
           )}
           {team.description && (
@@ -70,23 +69,24 @@ function TeamDetailsContent({ id }: { id: string }) {
             </p>
           )}
         </div>
-        <dl className="ml-auto grid grid-cols-3 gap-4 text-center">
+        <dl className="grid w-full grid-cols-3 gap-3 text-center sm:ml-auto sm:w-auto sm:gap-4">
           {[
             { label: t("played"), value: stats.played },
             { label: t("wins"), value: stats.wins },
             { label: t("losses"), value: stats.losses },
           ].map((s) => (
-            <div key={s.label} className="rounded-2xl bg-card-elevated px-4 py-3">
-              <dd className="text-2xl font-extrabold text-gold-500">{s.value}</dd>
-              <dt className="text-xs font-medium text-muted-foreground">{s.label}</dt>
+            <div key={s.label} className="rounded-2xl border border-border bg-muted/60 px-3 py-3 sm:px-5">
+              <dd className="text-2xl font-black tabular-nums text-crimson-600 dark:text-gold-400">{s.value}</dd>
+              <dt className="mt-0.5 text-xs leading-snug font-semibold text-muted-foreground">{s.label}</dt>
             </div>
           ))}
         </dl>
-      </div>
+        </div>
+      </Reveal>
 
       <SectionShell title={`${t("roster")} (${roster.length})`}>
         {roster.length > 0 ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Stagger className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {roster.map((player, i) => {
               const isCaptain =
                 Boolean(player.id) && player.id === team.captainId;
@@ -97,21 +97,17 @@ function TeamDetailsContent({ id }: { id: string }) {
                     <img
                       src={player.image}
                       alt={player.name ?? ""}
-                      className="h-11 w-11 rounded-xl object-cover"
+                      className="h-11 w-11 shrink-0 rounded-full border border-border object-cover"
                     />
                   ) : (
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-900 text-xs font-bold text-gold-400">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy-900 text-xs font-extrabold text-gold-400 ring-1 ring-navy-700">
                       {(player.name ?? "?").slice(0, 2).toUpperCase()}
                     </span>
                   )}
                   <span>
-                    <span className="flex items-center gap-2 font-semibold">
-                      {player.name}
-                      {isCaptain && (
-                        <span className="rounded-full bg-gold-400 px-1.5 py-0.5 text-[10px] font-bold text-navy-950">
-                          (C)
-                        </span>
-                      )}
+                    <span className="flex flex-wrap items-center gap-2 font-bold">
+                      <span className="min-w-0 break-words">{player.name}</span>
+                      {isCaptain && <CaptainBadge />}
                     </span>
                     {player.position && (
                       <span className="block text-xs text-muted-foreground">
@@ -122,22 +118,28 @@ function TeamDetailsContent({ id }: { id: string }) {
                 </>
               );
               const cardClass =
-                "flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow";
-              return player.id ? (
+                "rpl-card flex h-full min-h-11 items-center gap-3 p-4";
+              const card = player.id ? (
                 <Link
-                  key={player.id}
                   href={`/players/${player.id}`}
-                  className={`${cardClass} transition hover:border-gold-400`}
+                  className={`${cardClass} rpl-card-hover`}
                 >
                   {inner}
                 </Link>
               ) : (
-                <div key={`${player.name}-${i}`} className={cardClass}>
-                  {inner}
+                <div className={cardClass}>{inner}</div>
+              );
+              return i < 12 ? (
+                <StaggerItem key={player.id ?? `${player.name}-${i}`} className="h-full">
+                  {card}
+                </StaggerItem>
+              ) : (
+                <div key={player.id ?? `${player.name}-${i}`} className="h-full">
+                  {card}
                 </div>
               );
             })}
-          </div>
+          </Stagger>
         ) : (
           <EmptyState message={t("emptyRoster")} />
         )}
@@ -150,9 +152,9 @@ function TeamDetailsContent({ id }: { id: string }) {
               <Link
                 key={`${p.tournamentId}-${i}`}
                 href={`/tournaments/${p.tournamentId}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card p-4 shadow transition hover:border-gold-400"
+                className="rpl-card rpl-card-hover flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5"
               >
-                <span className="font-semibold">{p.tournamentName ?? "—"}</span>
+                <span className="min-w-0 font-bold break-words">{p.tournamentName ?? "—"}</span>
                 <StatusBadge status={p.tournamentStatus} />
               </Link>
             ))}
@@ -164,11 +166,19 @@ function TeamDetailsContent({ id }: { id: string }) {
 
       <SectionShell title={t("matchHistory")}>
         {matchHistory.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {matchHistory.map((match) => (
-              <MatchCard key={match.id} match={match} />
-            ))}
-          </div>
+          <Stagger className="grid gap-4 sm:gap-5 md:grid-cols-2">
+            {matchHistory.map((match, i) =>
+              i < 12 ? (
+                <StaggerItem key={match.id} className="h-full">
+                  <MatchCard match={match} />
+                </StaggerItem>
+              ) : (
+                <div key={match.id} className="h-full">
+                  <MatchCard match={match} />
+                </div>
+              ),
+            )}
+          </Stagger>
         ) : (
           <EmptyState message={t("emptyMatches")} />
         )}
