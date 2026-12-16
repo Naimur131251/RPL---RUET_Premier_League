@@ -26,6 +26,7 @@ import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import {
   formatDate,
+  roundLabel,
   statusLabel,
 } from "@/components/public/public-utils";
 import { useLanguage } from "@/components/language/LanguageProvider";
@@ -234,7 +235,7 @@ function MatchRow({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {match.tournamentName ?? ""}
-          {match.round ? ` · ${match.round}` : ""}
+          {match.round ? ` · ${roundLabel(t, match.round)}` : ""}
           {match.matchNumber ? ` · #${match.matchNumber}` : ""}
         </p>
         <div className="flex items-center gap-2">

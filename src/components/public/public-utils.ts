@@ -6,7 +6,8 @@ export function statusLabel(
   status: string | null | undefined
 ): string {
   if (!status) return "—";
-  const key = `status_${status}` as MessageKey;
+  const normalized = status.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const key = `status_${normalized}` as MessageKey;
   const label = t(key);
   // t() falls back to the key itself when missing — detect that.
   return label === key ? status : label;
@@ -69,4 +70,47 @@ export function scoreText(score: unknown): string {
     }
   }
   return String(score);
+}
+
+/** Localize known stored round/stage values ("Group Stage", …). */
+export function roundLabel(
+  t: (key: MessageKey) => string,
+  round: string | null | undefined
+): string | null {
+  if (!round) return null;
+  const normalized = round
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_")
+    .replace(/[^a-z0-9_]/g, "");
+  const key = `round_${normalized}` as MessageKey;
+  const label = t(key);
+  return label === key ? round : label;
+}
+
+/** Readable label for an activity-log action key. */
+export function activityActionLabel(
+  t: (key: MessageKey) => string,
+  action: string | null | undefined
+): string {
+  if (!action) return "—";
+  const key = `activity_${action}` as MessageKey;
+  const label = t(key);
+  if (label !== key) return label;
+  return action
+    .split("_")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+/** Readable label for an activity-log target type. */
+export function activityTargetLabel(
+  t: (key: MessageKey) => string,
+  targetType: string | null | undefined
+): string {
+  if (!targetType) return "";
+  const key = `target_${targetType}` as MessageKey;
+  const label = t(key);
+  return label === key ? targetType : label;
 }

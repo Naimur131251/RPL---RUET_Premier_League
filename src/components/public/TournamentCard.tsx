@@ -116,7 +116,7 @@ export default function TournamentCard({
                     {t("maxTeams")}
                   </p>
                   <p className="font-bold text-foreground">
-                    {tournament.maxTeams} Teams
+                    {t("teamsCount").replace("{count}", String(tournament.maxTeams))}
                   </p>
                 </div>
               </div>

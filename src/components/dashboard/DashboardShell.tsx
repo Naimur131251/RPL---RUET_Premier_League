@@ -275,7 +275,7 @@ function ShellInner({
   roles: string[];
   children: ReactNode;
 }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -338,7 +338,7 @@ function ShellInner({
           </div>
 
           <p className="mt-1.5 text-sm text-chrome-muted">
-            {userName} · {roleLabel(role as Role)}
+            {userName} · {roleLabel(role as Role, lang)}
           </p>
         </div>
         <nav
@@ -428,7 +428,7 @@ function ShellInner({
           >
             <div className="mb-3 flex items-center justify-between">
               <p className="text-sm font-bold text-amber-600 dark:text-gold-400">
-                {userName} · {roleLabel(role as Role)}
+                {userName} · {roleLabel(role as Role, lang)}
               </p>
               <button
                 type="button"

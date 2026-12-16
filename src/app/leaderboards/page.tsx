@@ -31,6 +31,7 @@ function LeaderboardTable<T extends LeaderboardEntry>({
   rankLabel,
   playerLabel,
   teamLabel,
+  deletedTeamLabel,
 }: {
   rows: T[];
   statLabel: string;
@@ -38,6 +39,7 @@ function LeaderboardTable<T extends LeaderboardEntry>({
   rankLabel: string;
   playerLabel: string;
   teamLabel: string;
+  deletedTeamLabel: string;
 }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-border">
@@ -80,7 +82,7 @@ function LeaderboardTable<T extends LeaderboardEntry>({
                 </Link>
               </td>
               <td className="px-4 py-3 text-muted-foreground">
-                {row.teamName ?? "—"}
+                {row.teamName ?? (row.teamId ? deletedTeamLabel : "—")}
               </td>
               <td className="px-4 py-3 text-right font-semibold">
                 {statOf(row)}
@@ -107,6 +109,7 @@ function LeaderboardsContent() {
     rankLabel: t("rank"),
     playerLabel: t("players"),
     teamLabel: t("team"),
+    deletedTeamLabel: t("deletedTeam"),
   };
 
   const sections = boards

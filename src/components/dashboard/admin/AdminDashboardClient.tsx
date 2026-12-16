@@ -5,7 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { getAdminStats } from "@/lib/admin-api";
 import MatchCard from "@/components/public/MatchCard";
 import { EmptyState } from "@/components/public/EmptyState";
-import { formatDate } from "@/components/public/public-utils";
+import {
+  activityActionLabel,
+  activityTargetLabel,
+  formatDate,
+} from "@/components/public/public-utils";
+import { roleLabel, type Role } from "@/lib/roles";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { PageTitle, QueryState, Section, StatCard } from "../shared";
 
@@ -153,9 +158,15 @@ export default function AdminDashboardClient() {
                       className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm"
                     >
                       <p className="min-w-0">
-                        <span className="font-semibold">{log.action}</span>{" "}
+                        <span className="font-semibold">
+                          {activityActionLabel(t, log.action)}
+                        </span>{" "}
                         <span className="text-muted-foreground">
-                          · {log.actorRole ?? ""} · {log.targetType ?? ""}
+                          ·{" "}
+                          {log.actorRole
+                            ? roleLabel(log.actorRole as Role, lang)
+                            : ""}{" "}
+                          · {activityTargetLabel(t, log.targetType)}
                         </span>
                       </p>
                       <span className="text-xs text-muted-foreground">

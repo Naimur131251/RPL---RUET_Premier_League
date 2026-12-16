@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CalendarDays, Clock, MapPin } from "lucide-react";
 import type { PublicMatch, TeamBrief } from "@/lib/public-api";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import { formatDate, scoreText } from "./public-utils";
+import { formatDate, roundLabel, scoreText } from "./public-utils";
 import { StatusBadge } from "./TournamentCard";
 
 function TeamSide({
@@ -14,6 +14,8 @@ function TeamSide({
   team: TeamBrief | null;
   align: "left" | "right";
 }) {
+  const { t } = useLanguage();
+  const displayName = team?.name ?? (team?.id ? t("deletedTeam") : "—");
   return (
     <div
       className={`flex min-w-0 flex-1 items-center gap-2 ${align === "right" ? "flex-row-reverse text-right" : ""}`}
@@ -22,15 +24,15 @@ function TeamSide({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={team.logoUrl}
-          alt={team.name ?? ""}
+          alt={displayName}
           className="h-9 w-9 shrink-0 rounded-lg object-cover"
         />
       ) : (
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-navy-900 text-xs font-bold text-gold-400">
-          {(team?.name ?? "?").slice(0, 2).toUpperCase()}
+          {displayName.slice(0, 2).toUpperCase()}
         </span>
       )}
-      <span className="truncate font-semibold">{team?.name ?? "—"}</span>
+      <span className="truncate font-semibold">{displayName}</span>
     </div>
   );
 }
@@ -47,7 +49,7 @@ export default function MatchCard({ match }: { match: PublicMatch }) {
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="truncate text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {match.tournamentName ?? ""}
-          {match.round ? ` · ${match.round}` : ""}
+          {match.round ? ` · ${roundLabel(t, match.round)}` : ""}
         </p>
         <StatusBadge status={match.status} />
       </div>
@@ -68,10 +70,10 @@ export default function MatchCard({ match }: { match: PublicMatch }) {
             {t("liveScore")}
           </p>
           <p className="mt-1 text-center text-sm font-bold text-gold-500">
-            {match.teamA?.name ?? "—"} {match.liveScore.teamA.runs}/
+            {match.teamA?.name ?? t("deletedTeam")} {match.liveScore.teamA.runs}/
             {match.liveScore.teamA.wickets} ({match.liveScore.teamA.overs.toFixed(1)})
             {"  ·  "}
-            {match.teamB?.name ?? "—"} {match.liveScore.teamB.runs}/
+            {match.teamB?.name ?? t("deletedTeam")} {match.liveScore.teamB.runs}/
             {match.liveScore.teamB.wickets} ({match.liveScore.teamB.overs.toFixed(1)})
           </p>
         </div>
@@ -91,7 +93,7 @@ export default function MatchCard({ match }: { match: PublicMatch }) {
                 ? match.teamA?.name
                 : winnerId === match.teamB?.id
                   ? match.teamB?.name
-                  : "—"}
+                  : t("deletedTeam")}
             </p>
           )}
         </div>

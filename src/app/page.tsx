@@ -321,7 +321,7 @@ function HomeContent() {
           {isPending ? (
             <TableSkeleton rows={5} />
           ) : home && home.standingsPreview.length > 0 ? (
-            <StandingsTable rows={home.standingsPreview} />
+            <StandingsTable rows={home.standingsPreview} compact />
           ) : result?.kind === "ok" ? (
             <EmptyState message={t("emptyStandings")} />
           ) : null}

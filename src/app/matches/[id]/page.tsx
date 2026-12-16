@@ -18,7 +18,7 @@ import {
   useLanguage,
   type MessageKey,
 } from "@/components/language/LanguageProvider";
-import { formatDate, scoreText } from "@/components/public/public-utils";
+import { formatDate, roundLabel, scoreText } from "@/components/public/public-utils";
 
 function MatchDetailsContent({ id }: { id: string }) {
   const { t, lang } = useLanguage();
@@ -78,7 +78,7 @@ function MatchDetailsContent({ id }: { id: string }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             {match.tournamentName ?? ""}
-            {match.round ? ` · ${match.round}` : ""}
+            {match.round ? ` · ${roundLabel(t, match.round)}` : ""}
             {match.format ? ` · ${match.format}` : ""}
           </p>
           <StatusBadge status={match.status} />

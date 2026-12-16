@@ -4,7 +4,11 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { listActivityLogs } from "@/lib/admin-api";
 import { EmptyState } from "@/components/public/EmptyState";
-import { formatDate } from "@/components/public/public-utils";
+import {
+  activityActionLabel,
+  activityTargetLabel,
+  formatDate,
+} from "@/components/public/public-utils";
 import { roleLabel, type Role } from "@/lib/roles";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { PageTitle, QueryState } from "../shared";
@@ -39,7 +43,10 @@ export default function AdminActivityLogsClient() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
 
   const targetText = (log: (typeof logs)[number]) =>
-    [log.targetType, log.targetId ? String(log.targetId).slice(0, 8) : null]
+    [
+      activityTargetLabel(t, log.targetType),
+      log.targetId ? String(log.targetId).slice(0, 8) : null,
+    ]
       .filter(Boolean)
       .join(" · ");
 
@@ -100,7 +107,7 @@ export default function AdminActivityLogsClient() {
                           ? roleLabel(log.actorRole as Role, lang)
                           : "—"}
                       </td>
-                      <td className="px-4 py-3 font-medium">{log.action}</td>
+                      <td className="px-4 py-3 font-medium">{activityActionLabel(t, log.action)}</td>
                       <td className="px-4 py-3">{targetText(log)}</td>
                       <td className="px-4 py-3">
                         {formatDate(log.createdAt, lang)}
@@ -117,7 +124,7 @@ export default function AdminActivityLogsClient() {
                   key={log.id ?? `${log.action}-${log.createdAt}`}
                   className="rounded-2xl border border-border bg-card p-4 shadow"
                 >
-                  <p className="font-semibold">{log.action}</p>
+                  <p className="font-semibold">{activityActionLabel(t, log.action)}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {log.actorRole
                       ? roleLabel(log.actorRole as Role, lang)

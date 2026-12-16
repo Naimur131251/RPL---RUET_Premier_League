@@ -206,6 +206,7 @@ export default function AdminPlayersClient() {
                   <tr>
                     <th className="px-4 py-3 font-semibold">{t("name")}</th>
                     <th className="px-4 py-3 font-semibold">{t("roles")}</th>
+                    <th className="px-4 py-3 font-semibold">{t("category")}</th>
                     <th className="px-4 py-3 font-semibold">{t("status")}</th>
                     <th className="px-4 py-3 font-semibold">{t("team")}</th>
                     <th className="px-4 py-3 font-semibold">
@@ -248,6 +249,15 @@ export default function AdminPlayersClient() {
                         <RoleBadges roles={user.roles} />
                       </td>
                       <td className="px-4 py-3">
+                        {user.category ? (
+                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gold-400 text-xs font-black text-navy-950">
+                            {user.category}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
                         <StatusBadge status={user.status} />
                       </td>
                       <td className="px-4 py-3">{user.teamName ?? "—"}</td>
@@ -277,8 +287,13 @@ export default function AdminPlayersClient() {
                     </div>
                     <StatusBadge status={user.status} />
                   </div>
-                  <div className="mt-2">
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     <RoleBadges roles={user.roles} />
+                    {user.category && (
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-gold-400 text-[11px] font-black text-navy-950">
+                        {user.category}
+                      </span>
+                    )}
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {t("team")}: {user.teamName ?? "—"} · {t("joinedDate")}:{" "}

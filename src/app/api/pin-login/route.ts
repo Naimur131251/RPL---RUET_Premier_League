@@ -112,27 +112,37 @@ export async function POST(request: Request) {
   const { phoneNumber, pin } = parsed.data;
 
   let db;
+  let user;
   try {
     db = await getDb();
-  } catch {
+    const lock = await readLock(db, phoneNumber);
+    if (lock.locked) {
+      return lockedResponse(lock.retryAfterSeconds);
+    }
+    user = await db.collection("user").findOne({ phoneNumber });
+  } catch (error) {
+    // Infrastructure failure (DB asleep/unreachable) is NOT a wrong
+    // PIN — say so with a distinct code so the page can show a
+    // "server waking up" message instead of blaming the credentials.
+    console.error("[pin-login] database unavailable:", error);
     return NextResponse.json(
-      { error: "ডাটাবেস কনফিগার করা নেই — সাইন ইন করা যাচ্ছে না" },
+      { error: "সার্ভার এখন পাওয়া যাচ্ছে না", code: "SERVER_UNAVAILABLE" },
       { status: 503 },
     );
   }
 
-  const lock = await readLock(db, phoneNumber);
-  if (lock.locked) {
-    return lockedResponse(lock.retryAfterSeconds);
-  }
-
-  const user = await db.collection("user").findOne({ phoneNumber });
   if (!user?.email) {
-    const failure = await registerFailure(db, phoneNumber);
+    const failure = await registerFailure(db, phoneNumber).catch(() => ({
+      locked: false,
+      retryAfterSeconds: 0,
+    }));
     if (failure.locked) {
       return lockedResponse(failure.retryAfterSeconds);
     }
-    return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
+    return NextResponse.json(
+      { error: GENERIC_ERROR, code: "INVALID_CREDENTIALS" },
+      { status: 401 },
+    );
   }
 
   try {
@@ -164,17 +174,29 @@ export async function POST(request: Request) {
     }
     return response;
   } catch (error) {
-    if (error instanceof APIError) {
-      const failure = await registerFailure(db, phoneNumber);
+    // Only a genuine credential rejection (401/403 from Better Auth)
+    // counts as a wrong PIN. An internal APIError (DB/topology,
+    // 5xx) is infrastructure — it must neither blame the user nor
+    // count toward the PIN lock.
+    const statusCode =
+      error instanceof APIError ? (error.statusCode ?? 0) : 0;
+    if (error instanceof APIError && (statusCode === 401 || statusCode === 403)) {
+      const failure = await registerFailure(db, phoneNumber).catch(() => ({
+        locked: false,
+        retryAfterSeconds: 0,
+      }));
       if (failure.locked) {
         return lockedResponse(failure.retryAfterSeconds);
       }
-      return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
+      return NextResponse.json(
+        { error: GENERIC_ERROR, code: "INVALID_CREDENTIALS" },
+        { status: 401 },
+      );
     }
     console.error("[pin-login] signInEmail failed:", error);
     return NextResponse.json(
-      { error: "সাইন ইন করা যায়নি, আবার চেষ্টা করুন" },
-      { status: 500 },
+      { error: "সার্ভার এখন পাওয়া যাচ্ছে না", code: "SERVER_UNAVAILABLE" },
+      { status: 503 },
     );
   }
 }

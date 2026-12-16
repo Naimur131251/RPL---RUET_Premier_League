@@ -86,7 +86,7 @@ export default function PublicHeader() {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   const linkClass = (href: string) =>
-    `rounded-full px-3 py-1.5 text-sm font-medium transition ${
+    `shrink-0 rounded-full px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition xl:px-3 xl:text-sm ${
       isActive(href)
         ? "bg-crimson-600 text-white"
         : "text-chrome-muted hover:bg-chrome-hover hover:text-chrome-foreground"
@@ -214,12 +214,12 @@ export default function PublicHeader() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-black/10 bg-white/60 text-chrome-foreground shadow-[0_4px_30px_rgba(0,0,0,0.06)] backdrop-blur-xl transition-all dark:border-white/10 dark:bg-navy-950/60 dark:shadow-[0_4px_30px_rgba(0,0,0,0.3)]">
-        <div className="relative mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="relative mx-auto flex w-full max-w-[1400px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
           {/* Left: hamburger on mobile/tablet, full brand on desktop */}
-          <div className="flex items-center">
+          <div className="flex shrink-0 items-center">
             <button
               type="button"
-              className="flex items-center justify-center rounded-xl border border-black/10 bg-white/50 p-2 shadow-sm backdrop-blur-md transition-all hover:bg-white/80 active:scale-95 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/20 lg:hidden"
+              className="flex items-center justify-center rounded-xl border border-black/10 bg-white/50 p-2 shadow-sm backdrop-blur-md transition-all hover:bg-white/80 active:scale-95 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/20 xl:hidden"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-label={t("menu")}
@@ -232,7 +232,7 @@ export default function PublicHeader() {
             </button>
 
             {/* ডেস্কটপ ব্র্যান্ড লোগো ও ট্যাগলাইন */}
-            <Link href="/" className="hidden items-center gap-3 lg:flex">
+            <Link href="/" className="hidden shrink-0 items-center gap-3 whitespace-nowrap xl:flex">
               <div className="leading-tight">
                 <span className="block text-xl font-black tracking-wide text-amber-600 dark:text-gold-400">
                   RPL
@@ -247,7 +247,7 @@ export default function PublicHeader() {
           {/* Center brand — mobile/tablet only */}
           <Link
             href="/"
-            className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center leading-none lg:hidden"
+            className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center leading-none whitespace-nowrap xl:hidden"
           >
             <span className="text-xl font-black tracking-[0.2em] text-amber-600 dark:text-gold-400">
               RPL
@@ -258,7 +258,7 @@ export default function PublicHeader() {
           </Link>
 
           <nav
-            className="hidden items-center gap-1 lg:flex"
+            className="hidden shrink-0 items-center gap-0.5 xl:flex"
             aria-label="Public"
           >
             {NAV_LINKS.map((link) => (
@@ -273,7 +273,7 @@ export default function PublicHeader() {
           </nav>
 
           {/* Right: toggles (desktop) + avatar or sign-in actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <InstallAppButton />
             {!sessionPending && !user && (
               <div className="hidden items-center gap-2 md:flex [&_button]:text-chrome-foreground">
@@ -292,19 +292,19 @@ export default function PublicHeader() {
               <>
                 <Link
                   href="/login"
-                  className="hidden rounded-full border border-black/10 bg-white/50 px-4 py-2 text-sm font-semibold text-chrome-foreground backdrop-blur-md transition hover:bg-white/80 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/20 md:inline-flex"
+                  className="hidden shrink-0 rounded-full border border-black/10 bg-white/50 px-4 py-2 text-sm font-semibold whitespace-nowrap text-chrome-foreground backdrop-blur-md transition hover:bg-white/80 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/20 md:inline-flex"
                 >
                   {t("signIn")}
                 </Link>
                 <Link
                   href="/register"
-                  className="hidden rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-navy-950 shadow-sm transition hover:bg-gold-500 md:inline-flex"
+                  className="hidden shrink-0 rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold whitespace-nowrap text-navy-950 shadow-sm transition hover:bg-gold-500 md:inline-flex"
                 >
                   {t("register")}
                 </Link>
                 <Link
                   href="/login"
-                  className="rounded-full border border-black/10 bg-white/50 px-3.5 py-1.5 text-sm font-semibold text-chrome-foreground backdrop-blur-md dark:border-white/15 dark:bg-white/10 md:hidden"
+                  className="shrink-0 rounded-full border border-black/10 bg-white/50 px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap text-chrome-foreground backdrop-blur-md dark:border-white/15 dark:bg-white/10 md:hidden"
                 >
                   {t("signIn")}
                 </Link>
@@ -319,13 +319,13 @@ export default function PublicHeader() {
         <>
           {/* বাইরে ক্লিক করলে মেনু বন্ধ করার অদৃশ্য লেয়ার */}
           <div
-            className="fixed inset-0 z-20 bg-black/10 backdrop-blur-[2px] lg:hidden"
+            className="fixed inset-0 z-20 bg-black/10 backdrop-blur-[2px] xl:hidden"
             onClick={() => setOpen(false)}
             aria-hidden="true"
           />
 
           {/* গ্লাসমরফিজম মেনু প্যানেল */}
-          <div className="fixed inset-x-0 top-16.25 z-30 border-b border-black/10 bg-white/70 px-4 pb-5 pt-3 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-navy-950/70 lg:hidden">
+          <div className="fixed inset-x-0 top-16.25 z-30 border-b border-black/10 bg-white/70 px-4 pb-5 pt-3 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-navy-950/70 xl:hidden">
             <nav className="flex flex-col gap-1.5" aria-label="Public mobile">
               {NAV_LINKS.map((link) => (
                 <Link

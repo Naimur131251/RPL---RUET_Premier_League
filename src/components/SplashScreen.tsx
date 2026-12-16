@@ -1,7 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+
+const SHOWN_KEY = "rpl:splash-shown";
+
+function subscribe() {
+  return () => {};
+}
+
+function getShownSnapshot() {
+  try {
+    return sessionStorage.getItem(SHOWN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function getServerSnapshot() {
+  return false;
+}
 
 interface SplashScreenProps {
   duration?: number;
@@ -13,15 +31,30 @@ export default function SplashScreen({
   onFinish,
 }: SplashScreenProps) {
   const [visible, setVisible] = useState(true);
+  // Once per app session: a refresh or a later full load in the same
+  // session does not replay the splash; a fresh app launch does.
+  const alreadyShown = useSyncExternalStore(
+    subscribe,
+    getShownSnapshot,
+    getServerSnapshot,
+  );
 
   useEffect(() => {
+    if (alreadyShown) return;
+    try {
+      sessionStorage.setItem(SHOWN_KEY, "1");
+    } catch {
+      // Storage unavailable — the splash simply replays next load.
+    }
     const timer = setTimeout(() => {
       setVisible(false);
       onFinish?.();
     }, duration);
 
     return () => clearTimeout(timer);
-  }, [duration, onFinish]);
+  }, [duration, onFinish, alreadyShown]);
+
+  if (alreadyShown) return null;
 
   return (
     <AnimatePresence>

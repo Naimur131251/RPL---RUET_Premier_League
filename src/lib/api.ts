@@ -38,7 +38,7 @@ export type ExchangeOutcome =
   | { status: "ok"; user: ApiUser }
   | { status: "device_limit"; existingDevice: ExistingDevice }
   | { status: "db_not_configured" }
-  | { status: "error"; message: string };
+  | { status: "error"; message: string; code?: "SERVER_UNAVAILABLE" };
 
 // --- token storage ---------------------------------------------------------
 
@@ -70,6 +70,7 @@ async function postJson(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(25_000),
   });
   const data = (await response.json().catch(() => ({}))) as Record<
     string,
@@ -99,6 +100,9 @@ async function handleExchangeResponse(
     status: "error",
     message:
       (data.message as string) ?? `সার্ভার ত্রুটি (HTTP ${response.status})`,
+    ...(response.status >= 500
+      ? { code: "SERVER_UNAVAILABLE" as const }
+      : {}),
   };
 }
 
@@ -118,6 +122,7 @@ export async function exchangeSession(
     return {
       status: "error",
       message: "API সার্ভারের সাথে যোগাযোগ করা যায়নি",
+      code: "SERVER_UNAVAILABLE",
     };
   }
 }
@@ -136,6 +141,7 @@ export async function swapDevice(
     return {
       status: "error",
       message: "API সার্ভারের সাথে যোগাযোগ করা যায়নি",
+      code: "SERVER_UNAVAILABLE",
     };
   }
 }

@@ -157,6 +157,9 @@ export default function LoginPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed.data),
+        // A sleeping server can hang for a minute; surface a clear
+        // "server waking up" message instead of spinning forever.
+        signal: AbortSignal.timeout(25_000),
       });
       const data = (await response.json().catch(() => ({}))) as {
         error?: string;
@@ -171,13 +174,23 @@ export default function LoginPage() {
           startLock(data.retryAfterSeconds);
           return;
         }
-        setError(data.error ?? t("signInFailedRetry"));
+        if (data.code === "INVALID_CREDENTIALS") {
+          // Deliberately generic — never reveals which part was wrong.
+          setError(t("invalidPhoneOrPin"));
+        } else if (
+          data.code === "SERVER_UNAVAILABLE" ||
+          response.status >= 500
+        ) {
+          setError(t("serverWakingUp"));
+        } else {
+          setError(data.error ?? t("signInFailedRetry"));
+        }
         return;
       }
       writeLockUntil(0);
     } catch {
       setLoading(false);
-      setError(t("serverUnreachable"));
+      setError(t("serverWakingUp"));
       return;
     }
 
@@ -208,6 +221,13 @@ export default function LoginPage() {
       // Phase 2 behaviour (land on /player) and say so once there.
       window.sessionStorage.setItem(LOGIN_MESSAGE_KEY, t("devDbNotConfigured"));
     } else if (outcome.status === "error") {
+      if (outcome.code === "SERVER_UNAVAILABLE") {
+        // PIN was right but the API server is asleep/unreachable —
+        // say so here instead of landing on a broken dashboard.
+        await authClient.signOut().catch(() => {});
+        setError(t("serverWakingUp"));
+        return;
+      }
       window.sessionStorage.setItem(
         LOGIN_MESSAGE_KEY,
         t("devExchangeFailed").replace("{message}", outcome.message),
@@ -250,7 +270,9 @@ export default function LoginPage() {
       setError(
         outcome.status === "db_not_configured"
           ? t("swapDbNotConfigured")
-          : t("swapFailed").replace("{message}", outcome.message),
+          : outcome.code === "SERVER_UNAVAILABLE"
+            ? t("serverWakingUp")
+            : t("swapFailed").replace("{message}", outcome.message),
       );
       return;
     }

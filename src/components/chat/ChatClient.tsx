@@ -234,6 +234,7 @@ export default function ChatClient({
   const [thread, setThread] = useState<ChatMessage[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [threadLoading, setThreadLoading] = useState(false);
   const [threadError, setThreadError] = useState(false);
   const [draft, setDraft] = useState("");
   const [online, setOnline] = useState(true);
@@ -402,6 +403,7 @@ export default function ChatClient({
       setThread([]);
       setHasMore(false);
       setThreadError(false);
+      setThreadLoading(true);
       stickRef.current = true;
       const cached = await readCachedMessages(groupKey);
       if (selectedRef.current !== groupKey) return;
@@ -423,6 +425,8 @@ export default function ChatClient({
         await cacheMessages(result.messages);
       } catch {
         if (cached.length === 0) setThreadError(true);
+      } finally {
+        if (selectedRef.current === groupKey) setThreadLoading(false);
       }
       void markChatRead(groupKey)
         .then(refreshUnread)
@@ -914,7 +918,12 @@ export default function ChatClient({
                     {t("chatLoadFailed")}
                   </p>
                 )}
-                {!threadError && thread.length === 0 && (
+                {!threadError && threadLoading && thread.length === 0 && (
+                  <p className="py-10 text-center text-sm text-muted-foreground">
+                    {t("loading")}
+                  </p>
+                )}
+                {!threadError && !threadLoading && thread.length === 0 && (
                   <p className="py-10 text-center text-sm text-muted-foreground">
                     {t("chatNoMessages")}
                   </p>
