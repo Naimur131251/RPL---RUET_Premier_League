@@ -44,7 +44,7 @@ function LeaderboardTable<T extends LeaderboardEntry>({
 }) {
   return (
     <div className="rpl-table-wrap rpl-table-sticky-first">
-      <table className="rpl-table min-w-140">
+      <table className="rpl-table min-w-[560px]">
         <thead>
           <tr>
             <th scope="col">{rankLabel}</th>

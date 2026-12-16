@@ -265,7 +265,7 @@ export default function AdminTournamentDetailsClient({ id }: { id: string }) {
                         setSwitchFeedback(null);
                         toggleMutation.mutate(!tournament.applicationsOpen);
                       }}
-                      className={`relative h-11 w-18 shrink-0 rounded-full border transition disabled:opacity-60 ${
+                      className={`relative h-11 w-[4.5rem] shrink-0 rounded-full border transition disabled:opacity-60 ${
                         tournament.applicationsOpen
                           ? "border-status-green bg-status-green"
                           : "border-border bg-muted"

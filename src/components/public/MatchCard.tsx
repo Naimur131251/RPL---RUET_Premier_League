@@ -32,7 +32,7 @@ function TeamSide({
           {displayName.slice(0, 2).toUpperCase()}
         </span>
       )}
-      <span className="min-w-0 text-sm leading-snug font-bold wrap-break-word sm:text-base">
+      <span className="min-w-0 text-sm leading-snug font-bold break-words sm:text-base">
         {displayName}
       </span>
     </div>
@@ -133,7 +133,7 @@ export default function MatchCard({ match }: { match: PublicMatch }) {
             <span className="shrink-0 text-crimson-600 dark:text-gold-400">
               <RplIcon name="mapPin" size={16} />
             </span>
-            <span className="min-w-0 wrap-break-word">{match.venue}</span>
+            <span className="min-w-0 break-words">{match.venue}</span>
           </span>
         )}
       </div>

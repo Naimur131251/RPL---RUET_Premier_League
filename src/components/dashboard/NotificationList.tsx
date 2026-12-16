@@ -294,7 +294,7 @@ export default function NotificationList() {
                   delay: Math.min(itemIndex, 8) * 0.03,
                   ease: EASE_OUT,
                 }}
-                className={`flex items-start gap-3 rounded-[20px] border shadow-(--shadow-card) transition-colors ${
+                className={`flex items-start gap-3 rounded-[20px] border shadow-[var(--shadow-card)] transition-colors ${
                   n.isRead
                     ? "border-border bg-card"
                     : "border-gold-400/60 bg-gold-400/[0.06]"
@@ -330,7 +330,7 @@ export default function NotificationList() {
                       />
                     )}
                   </span>
-                  <span className="mt-1 block wrap-break-word text-sm leading-relaxed text-muted-foreground">
+                  <span className="mt-1 block break-words text-sm leading-relaxed text-muted-foreground">
                     {body}
                   </span>
                   <span className="mt-1.5 block text-xs tabular-nums text-muted-foreground">

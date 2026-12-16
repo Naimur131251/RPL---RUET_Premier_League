@@ -823,6 +823,8 @@
   "categorySaved": "Category saved.",
   "errCategoryLimitReached": "The limit for this category has been reached.",
   "deletedTeam": "Deleted team",
+  "deletedUser": "Deleted user",
+  "deletedItem": "Deleted item",
   "teamsCount": "{count} Teams",
   "status_upcoming": "Upcoming",
   "status_registration": "Registration",

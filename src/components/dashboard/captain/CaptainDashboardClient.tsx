@@ -29,6 +29,9 @@ export default function CaptainDashboardClient() {
   const { data, isPending, error } = useQuery({
     queryKey: ["captain-dashboard"],
     queryFn: getCaptainDashboard,
+    // Pack 18: counts must match squad/team pages — never serve a
+    // stale cached aggregate on mount.
+    staleTime: 0,
   });
 
   return (

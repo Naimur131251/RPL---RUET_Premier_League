@@ -3,11 +3,16 @@
 import RplIcon from "@/components/icons/RplIcon";
 import { useTheme, type Theme } from "./ThemeProvider";
 import { useLanguage } from "@/components/language/LanguageProvider";
+import { getAccessToken, patchPreferences } from "@/lib/api";
 
 /**
- * Compact dark/light toggle for page headers. Local state always
- * updates immediately; an optional onToggle callback lets containers
- * (e.g. SettingsPanel) also persist the choice to the server.
+ * Compact dark/light toggle for page headers. Local state updates
+ * immediately (localStorage via ThemeProvider) and, when logged in,
+ * the choice is PATCHed to the server from here — every toggle
+ * placement persists, not just Settings (Pack 18: header toggles
+ * previously never reached the server, so the stale saved
+ * preference flipped the theme back on reload). An optional
+ * onToggle callback is still notified.
  */
 export default function ThemeToggle({
   onToggle,
@@ -20,6 +25,7 @@ export default function ThemeToggle({
   function handleClick() {
     const next: Theme = theme === "dark" ? "light" : "dark";
     toggleTheme();
+    if (getAccessToken()) void patchPreferences({ theme: next });
     onToggle?.(next);
   }
 

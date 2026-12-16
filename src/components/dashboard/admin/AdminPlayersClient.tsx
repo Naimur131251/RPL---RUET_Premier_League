@@ -62,6 +62,7 @@ export default function AdminPlayersClient() {
         page,
         limit: PAGE_LIMIT,
       }),
+    staleTime: 0,
   });
   const users = data?.users ?? [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;

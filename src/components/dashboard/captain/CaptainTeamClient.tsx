@@ -22,6 +22,7 @@ export default function CaptainTeamClient() {
   const { data, isPending, error } = useQuery({
     queryKey: ["captain-dashboard"],
     queryFn: getCaptainDashboard,
+    staleTime: 0,
   });
 
   const team = data?.team ?? null;

@@ -27,6 +27,9 @@ export default function AdminDashboardClient() {
   const { data, isPending, error } = useQuery({
     queryKey: ["admin-stats"],
     queryFn: getAdminStats,
+    // Pack 18: totals must match the players/teams lists — never
+    // serve a stale cached aggregate on mount.
+    staleTime: 0,
   });
 
   const attentionTotal = data

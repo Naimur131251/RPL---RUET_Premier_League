@@ -793,7 +793,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
 
             {/* Lock panel */}
             <div
-              className={`rounded-[var(--radius-card)] border p-5 shadow-(--shadow-card) ${
+              className={`rounded-[var(--radius-card)] border p-5 shadow-[var(--shadow-card)] ${
                 lockedByOther
                   ? "border-status-amber/60 bg-status-amber/10"
                   : isMine

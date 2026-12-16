@@ -40,14 +40,22 @@ export default function AdminActivityLogsClient() {
         page,
         limit: PAGE_LIMIT,
       }),
+    staleTime: 0,
   });
   const logs = data?.logs ?? [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
 
+  // Pack 18: never show raw IDs. The server resolves actor/target
+  // names (Pack 17); a missing name means the user/item was deleted
+  // (old demo/test data), so show a readable localized fallback and
+  // keep the full ID in the title tooltip.
+  const actorText = (log: (typeof logs)[number]) =>
+    log.actorName ?? (log.actorId ? t("deletedUser") : "—");
+
   const targetText = (log: (typeof logs)[number]) =>
     [
       activityTargetLabel(t, log.targetType),
-      log.targetName ?? (log.targetId ? String(log.targetId).slice(0, 8) : null),
+      log.targetName ?? (log.targetId ? t("deletedItem") : null),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -118,8 +126,11 @@ export default function AdminActivityLogsClient() {
                 <tbody>
                   {logs.map((log) => (
                     <tr key={log.id ?? `${log.action}-${log.createdAt}`}>
-                      <td className="font-medium text-foreground">
-                        {log.actorName ?? (log.actorId ? String(log.actorId).slice(0, 8) : "—")}
+                      <td
+                        className="font-medium text-foreground"
+                        title={log.actorId ?? undefined}
+                      >
+                        {actorText(log)}
                       </td>
                       <td>
                         {log.actorRole ? (
@@ -133,7 +144,10 @@ export default function AdminActivityLogsClient() {
                       <td className="font-semibold">
                         {activityActionLabel(t, log.action)}
                       </td>
-                      <td className="text-muted-foreground">
+                      <td
+                        className="text-muted-foreground"
+                        title={log.targetId ?? undefined}
+                      >
                         {targetText(log)}
                       </td>
                       <td className="whitespace-nowrap tabular-nums text-muted-foreground">
@@ -162,8 +176,8 @@ export default function AdminActivityLogsClient() {
                       {activityActionLabel(t, log.action)}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      {log.actorName ?? ""}
-                      {log.actorName && log.actorRole ? " · " : ""}
+                      {actorText(log)}
+                      {log.actorRole ? " · " : ""}
                       {log.actorRole
                         ? roleLabel(log.actorRole as Role, lang)
                         : ""}{" "}

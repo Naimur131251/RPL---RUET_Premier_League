@@ -307,7 +307,7 @@ export default function PublicHeader() {
                     <motion.span
                       layoutId="rpl-public-nav-underline"
                       transition={springIndicator}
-                      className="absolute inset-x-2 bottom-1.5 h-0.75 rounded-full bg-gold-500 dark:to-gold-400 2xl:inset-x-3"
+                      className="absolute inset-x-2 bottom-1.5 h-0.75 rounded-full bg-linear-to-r from-crimson-600 to-gold-500 dark:to-gold-400 2xl:inset-x-3"
                       aria-hidden
                     />
                   ) : (

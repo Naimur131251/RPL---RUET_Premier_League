@@ -2,11 +2,14 @@
 
 import RplIcon from "@/components/icons/RplIcon";
 import { useLanguage, type Language } from "./LanguageProvider";
+import { getAccessToken, patchPreferences } from "@/lib/api";
 
 /**
- * Compact BN/EN switch. Local state always updates immediately; an
- * optional onToggle callback lets containers (e.g. SettingsPanel)
- * also persist the choice to the server.
+ * Compact BN/EN switch. Local state updates immediately
+ * (localStorage via LanguageProvider) and, when logged in, the
+ * choice is PATCHed to the server from here — every toggle
+ * placement persists, not just Settings (Pack 18, same fix as
+ * ThemeToggle). An optional onToggle callback is still notified.
  */
 export default function LanguageToggle({
   onToggle,
@@ -17,6 +20,7 @@ export default function LanguageToggle({
 
   function choose(next: Language) {
     setLang(next);
+    if (getAccessToken()) void patchPreferences({ language: next });
     onToggle?.(next);
   }
 

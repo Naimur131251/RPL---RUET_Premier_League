@@ -573,7 +573,7 @@ export default function ProfileClient({
                         return (
                           <label
                             key={opt.value}
-                            className={`flex min-h-18 cursor-pointer items-center rounded-2xl border p-3.5 transition focus-within:ring-4 focus-within:ring-crimson-500/15 ${
+                            className={`flex min-h-[4.5rem] cursor-pointer items-center rounded-2xl border p-3.5 transition focus-within:ring-4 focus-within:ring-crimson-500/15 ${
                               isSelected
                                 ? "border-crimson-500 bg-crimson-600/10 ring-1 ring-crimson-500"
                                 : "border-border bg-card hover:border-crimson-500/40"

@@ -736,9 +736,12 @@ body {
 
   /* --- shell helpers --- */
   .rpl-glass {
-    background: color-mix(in srgb, var(--chrome) 86%, transparent);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    /* Pack 18: stronger blur + saturation + opacity so page text
+       scrolling underneath is an unreadable blur, not ghost text,
+       in both themes (public header, dashboard top bar, bottom nav). */
+    background: color-mix(in srgb, var(--chrome) 90%, transparent);
+    backdrop-filter: blur(26px) saturate(170%);
+    -webkit-backdrop-filter: blur(26px) saturate(170%);
   }
   .rpl-safe-bottom {
     padding-bottom: var(--safe-bottom);

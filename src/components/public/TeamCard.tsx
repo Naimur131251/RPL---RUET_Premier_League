@@ -27,7 +27,7 @@ export default function TeamCard({ team }: { team: PublicTeamListItem }) {
           </span>
         )}
         <div className="min-w-0">
-          <h3 className="text-lg leading-snug font-extrabold wrap-break-word transition-colors group-hover:text-crimson-600 dark:group-hover:text-gold-400">
+          <h3 className="text-lg leading-snug font-extrabold break-words transition-colors group-hover:text-crimson-600 dark:group-hover:text-gold-400">
             {team.name}
           </h3>
           {team.captainName && (

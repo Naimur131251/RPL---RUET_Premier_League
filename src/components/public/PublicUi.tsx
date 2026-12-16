@@ -29,7 +29,7 @@ export function PageHeader({
           <RplIcon name={icon} size={22} />
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="rpl-title wrap-break-word">{title}</h1>
+          <h1 className="rpl-title break-words">{title}</h1>
           {subtitle ? <p className="rpl-subtitle">{subtitle}</p> : null}
         </div>
         {action}

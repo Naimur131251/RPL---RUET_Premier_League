@@ -823,6 +823,8 @@
   "categorySaved": "ক্যাটাগরি সংরক্ষণ হয়েছে।",
   "errCategoryLimitReached": "এই ক্যাটাগরির সীমা পূর্ণ হয়ে গেছে।",
   "deletedTeam": "মুছে ফেলা টিম",
+  "deletedUser": "মুছে ফেলা ব্যবহারকারী",
+  "deletedItem": "মুছে ফেলা আইটেম",
   "teamsCount": "{count}টি দল",
   "status_upcoming": "আসন্ন",
   "status_registration": "নিবন্ধন",

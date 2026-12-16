@@ -65,7 +65,7 @@ function CategoryChip({ value }: { value: string | null | undefined }) {
   const letter = categoryOf(value);
   if (!letter) return null;
   return (
-    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gold-400 text-xs font-black text-navy-950 shadow-(--shadow-card)">
+    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gold-400 text-xs font-black text-navy-950 shadow-[var(--shadow-card)]">
       {letter}
     </span>
   );
@@ -76,6 +76,7 @@ export default function CaptainSquadClient() {
   const { data, isPending, error } = useQuery({
     queryKey: ["captain-dashboard"],
     queryFn: getCaptainDashboard,
+    staleTime: 0,
   });
 
   const team = data?.team ?? null;
@@ -122,6 +123,7 @@ function SquadManager({ teamId }: { teamId: string }) {
   const squadQuery = useQuery({
     queryKey: ["team", teamId],
     queryFn: () => getTeam(teamId),
+    staleTime: 0,
   });
   const playersQuery = useQuery({
     queryKey: ["players", search],

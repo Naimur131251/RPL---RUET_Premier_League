@@ -303,7 +303,7 @@ export default function LoginPage() {
         <div aria-hidden className="rpl-accent-rule" />
         <div className="p-5 min-[400px]:p-6 sm:p-8">
         <div className="flex items-center gap-3.5">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-navy-800 to-navy-950 text-gold-400 shadow-(--shadow-card) ring-1 ring-gold-400/30">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-navy-800 to-navy-950 text-gold-400 shadow-[var(--shadow-card)] ring-1 ring-gold-400/30">
             <RplIcon name="shield" size={22} />
           </span>
           <div className="min-w-0">

@@ -58,7 +58,7 @@ function AnnouncementsContent() {
                         {formatDate(a.publishDate, lang)}
                       </span>
                     </span>
-                    <span className="mt-2.5 block text-lg leading-snug font-extrabold wrap-break-word">
+                    <span className="mt-2.5 block text-lg leading-snug font-extrabold break-words">
                       {a.title}
                     </span>
                     {!open && (

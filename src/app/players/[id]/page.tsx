@@ -88,7 +88,7 @@ function PlayerProfileContent({ id }: { id: string }) {
         )}
         <div className="min-w-0">
           <h1 className="flex flex-wrap items-center gap-2.5">
-            <span className="rpl-title wrap-break-word">
+            <span className="rpl-title break-words">
               {player.name ?? "—"}
             </span>
             {player.isCaptain && <CaptainBadge label={t("captain")} />}

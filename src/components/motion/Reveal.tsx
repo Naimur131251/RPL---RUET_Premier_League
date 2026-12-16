@@ -15,6 +15,11 @@ import { fadeRise, staggerItem, staggerParent } from "./motion";
  * cards after a language switch): the section is still in view, so
  * the new children animate to visible instead of staying at the
  * hidden variant's opacity 0.
+ *
+ * The positive bottom margin starts the reveal slightly BEFORE the
+ * section reaches the fold, so content already peeking into the
+ * initial viewport (e.g. the About role cards on a tall screen)
+ * never sits as an invisible blank gap waiting for a scroll.
  */
 export function Reveal({
   children,
@@ -26,7 +31,7 @@ export function Reveal({
   delay?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-40px" });
+  const inView = useInView(ref, { once: true, margin: "0px 0px 60px 0px" });
 
   return (
     <motion.div
@@ -54,7 +59,7 @@ export function Stagger({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-40px" });
+  const inView = useInView(ref, { once: true, margin: "0px 0px 60px 0px" });
 
   return (
     <motion.div

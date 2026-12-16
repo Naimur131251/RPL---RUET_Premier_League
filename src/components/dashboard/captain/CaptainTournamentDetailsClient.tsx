@@ -168,7 +168,7 @@ export default function CaptainTournamentDetailsClient({
             {participatingTeams.map((team) => (
               <span
                 key={team.id}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-semibold shadow-(--shadow-card)"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-semibold shadow-[var(--shadow-card)]"
               >
                 <span className="text-crimson-500 dark:text-gold-400">
                   <RplIcon name="shield" size={16} />
