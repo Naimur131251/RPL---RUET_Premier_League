@@ -75,7 +75,7 @@ function MatchDetailsContent({ id }: { id: string }) {
         <div className="rpl-hero mt-2 p-5 sm:p-8 lg:p-10">
         <div className="rpl-accent-rule absolute inset-x-0 top-0" aria-hidden />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="min-w-0 text-sm font-bold break-words text-white/75">
+          <p className="min-w-0 text-sm font-bold wrap-break-words text-white/75">
             {match.tournamentName ?? ""}
             {match.round ? ` · ${roundLabel(t, match.round)}` : ""}
             {match.format ? ` · ${match.format}` : ""}
@@ -107,7 +107,7 @@ function MatchDetailsContent({ id }: { id: string }) {
                     {(team?.name ?? "?").slice(0, 2).toUpperCase()}
                   </span>
                 )}
-                <span className="max-w-44 text-lg leading-snug font-extrabold break-words text-white sm:text-xl">
+                <span className="max-w-44 text-lg leading-snug font-extrabold wrap-break-words text-white sm:text-xl">
                   {team?.name ?? "—"}
                 </span>
               </Link>
@@ -202,7 +202,7 @@ function MatchDetailsContent({ id }: { id: string }) {
             <span className="shrink-0 text-gold-400"><RplIcon name="mapPin" size={18} /></span>
             <span>
               <span className="block text-xs font-bold text-white/65">{t("venue")}</span>
-              <span className="font-semibold break-words text-white">{match.venue ?? "—"}</span>
+              <span className="font-semibold wrap-break-words text-white">{match.venue ?? "—"}</span>
             </span>
           </div>
         </dl>
@@ -211,7 +211,7 @@ function MatchDetailsContent({ id }: { id: string }) {
           <p className="relative mt-8 text-center">
             <Link
               href={`/tournaments/${match.tournamentId}`}
-              className="inline-flex min-h-11 max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-white/30 px-5 py-2 text-sm font-bold break-words text-white transition-colors hover:border-gold-400 hover:bg-white/10"
+              className="inline-flex min-h-11 max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-white/30 px-5 py-2 text-sm font-bold wrap-break-words text-white transition-colors hover:border-gold-400 hover:bg-white/10"
             >
               {t("tournament")}: {match.tournamentName}
               <RplIcon name="arrowRight" size={16} />

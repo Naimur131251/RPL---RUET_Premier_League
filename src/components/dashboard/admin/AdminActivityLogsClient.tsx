@@ -47,7 +47,7 @@ export default function AdminActivityLogsClient() {
   const targetText = (log: (typeof logs)[number]) =>
     [
       activityTargetLabel(t, log.targetType),
-      log.targetId ? String(log.targetId).slice(0, 8) : null,
+      log.targetName ?? (log.targetId ? String(log.targetId).slice(0, 8) : null),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -118,8 +118,8 @@ export default function AdminActivityLogsClient() {
                 <tbody>
                   {logs.map((log) => (
                     <tr key={log.id ?? `${log.action}-${log.createdAt}`}>
-                      <td className="tabular-nums text-muted-foreground">
-                        {log.actorId ? String(log.actorId).slice(0, 8) : "—"}
+                      <td className="font-medium text-foreground">
+                        {log.actorName ?? (log.actorId ? String(log.actorId).slice(0, 8) : "—")}
                       </td>
                       <td>
                         {log.actorRole ? (
@@ -162,6 +162,8 @@ export default function AdminActivityLogsClient() {
                       {activityActionLabel(t, log.action)}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {log.actorName ?? ""}
+                      {log.actorName && log.actorRole ? " · " : ""}
                       {log.actorRole
                         ? roleLabel(log.actorRole as Role, lang)
                         : ""}{" "}

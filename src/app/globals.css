@@ -305,7 +305,8 @@ body {
   .rpl-card-hover:active {
     transform: scale(0.99);
   }
-  /* Navy hero/feature surface — identical in both themes. */
+  /* Navy hero/feature surface — identical in both themes, except the
+     home hero (.rpl-hero-home) which gets a light variant below. */
   .rpl-hero {
     position: relative;
     overflow: hidden;
@@ -325,6 +326,33 @@ body {
       linear-gradient(135deg, #0f2547 0%, #0a1931 70%);
     color: #f8fafc;
     box-shadow: var(--shadow-card);
+  }
+  /* Home hero, light theme: same navy/crimson/gold identity as a soft
+     light surface (white → pale blue-grey, crimson glow top-right,
+     gold glow bottom-left) instead of the dark navy block. Dark theme
+     is untouched — this only applies under html.light. The hero's
+     inner text/chips carry light-first classes with dark: overrides
+     restoring the dark values exactly. */
+  html.light .rpl-hero-home {
+    border-color: #dbe4ef;
+    background:
+      radial-gradient(
+        120% 160% at 100% 0%,
+        rgb(225 29 72 / 0.14) 0%,
+        transparent 55%
+      ),
+      radial-gradient(
+        90% 140% at 0% 100%,
+        rgb(250 204 21 / 0.28) 0%,
+        transparent 50%
+      ),
+      radial-gradient(
+        80% 120% at 85% 110%,
+        rgb(15 37 71 / 0.1) 0%,
+        transparent 55%
+      ),
+      linear-gradient(135deg, #ffffff 0%, #eef3fa 55%, #e3ebf6 100%);
+    color: #0a1931;
   }
 
   /* --- buttons (44px targets, pill, tap scale) --- */

@@ -88,7 +88,7 @@ export default function TournamentCard({
       {/* Card body */}
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 text-lg leading-snug font-extrabold break-words text-foreground transition-colors group-hover:text-crimson-600 sm:text-xl dark:group-hover:text-gold-400">
+          <h3 className="min-w-0 text-lg leading-snug font-extrabold wrap-break-words text-foreground transition-colors group-hover:text-crimson-600 sm:text-xl dark:group-hover:text-gold-400">
             {tournament.name}
           </h3>
           <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground transition-colors group-hover:border-gold-400 group-hover:bg-gold-400 group-hover:text-navy-950">

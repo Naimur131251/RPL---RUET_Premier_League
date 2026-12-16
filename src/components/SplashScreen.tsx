@@ -27,7 +27,7 @@ interface SplashScreenProps {
 }
 
 export default function SplashScreen({
-  duration = 2200,
+  duration = 1400,
   onFinish,
 }: SplashScreenProps) {
   const [visible, setVisible] = useState(true);
@@ -63,7 +63,7 @@ export default function SplashScreen({
           key="rpl-splash"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 1.03 }}
-          transition={{ duration: 0.45, ease: "easeInOut" }}
+          transition={{ duration: 0.3, ease: "easeInOut" }}
           className="fixed inset-0 z-100 flex flex-col items-center justify-center overflow-hidden bg-[#06132b] select-none"
         >
           {/* মূল RPL লোগো কন্টেইনার (শুরু থেকেই দৃশ্যমান) */}

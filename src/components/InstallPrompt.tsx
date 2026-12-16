@@ -90,7 +90,7 @@ export default function InstallPrompt() {
       initial="hidden"
       animate="visible"
       exit="exit"
-      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md origin-bottom rounded-[24px] border border-navy-700 bg-navy-950 p-4 text-white shadow-[var(--shadow-pop)] sm:inset-x-4 xl:bottom-6"
+      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md origin-bottom rounded-3xl border border-navy-700 bg-navy-950 p-4 text-white shadow-(--shadow-pop) sm:inset-x-4 xl:bottom-6"
     >
       <div className="flex items-start gap-3">
         <Image

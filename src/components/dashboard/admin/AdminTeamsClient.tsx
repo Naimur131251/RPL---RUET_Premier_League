@@ -61,6 +61,7 @@ export default function AdminTeamsClient() {
         status: status || undefined,
         captainId: captainId || undefined,
       }),
+    staleTime: 0,
   });
   const teams = data?.teams ?? [];
 

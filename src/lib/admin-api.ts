@@ -53,10 +53,12 @@ export interface AdminParticipation {
 export interface ActivityLog {
   id: string | null;
   actorId: string | null;
+  actorName?: string | null;
   actorRole: string | null;
   action: string | null;
   targetType: string | null;
   targetId: string | null;
+  targetName?: string | null;
   details?: Record<string, unknown>;
   createdAt: string | null;
 }

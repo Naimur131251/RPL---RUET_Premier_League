@@ -255,7 +255,7 @@ export default function ProfileClient({
           {/* Main Profile Card */}
           <section className="rpl-card mt-6 overflow-hidden">
             {/* Top Gradient Banner with Edit Icon */}
-            <div className="relative h-24 bg-linear-to-r from-navy-950 via-crimson-600/50 to-gold-400/50">
+            <div className="relative h-24 bg-linear-to-r from-[#cfdff2] via-[#f4cdd2] to-[#f9e3a1] dark:from-navy-950 dark:via-crimson-600/50 dark:to-gold-400/50">
               <div aria-hidden className="rpl-accent-rule absolute inset-x-0 top-0" />
               <div className="absolute top-4 right-4">
                 {!isEditing ? (
@@ -264,7 +264,7 @@ export default function ProfileClient({
                     onClick={startEditing}
                     title={t("editProfile")}
                     aria-label={t("editProfile")}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/20 bg-navy-950/75 px-4 text-xs font-semibold text-white backdrop-blur-md transition hover:border-gold-400 hover:bg-navy-950 hover:text-gold-400"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-navy-950/10 bg-white/85 px-4 text-xs font-semibold text-navy-950 shadow-sm backdrop-blur-md transition hover:border-crimson-500/60 hover:bg-white hover:text-crimson-600 dark:border-white/20 dark:bg-navy-950/75 dark:text-white dark:shadow-none dark:hover:border-gold-400 dark:hover:bg-navy-950 dark:hover:text-gold-400"
                   >
                     <RplIcon name="pencil" size={16} />
                     <span>{t("editProfile")}</span>
@@ -275,7 +275,7 @@ export default function ProfileClient({
                     onClick={cancelEditing}
                     title={t("cancel")}
                     aria-label={t("cancel")}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/20 bg-navy-950/75 px-4 text-xs font-semibold text-white backdrop-blur-md transition hover:border-status-red hover:text-status-red"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-navy-950/10 bg-white/85 px-4 text-xs font-semibold text-navy-950 shadow-sm backdrop-blur-md transition hover:border-status-red hover:bg-white hover:text-status-red dark:border-white/20 dark:bg-navy-950/75 dark:text-white dark:shadow-none dark:hover:border-status-red dark:hover:bg-navy-950/75 dark:hover:text-status-red"
                   >
                     <RplIcon name="close" size={16} />
                     <span>{t("cancel")}</span>
@@ -318,7 +318,7 @@ export default function ProfileClient({
                         {user.name ?? "—"}
                       </h2>
                       {user.nickname && !isEditing && (
-                        <span className="rpl-badge rpl-badge-crimson shrink-0">
+                        <span className="rpl-badge rpl-badge-live shrink-0 shadow-sm">
                           “{user.nickname}”
                         </span>
                       )}
@@ -573,7 +573,7 @@ export default function ProfileClient({
                         return (
                           <label
                             key={opt.value}
-                            className={`flex min-h-[4.5rem] cursor-pointer items-center rounded-2xl border p-3.5 transition focus-within:ring-4 focus-within:ring-crimson-500/15 ${
+                            className={`flex min-h-18 cursor-pointer items-center rounded-2xl border p-3.5 transition focus-within:ring-4 focus-within:ring-crimson-500/15 ${
                               isSelected
                                 ? "border-crimson-500 bg-crimson-600/10 ring-1 ring-crimson-500"
                                 : "border-border bg-card hover:border-crimson-500/40"

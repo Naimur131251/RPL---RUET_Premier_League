@@ -23,6 +23,7 @@ function StandingsContent() {
   const { data: tournamentsResult } = useQuery({
     queryKey: ["public", "tournaments", "for-standings"],
     queryFn: () => fetchTournaments({}),
+    staleTime: 0,
   });
   const tournaments =
     tournamentsResult?.kind === "ok" ? tournamentsResult.data.tournaments : [];

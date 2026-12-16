@@ -92,6 +92,7 @@ export default function AdminTournamentsClient() {
         status: status || undefined,
         category: category || undefined,
       }),
+    staleTime: 0,
   });
   const tournaments = data?.tournaments ?? [];
   const categories = Array.from(

@@ -20,6 +20,7 @@ function TeamsContent() {
   const { data: result, isPending } = useQuery({
     queryKey: ["public", "teams", q],
     queryFn: () => fetchTeams({ q: q || undefined }),
+    staleTime: 0,
   });
   const teams = result?.kind === "ok" ? result.data.teams : [];
 

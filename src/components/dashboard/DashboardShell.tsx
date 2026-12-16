@@ -325,7 +325,9 @@ function ShellInner({
       >
         {active && (
           <motion.span
-            layoutId="dashboard-sidebar-active"
+            key={`${lang}-${pathname}`}
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
             transition={springIndicator}
             className="absolute inset-0 rounded-xl bg-gold-400 shadow-[0_8px_20px_rgb(250_204_21/0.25)]"
             aria-hidden
@@ -387,19 +389,21 @@ function ShellInner({
   return (
     <div className="flex min-h-full flex-1">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-chrome-border bg-chrome text-chrome-foreground lg:flex xl:w-72">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto border-r border-chrome-border bg-chrome text-chrome-foreground lg:flex xl:w-72">
         <div className="rpl-accent-rule shrink-0" aria-hidden />
         <div className="shrink-0 border-b border-chrome-border px-5 pb-4 pt-4">
           <div className="flex items-start justify-between gap-2">
-            <Link href="/" className="min-w-0 whitespace-nowrap">
-              <div className="text-base font-extrabold leading-tight text-amber-600 dark:text-gold-400">
+            <Link href="/" className="min-w-0 flex-1">
+              <div className="wrap-break-words text-base font-extrabold leading-snug text-amber-600 dark:text-gold-400">
                 {t("appName")}
                 <div className="text-xs font-normal text-chrome-muted">
                   RUET Premier League
                 </div>
               </div>
             </Link>
-            <NotificationBell role={role} userId={userId} />
+            <span className="shrink-0">
+              <NotificationBell role={role} userId={userId} />
+            </span>
           </div>
           <div className="mt-4 flex items-center gap-3 rounded-2xl border border-chrome-border bg-chrome-hover px-3 py-2.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-400 text-xs font-black text-navy-950">
@@ -416,7 +420,7 @@ function ShellInner({
           </div>
         </div>
         <nav
-          className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4"
+          className="shrink-0 space-y-1 px-3 py-4"
           aria-label={t("dashboard")}
         >
           {nav.map((item) => navLink(item))}
@@ -484,7 +488,9 @@ function ShellInner({
               >
                 {active && (
                   <motion.span
-                    layoutId="dashboard-bottom-active"
+                    key={`${lang}-${pathname}`}
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
                     transition={springIndicator}
                     className="absolute inset-x-3 top-1.5 h-8 rounded-full bg-gold-400/20"
                     aria-hidden
@@ -512,7 +518,9 @@ function ShellInner({
           >
             {moreActive && (
               <motion.span
-                layoutId="dashboard-bottom-active"
+                key={`${lang}-${pathname}`}
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
                 transition={springIndicator}
                 className="absolute inset-x-3 top-1.5 h-8 rounded-full bg-gold-400/20"
                 aria-hidden

@@ -330,7 +330,7 @@ export default function NotificationList() {
                       />
                     )}
                   </span>
-                  <span className="mt-1 block break-words text-sm leading-relaxed text-muted-foreground">
+                  <span className="mt-1 block wrap-break-words text-sm leading-relaxed text-muted-foreground">
                     {body}
                   </span>
                   <span className="mt-1.5 block text-xs tabular-nums text-muted-foreground">

@@ -46,7 +46,7 @@ const NAV_LINKS: { href: string; key: MessageKey; icon: RplIconName }[] = [
 const BOTTOM_HREFS = ["/", "/tournaments", "/matches", "/standings"];
 
 export default function PublicHeader() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -172,7 +172,7 @@ export default function PublicHeader() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden rounded-2xl border border-chrome-border bg-chrome text-chrome-foreground shadow-[var(--shadow-pop)]"
+            className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden rounded-2xl border border-chrome-border bg-chrome text-chrome-foreground shadow-(--shadow-pop)"
           >
             {/* ইউজার ইনফো হেডার */}
             <div className="flex items-center gap-3 border-b border-chrome-border px-4 py-3.5">
@@ -296,21 +296,26 @@ export default function PublicHeader() {
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-2 text-[13px] font-semibold transition 2xl:px-3 2xl:text-sm ${
+                  className={`group relative flex min-h-11 shrink-0 items-center whitespace-nowrap px-2 text-[13px] font-semibold transition-colors 2xl:px-3 2xl:text-sm ${
                     active
-                      ? "text-white"
-                      : "text-chrome-muted hover:bg-chrome-hover hover:text-chrome-foreground"
+                      ? "text-crimson-600 dark:text-gold-400"
+                      : "text-chrome-muted hover:text-chrome-foreground"
                   }`}
                 >
-                  {active && (
+                  <span className="relative">{t(link.key)}</span>
+                  {active ? (
                     <motion.span
-                      layoutId="public-nav-active"
+                      layoutId="rpl-public-nav-underline"
                       transition={springIndicator}
-                      className="absolute inset-0 rounded-full bg-crimson-600 shadow-[0_6px_16px_rgb(217_30_42/0.35)]"
+                      className="absolute inset-x-2 bottom-1.5 h-0.75 rounded-full bg-gold-500 dark:to-gold-400 2xl:inset-x-3"
+                      aria-hidden
+                    />
+                  ) : (
+                    <span
+                      className="absolute inset-x-2 bottom-1.5 h-0.75 origin-left scale-x-0 rounded-full bg-crimson-600/35 transition-transform duration-200 group-hover:scale-x-100 dark:bg-gold-400/40 2xl:inset-x-3"
                       aria-hidden
                     />
                   )}
-                  <span className="relative">{t(link.key)}</span>
                 </Link>
               );
             })}
@@ -384,7 +389,9 @@ export default function PublicHeader() {
             >
               {active && (
                 <motion.span
-                  layoutId="public-bottom-active"
+                  key={`${lang}-${pathname}`}
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
                   transition={springIndicator}
                   className="absolute inset-x-3 top-1.5 h-8 rounded-full bg-crimson-600/10 dark:bg-gold-400/15"
                   aria-hidden
@@ -412,7 +419,9 @@ export default function PublicHeader() {
         >
           {moreActive && (
             <motion.span
-              layoutId="public-bottom-active"
+              key={`${lang}-${pathname}`}
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
               transition={springIndicator}
               className="absolute inset-x-3 top-1.5 h-8 rounded-full bg-crimson-600/10 dark:bg-gold-400/15"
               aria-hidden
@@ -446,7 +455,7 @@ export default function PublicHeader() {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="absolute inset-y-0 left-0 flex w-[86vw] max-w-sm flex-col border-r border-chrome-border bg-chrome text-chrome-foreground shadow-[var(--shadow-pop)]"
+              className="absolute inset-y-0 left-0 flex w-[86vw] max-w-sm flex-col border-r border-chrome-border bg-chrome text-chrome-foreground shadow-(--shadow-pop)"
             >
               <div className="rpl-accent-rule shrink-0" aria-hidden />
               <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">

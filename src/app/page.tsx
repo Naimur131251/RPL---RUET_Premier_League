@@ -29,6 +29,7 @@ function HomeContent() {
   const { data: result, isPending } = useQuery({
     queryKey: ["public", "home"],
     queryFn: fetchHome,
+    staleTime: 0,
   });
   const home = result?.kind === "ok" ? result.data : null;
 
@@ -36,21 +37,21 @@ function HomeContent() {
     <div>
       {/* Hero */}
       <Reveal>
-        <section className="rpl-hero px-6 py-10 sm:px-10 sm:py-14 lg:px-12">
+        <section className="rpl-hero rpl-hero-home px-6 py-10 sm:px-10 sm:py-14 lg:px-12">
           <div className="rpl-accent-rule absolute inset-x-0 top-0" aria-hidden />
           <div
             aria-hidden
-            className="pointer-events-none absolute -right-4 -bottom-6 hidden text-[130px] leading-none font-black tracking-tighter text-white/5 select-none lg:block"
+            className="pointer-events-none absolute -right-4 -bottom-6 hidden text-[130px] leading-none font-black tracking-tighter text-navy-950/[0.07] select-none lg:block dark:text-white/5"
           >
             S09
           </div>
           <div className="relative max-w-2xl">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-2 rounded-full border border-gold-400/40 bg-gold-400/10 px-3.5 py-1.5 text-xs font-bold text-gold-400">
+              <span className="inline-flex items-center gap-2 rounded-full border border-gold-500/60 bg-gold-400/25 px-3.5 py-1.5 text-xs font-bold text-navy-950 dark:border-gold-400/40 dark:bg-gold-400/10 dark:text-gold-400">
                 <RplIcon name="trophy" size={16} />
                 <span>{t("appName")}</span>
               </span>
-              <span className="inline-flex items-center gap-2 rounded-full border border-status-green/60 bg-status-green/15 px-3.5 py-1.5 text-xs font-extrabold text-white">
+              <span className="inline-flex items-center gap-2 rounded-full border border-status-green/50 bg-status-green/10 px-3.5 py-1.5 text-xs font-extrabold text-[#15803d] dark:border-status-green/60 dark:bg-status-green/15 dark:text-white">
                 <span
                   className="h-2 w-2 animate-pulse rounded-full bg-status-green"
                   aria-hidden
@@ -59,10 +60,10 @@ function HomeContent() {
               </span>
             </div>
 
-            <h1 className="mt-5 text-3xl leading-tight font-black text-white sm:text-5xl">
+            <h1 className="mt-5 text-3xl leading-tight font-black text-navy-950 sm:text-5xl dark:text-white">
               {t("heroTagline")}
             </h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg dark:text-white/85">
               {t("heroSubtitle")}
             </p>
 

@@ -57,7 +57,7 @@ export default function AboutPage() {
         </div>
         <Stagger className="grid gap-4 sm:grid-cols-2 sm:gap-5">
           {roles.map((role) => (
-            <StaggerItem key={role.text} className="h-full">
+            <StaggerItem key={role.icon} className="h-full">
               <div className="rpl-card rpl-card-hover flex h-full items-start gap-3.5 p-5 sm:p-6">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-gold-400 ring-1 ring-navy-700">
                   <RplIcon name={role.icon} size={20} />

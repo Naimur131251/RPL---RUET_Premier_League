@@ -1,13 +1,20 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { motion } from "framer-motion";
+import { useRef, type ReactNode } from "react";
+import { motion, useInView } from "framer-motion";
 import { fadeRise, staggerItem, staggerParent } from "./motion";
 
 /**
- * Section fade-rise on scroll into view (once). Reduced motion is
- * handled by MotionProvider's MotionConfig reducedMotion="user",
- * which drops the transform and keeps content visible.
+ * Section fade-rise on scroll into view. Reduced motion is handled
+ * by MotionProvider's MotionConfig reducedMotion="user", which drops
+ * the transform and keeps content visible.
+ *
+ * The animate state is driven from useInView instead of relying only
+ * on whileInView + viewport.once. That matters when children remount
+ * while their section is already on screen (for example, translated
+ * cards after a language switch): the section is still in view, so
+ * the new children animate to visible instead of staying at the
+ * hidden variant's opacity 0.
  */
 export function Reveal({
   children,
@@ -18,13 +25,16 @@ export function Reveal({
   className?: string;
   delay?: number;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-40px" });
+
   return (
     <motion.div
+      ref={ref}
       className={className}
       variants={fadeRise}
       initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: "-40px" }}
+      animate={inView ? "visible" : "hidden"}
       transition={{ delay }}
     >
       {children}
@@ -43,13 +53,16 @@ export function Stagger({
   children: ReactNode;
   className?: string;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-40px" });
+
   return (
     <motion.div
+      ref={ref}
       className={className}
       variants={staggerParent}
       initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: "-40px" }}
+      animate={inView ? "visible" : "hidden"}
     >
       {children}
     </motion.div>

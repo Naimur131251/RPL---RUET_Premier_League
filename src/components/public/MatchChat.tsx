@@ -136,7 +136,7 @@ export default function MatchChat({ matchId }: { matchId: string }) {
                   </span>
                 )}
               </p>
-              <p className="mt-0.5 whitespace-pre-wrap break-words text-sm">
+              <p className="mt-0.5 whitespace-pre-wrap wrap-break-words text-sm">
                 {message.text}
               </p>
             </div>

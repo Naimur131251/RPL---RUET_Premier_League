@@ -142,7 +142,7 @@ export default function RegisterPage() {
         <div aria-hidden className="rpl-accent-rule" />
         <div className="p-5 min-[400px]:p-6 sm:p-8">
           <div className="flex items-center gap-3.5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-navy-800 to-navy-950 text-gold-400 shadow-[var(--shadow-card)] ring-1 ring-gold-400/30">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-navy-800 to-navy-950 text-gold-400 shadow-(--shadow-card) ring-1 ring-gold-400/30">
               <RplIcon name="trophy" size={22} />
             </span>
             <h1 className="rpl-title min-w-0">{t("registerTitle")}</h1>
@@ -312,7 +312,7 @@ export default function RegisterPage() {
                 <span className="mt-0.5 shrink-0 text-crimson-500 dark:text-gold-400">
                   <RplIcon name="mail" size={18} />
                 </span>
-                <p className="min-w-0 break-words">
+                <p className="min-w-0 wrap-break-words">
                   <span className="font-bold text-foreground">{email}</span>{" "}
                   {t("regCodeSentBody")}
                 </p>
@@ -390,7 +390,7 @@ export default function RegisterPage() {
                               ?.focus();
                           }
                         }}
-                        className={`h-14 w-full min-w-0 rounded-2xl border-2 text-center text-xl font-black tabular-nums text-foreground outline-none transition-colors duration-200 min-[400px]:h-16 min-[400px]:text-2xl sm:h-[4.5rem] sm:text-3xl ${
+                        className={`h-14 w-full min-w-0 rounded-2xl border-2 text-center text-xl font-black tabular-nums text-foreground outline-none transition-colors duration-200 min-[400px]:h-16 min-[400px]:text-2xl sm:h-18 sm:text-3xl ${
                           digit
                             ? "border-gold-400 bg-gold-400/10"
                             : "border-border bg-card focus:border-crimson-500 focus:ring-4 focus:ring-crimson-500/15"

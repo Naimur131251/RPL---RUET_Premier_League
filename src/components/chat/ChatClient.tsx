@@ -279,10 +279,12 @@ export default function ChatClient({
   // --- group list: cache first, then the server (polled) ---------------------
 
   const groupsQuery = useQuery({
-    queryKey: ["chats"],
+    queryKey: ["chats", myId],
     queryFn: listChats,
+    enabled: !!myId,
     refetchInterval: 30_000,
     retry: false,
+    staleTime: 30_000,
   });
 
   // The cached list renders instantly (and offline); fresh server
@@ -296,14 +298,20 @@ export default function ChatClient({
   const selectedGroup = groups.find((g) => g.key === selectedKey) ?? null;
 
   useEffect(() => {
-    void readCachedGroups().then((cached) => {
-      if (cached.length > 0) setCachedGroups(cached);
+    let cancelled = false;
+    void readCachedGroups(myId).then((cached) => {
+      if (!cancelled) setCachedGroups(cached);
     });
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [myId]);
 
   useEffect(() => {
-    if (groupsQuery.data) void cacheGroups(groupsQuery.data.groups);
-  }, [groupsQuery.data]);
+    if (groupsQuery.data && myId) {
+      void cacheGroups(groupsQuery.data.groups, myId);
+    }
+  }, [groupsQuery.data, myId]);
 
   // --- online/offline state ----------------------------------------------------
 
@@ -1052,7 +1060,7 @@ export default function ChatClient({
                         <div
                           className={`max-w-[85%] rounded-[20px] px-3.5 py-2.5 shadow-sm sm:max-w-[72%] ${
                             mine
-                              ? "rounded-br-md bg-gradient-to-br from-crimson-500 to-crimson-600 text-white"
+                              ? "rounded-br-md bg-linear-to-br from-crimson-500 to-crimson-600 text-white"
                               : "rounded-bl-md border border-border/70 bg-card-elevated text-foreground"
                           } ${message.pending ? "opacity-70" : ""} ${
                             canAct
@@ -1118,7 +1126,7 @@ export default function ChatClient({
                               </p>
                             </div>
                           )}
-                          <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
+                          <p className="whitespace-pre-wrap wrap-wrap-break-word text-sm leading-relaxed">
                             {renderMessageText(message, mine)}
                           </p>
                           <p
@@ -1155,7 +1163,7 @@ export default function ChatClient({
                     initial="hidden"
                     animate="visible"
                     exit="exit"
-                    className="absolute inset-x-3 bottom-full z-30 mb-2 max-h-64 origin-bottom overflow-y-auto rounded-2xl border border-border bg-card-elevated p-1.5 shadow-[var(--shadow-pop)]"
+                    className="absolute inset-x-3 bottom-full z-30 mb-2 max-h-64 origin-bottom overflow-y-auto rounded-2xl border border-border bg-card-elevated p-1.5 shadow-(--shadow-pop)"
                   >
                     <button
                       type="button"
@@ -1294,7 +1302,7 @@ export default function ChatClient({
             exit="exit"
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-sm rounded-t-[24px] border border-border bg-card p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-pop)] sm:rounded-[24px] sm:pb-2"
+            className="w-full max-w-sm rounded-t-3xl border border-border bg-card p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-(--shadow-pop) sm:rounded-3xl sm:pb-2"
             onClick={(e) => e.stopPropagation()}
           >
             <div

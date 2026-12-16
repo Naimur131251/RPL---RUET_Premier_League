@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
@@ -20,6 +21,7 @@ import {
   setChatIconLocal,
   useChatIconVisible,
 } from "@/lib/chat-icon-pref";
+import { hasRole } from "@/lib/roles";
 import ChatClient from "./ChatClient";
 
 /**
@@ -98,8 +100,9 @@ export default function FloatingChat() {
   }, [open]);
 
   const unreadQuery = useQuery({
-    queryKey: ["chat-unread-total"],
+    queryKey: ["chat-unread-total", myId],
     queryFn: fetchChatUnreadTotal,
+    enabled: !!myId,
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
     retry: false,
@@ -107,8 +110,9 @@ export default function FloatingChat() {
   const unread = unreadQuery.data?.count ?? 0;
 
   const groupsQuery = useQuery({
-    queryKey: ["chats"],
+    queryKey: ["chats", myId],
     queryFn: listChats,
+    enabled: !!myId,
     retry: false,
     staleTime: 30_000,
   });
@@ -164,6 +168,17 @@ export default function FloatingChat() {
   if (!chatIconOn) return null;
 
   const moderate = pathname?.startsWith("/admin") ?? false;
+  const chatPageHref = pathname?.startsWith("/admin")
+    ? "/admin/chat"
+    : pathname?.startsWith("/captain")
+      ? "/captain/chat"
+      : pathname?.startsWith("/player")
+        ? "/player/chat"
+        : hasRole(session?.user, "admin")
+          ? "/admin/chat"
+          : hasRole(session?.user, "captain")
+            ? "/captain/chat"
+            : "/player/chat";
 
   return (
     <>
@@ -254,14 +269,23 @@ export default function FloatingChat() {
               </span>
               <span className="truncate">{t("chat")}</span>
             </p>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label={t("chatBackToList")}
-              className="rpl-icon-btn shrink-0 text-white/80 transition hover:bg-navy-800 hover:text-white"
-            >
-              <RplIcon name="close" size={18} />
-            </button>
+            <div className="flex shrink-0 items-center gap-1">
+              <Link
+                href={chatPageHref}
+                onClick={() => setOpen(false)}
+                className="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-extrabold text-gold-400 transition hover:bg-navy-800 hover:text-gold-400"
+              >
+                {t("chatBackToList")}
+              </Link>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label={t("close")}
+                className="rpl-icon-btn shrink-0 text-white/80 transition hover:bg-navy-800 hover:text-white"
+              >
+                <RplIcon name="close" size={18} />
+              </button>
+            </div>
           </div>
           <div className="min-h-0 flex-1">
             <ChatClient variant="panel" moderate={moderate} />

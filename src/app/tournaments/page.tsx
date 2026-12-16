@@ -29,6 +29,7 @@ function TournamentsContent() {
   const { data: allResult } = useQuery({
     queryKey: ["public", "tournaments", "all"],
     queryFn: () => fetchTournaments({}),
+    staleTime: 0,
   });
   const categories = useMemo(() => {
     if (allResult?.kind !== "ok") return [];
@@ -49,6 +50,7 @@ function TournamentsContent() {
         status: status || undefined,
         category: category || undefined,
       }),
+    staleTime: 0,
   });
   const tournaments = result?.kind === "ok" ? result.data.tournaments : [];
 

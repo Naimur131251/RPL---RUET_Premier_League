@@ -86,7 +86,7 @@ export function OpsHeader({
       <OpsIconTile icon={icon} size="lg" />
       <div className="min-w-0 flex-1">
         <p className="rpl-eyebrow">{eyebrow}</p>
-        <h1 className="rpl-title break-words">{title}</h1>
+        <h1 className="rpl-title wrap-break-words">{title}</h1>
         {subtitle ? <p className="rpl-subtitle">{subtitle}</p> : null}
       </div>
       {actions ? (

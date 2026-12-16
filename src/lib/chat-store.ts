@@ -90,24 +90,48 @@ async function run<T>(
 
 // --- group list cache -----------------------------------------------------------
 
-export async function cacheGroups(groups: ChatGroup[]): Promise<void> {
+export async function cacheGroups(
+  groups: ChatGroup[],
+  ownerId: string | null,
+): Promise<void> {
+  if (!ownerId) return;
   const db = await openDb();
   if (!db) return;
   try {
     const tx = db.transaction("groups", "readwrite");
     const store = tx.objectStore("groups");
     store.clear();
-    for (const group of groups) store.put(group);
+    for (const group of groups) {
+      store.put({ ...group, cacheOwnerId: ownerId });
+    }
   } catch {
     // cache is best-effort only
   }
 }
 
-export async function readCachedGroups(): Promise<ChatGroup[]> {
+export async function readCachedGroups(
+  ownerId: string | null,
+): Promise<ChatGroup[]> {
+  if (!ownerId) return [];
   const result = await run<ChatGroup[]>("groups", "readonly", (store) =>
     store.getAll(),
   );
-  return result ?? [];
+  // The cache is account-scoped: a previous account's groups (or an
+  // older build's unowned cache) must never flash in this account's
+  // list before the server response replaces it.
+  const groups = (result ?? []).filter(
+    (group) => group.cacheOwnerId === ownerId,
+  );
+  groups.sort((a, b) => {
+    const at = a.lastMessage?.createdAt
+      ? new Date(a.lastMessage.createdAt).getTime()
+      : 0;
+    const bt = b.lastMessage?.createdAt
+      ? new Date(b.lastMessage.createdAt).getTime()
+      : 0;
+    return bt - at;
+  });
+  return groups;
 }
 
 // --- message history cache --------------------------------------------------------

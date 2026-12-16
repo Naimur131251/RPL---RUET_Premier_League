@@ -69,6 +69,8 @@ export interface ChatGroup {
   members?: ChatGroupMember[];
   lastMessage: ChatMessage | null;
   unreadCount: number;
+  /** Client-only IndexedDB owner marker; never sent by the server. */
+  cacheOwnerId?: string;
 }
 
 export interface ChatMessagesResult {

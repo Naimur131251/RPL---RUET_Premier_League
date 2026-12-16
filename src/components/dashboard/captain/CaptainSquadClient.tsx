@@ -189,11 +189,10 @@ function SquadManager({ teamId }: { teamId: string }) {
       .map((r) => r.playerId)
       .filter((id): id is string => id !== null),
   );
-  // Without a search term the picker lists free players; while
-  // searching it shows every match so taken players are visible too.
-  const pickerPlayers = search
-    ? allPlayers
-    : allPlayers.filter((p) => !p.teamId);
+  // The picker always shows the full category-grouped list. Search
+  // only filters that list; it must not be required to reveal the
+  // groups, quota lines, or players who are already in a team.
+  const pickerPlayers = allPlayers;
 
   const relation = (p: Player): "free" | "requested" | "own" | "other" =>
     !p.teamId
@@ -520,7 +519,7 @@ function SquadManager({ teamId }: { teamId: string }) {
               );
             })
           ) : (
-            <EmptyState message={t("emptyRoster")} />
+            <EmptyState message={t("noPlayersFoundText")} />
           )}
         </div>
         <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">

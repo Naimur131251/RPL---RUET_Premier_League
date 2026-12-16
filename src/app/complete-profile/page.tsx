@@ -363,7 +363,7 @@ export default function CompleteProfilePage() {
                             <img
                               src={image}
                               alt="Profile preview"
-                              className="h-16 w-16 shrink-0 rounded-2xl border-2 border-gold-400/40 object-cover shadow-[var(--shadow-card)]"
+                              className="h-16 w-16 shrink-0 rounded-2xl border-2 border-gold-400/40 object-cover shadow-(--shadow-card)"
                             />
                             <div className="min-w-0 flex-1">
                               <p className="flex items-center gap-1.5 truncate text-xs font-medium text-status-green">
@@ -435,7 +435,7 @@ export default function CompleteProfilePage() {
                         return (
                           <label
                             key={opt.value}
-                            className={`flex min-h-[4.5rem] cursor-pointer items-center rounded-2xl border p-3.5 transition focus-within:ring-4 focus-within:ring-crimson-500/15 ${
+                            className={`flex min-h-18 cursor-pointer items-center rounded-2xl border p-3.5 transition focus-within:ring-4 focus-within:ring-crimson-500/15 ${
                               isSelected
                                 ? "border-crimson-500 bg-crimson-600/10 ring-1 ring-crimson-500"
                                 : "border-border bg-card hover:border-crimson-500/40"
