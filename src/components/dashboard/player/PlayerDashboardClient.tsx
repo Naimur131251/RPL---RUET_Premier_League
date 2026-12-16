@@ -38,7 +38,8 @@ export default function PlayerDashboardClient() {
         {data && (
           <>
             {/* Identity + team card */}
-            <div className="rpl-hero mt-6 flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+            {/* Light banner bg self-contained here; dark: exact navy. */}
+            <div className="rpl-hero mt-6 flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6 border-[#dbe4ef] dark:border-navy-700 bg-[radial-gradient(120%_160%_at_100%_0%,rgb(225_29_72/0.14)_0%,transparent_55%),radial-gradient(90%_140%_at_0%_100%,rgb(250_204_21/0.28)_0%,transparent_50%),radial-gradient(80%_120%_at_85%_110%,rgb(15_37_71/0.1)_0%,transparent_55%),linear-gradient(135deg,#ffffff_0%,#eef3fa_55%,#e3ebf6_100%)] dark:bg-[radial-gradient(120%_160%_at_100%_0%,rgb(225_29_72/0.28)_0%,transparent_55%),radial-gradient(90%_140%_at_0%_100%,rgb(250_204_21/0.14)_0%,transparent_50%),linear-gradient(135deg,#0f2547_0%,#0a1931_70%)]">
               <div aria-hidden className="rpl-accent-rule absolute inset-x-0 top-0" />
               <div className="flex items-center gap-4">
                 {data.player.image ? (
@@ -46,7 +47,7 @@ export default function PlayerDashboardClient() {
                   <img
                     src={data.player.image}
                     alt={data.player.name ?? ""}
-                    className="h-16 w-16 shrink-0 rounded-2xl border-2 border-gold-400/50 object-cover shadow-[var(--shadow-card)] min-[400px]:h-20 min-[400px]:w-20"
+                    className="h-16 w-16 shrink-0 rounded-2xl border-2 border-gold-400/50 object-cover shadow-(--shadow-card) min-[400px]:h-20 min-[400px]:w-20"
                   />
                 ) : (
                   <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-gold-400/40 bg-navy-900 text-xl font-black text-gold-400 min-[400px]:h-20 min-[400px]:w-20">
@@ -55,10 +56,10 @@ export default function PlayerDashboardClient() {
                 )}
 
                 <div className="min-w-0">
-                  <p className="text-xl font-extrabold leading-snug text-white sm:text-2xl">
+                  <p className="text-xl font-extrabold leading-snug text-navy-950 sm:text-2xl dark:text-white">
                     {data.player.name}
                   </p>
-                  <p className="mt-0.5 text-sm text-white/70">
+                  <p className="mt-0.5 text-sm text-muted-foreground dark:text-white/70">
                     {data.player.position ?? "—"} ·{" "}
                     {data.player.roles.join(", ")}
                   </p>
@@ -66,21 +67,21 @@ export default function PlayerDashboardClient() {
               </div>
 
               {data.team && (
-                <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3">
+                <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-navy-950/10 bg-white/60 px-4 py-3 dark:border-white/15 dark:bg-white/10">
                   {data.team.logoUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={data.team.logoUrl}
                       alt={data.team.name ?? ""}
-                      className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-white/20"
+                      className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-navy-950/10 dark:ring-white/20"
                     />
                   )}
                   <div>
-                    <p className="flex items-center gap-1 text-xs font-bold text-gold-400">
+                    <p className="flex items-center gap-1 text-xs font-bold text-[#b45309] dark:text-gold-400">
                       <RplIcon name="shield" size={16} />
                       {t("myTeam")}
                     </p>
-                    <p className="font-bold leading-snug text-white">
+                    <p className="font-bold leading-snug text-navy-950 dark:text-white">
                       {data.team.name}
                     </p>
                   </div>
@@ -199,7 +200,7 @@ export default function PlayerDashboardClient() {
                         <span className="min-w-0">{a.title}</span>
                       </p>
                       {a.content && (
-                        <p className="mt-1 line-clamp-2 pl-[26px] text-sm leading-relaxed text-muted-foreground">
+                        <p className="mt-1 line-clamp-2 pl-6.5 text-sm leading-relaxed text-muted-foreground">
                           {a.content}
                         </p>
                       )}

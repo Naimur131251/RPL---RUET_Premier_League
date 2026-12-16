@@ -18,18 +18,24 @@ export default function AboutPage() {
   return (
     <PublicShell>
       <Reveal>
-        <section className="rpl-hero px-6 py-10 sm:px-10 sm:py-12">
+        {/* Light banner background lives HERE (not only globals.css) so
+            this single file carries it, matching the home hero light
+            treatment; dark: restores the exact navy banner. */}
+        <section className="rpl-hero border-[#dbe4ef] px-6 py-10 sm:px-10 sm:py-12 dark:border-navy-700 bg-[radial-gradient(120%_160%_at_100%_0%,rgb(225_29_72/0.14)_0%,transparent_55%),radial-gradient(90%_140%_at_0%_100%,rgb(250_204_21/0.28)_0%,transparent_50%),radial-gradient(80%_120%_at_85%_110%,rgb(15_37_71/0.1)_0%,transparent_55%),linear-gradient(135deg,#ffffff_0%,#eef3fa_55%,#e3ebf6_100%)] dark:bg-[radial-gradient(120%_160%_at_100%_0%,rgb(225_29_72/0.28)_0%,transparent_55%),radial-gradient(90%_140%_at_0%_100%,rgb(250_204_21/0.14)_0%,transparent_50%),linear-gradient(135deg,#0f2547_0%,#0a1931_70%)]">
           <div className="rpl-accent-rule absolute inset-x-0 top-0" aria-hidden />
           <span
-            className="pointer-events-none absolute right-6 bottom-6 hidden rotate-12 text-white/15 sm:block"
+            className="pointer-events-none absolute right-6 bottom-6 hidden rotate-12 text-navy-950/10 sm:block dark:text-white/15"
             aria-hidden
           >
             <RplIcon name="trophy" size={40} />
           </span>
           <div className="relative">
-            <p className="text-sm font-bold text-gold-400">{t("heroTagline")}</p>
-            <h1 className="mt-2 text-3xl leading-tight font-black text-white sm:text-4xl">
-              {t("about")} — <span className="text-gold-400">RPL</span>
+            <p className="text-sm font-bold text-[#b45309] dark:text-gold-400">
+              {t("heroTagline")}
+            </p>
+            <h1 className="mt-2 text-3xl leading-tight font-black text-navy-950 sm:text-4xl dark:text-white">
+              {t("about")} —{" "}
+              <span className="text-[#b45309] dark:text-gold-400">RPL</span>
             </h1>
             <div className="rpl-accent-rule mt-5 w-24 rounded-full" aria-hidden />
           </div>

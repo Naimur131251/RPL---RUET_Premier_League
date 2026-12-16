@@ -54,7 +54,8 @@ export default function CaptainDashboardClient() {
           ) : (
             <>
               {/* Team card */}
-              <div className="rpl-hero mt-6 flex flex-wrap items-center gap-4 p-5 sm:p-6">
+              {/* Light banner bg self-contained here; dark: exact navy. */}
+              <div className="rpl-hero mt-6 flex flex-wrap items-center gap-4 p-5 sm:p-6 border-[#dbe4ef] dark:border-navy-700 bg-[radial-gradient(120%_160%_at_100%_0%,rgb(225_29_72/0.14)_0%,transparent_55%),radial-gradient(90%_140%_at_0%_100%,rgb(250_204_21/0.28)_0%,transparent_50%),radial-gradient(80%_120%_at_85%_110%,rgb(15_37_71/0.1)_0%,transparent_55%),linear-gradient(135deg,#ffffff_0%,#eef3fa_55%,#e3ebf6_100%)] dark:bg-[radial-gradient(120%_160%_at_100%_0%,rgb(225_29_72/0.28)_0%,transparent_55%),radial-gradient(90%_140%_at_0%_100%,rgb(250_204_21/0.14)_0%,transparent_50%),linear-gradient(135deg,#0f2547_0%,#0a1931_70%)]">
                 <div aria-hidden className="rpl-accent-rule absolute inset-x-0 top-0" />
                 {data.team.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -70,17 +71,17 @@ export default function CaptainDashboardClient() {
                 )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-xl font-extrabold leading-snug text-white sm:text-2xl">
+                    <h2 className="text-xl font-extrabold leading-snug text-navy-950 sm:text-2xl dark:text-white">
                       {data.team.name}
                     </h2>
                     <StatusBadge status={data.team.status} />
                   </div>
-                  <p className="mt-1 flex items-center gap-1.5 text-sm text-white/70">
-                    <span className="text-gold-400">
+                  <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground dark:text-white/70">
+                    <span className="text-[#b45309] dark:text-gold-400">
                       <RplIcon name="award" size={16} />
                     </span>
                     {t("captain")}:{" "}
-                    <span className="font-semibold text-white">
+                    <span className="font-semibold text-navy-950 dark:text-white">
                       {data.team.captainName ?? "—"}
                     </span>
                   </p>
@@ -216,7 +217,7 @@ export default function CaptainDashboardClient() {
                         <span className="min-w-0">{a.title}</span>
                       </p>
                         {a.content && (
-                          <p className="mt-1 line-clamp-2 pl-[26px] text-sm leading-relaxed text-muted-foreground">
+                          <p className="mt-1 line-clamp-2 pl-6.5 text-sm leading-relaxed text-muted-foreground">
                             {a.content}
                           </p>
                         )}
