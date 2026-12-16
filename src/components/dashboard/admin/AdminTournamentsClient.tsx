@@ -586,7 +586,7 @@ function TournamentForm({
           aria-checked={applicationsOpen}
           aria-label={t("applications")}
           onClick={() => setApplicationsOpen((v) => !v)}
-          className={`relative h-11 w-[4.5rem] shrink-0 rounded-full border transition ${
+          className={`relative h-11 w-18 shrink-0 rounded-full border transition ${
             applicationsOpen
               ? "border-status-green bg-status-green"
               : "border-border bg-card"

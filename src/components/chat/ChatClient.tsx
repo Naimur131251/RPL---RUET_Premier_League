@@ -1126,7 +1126,7 @@ export default function ChatClient({
                               </p>
                             </div>
                           )}
-                          <p className="whitespace-pre-wrap wrap-wrap-break-word text-sm leading-relaxed">
+                          <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
                             {renderMessageText(message, mine)}
                           </p>
                           <p

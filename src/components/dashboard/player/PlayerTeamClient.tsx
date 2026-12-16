@@ -310,7 +310,7 @@ export default function PlayerTeamClient() {
                       aria-pressed={viewMode === "grid"}
                       className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-semibold transition ${
                         viewMode === "grid"
-                          ? "bg-crimson-600 text-white shadow-[var(--shadow-card)]"
+                          ? "bg-crimson-600 text-white shadow-(--shadow-card)"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -323,7 +323,7 @@ export default function PlayerTeamClient() {
                       aria-pressed={viewMode === "grouped"}
                       className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-semibold transition ${
                         viewMode === "grouped"
-                          ? "bg-crimson-600 text-white shadow-[var(--shadow-card)]"
+                          ? "bg-crimson-600 text-white shadow-(--shadow-card)"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >

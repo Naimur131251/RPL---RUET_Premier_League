@@ -46,7 +46,7 @@ export default function PlayerDashboardClient() {
                   <img
                     src={data.player.image}
                     alt={data.player.name ?? ""}
-                    className="h-16 w-16 shrink-0 rounded-2xl border-2 border-gold-400/50 object-cover shadow-[var(--shadow-card)] min-[400px]:h-20 min-[400px]:w-20"
+                    className="h-16 w-16 shrink-0 rounded-2xl border-2 border-gold-400/50 object-cover shadow-(--shadow-card) min-[400px]:h-20 min-[400px]:w-20"
                   />
                 ) : (
                   <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-gold-400/40 bg-navy-900 text-xl font-black text-gold-400 min-[400px]:h-20 min-[400px]:w-20">

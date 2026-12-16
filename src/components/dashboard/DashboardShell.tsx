@@ -394,7 +394,7 @@ function ShellInner({
         <div className="shrink-0 border-b border-chrome-border px-5 pb-4 pt-4">
           <div className="flex items-start justify-between gap-2">
             <Link href="/" className="min-w-0 flex-1">
-              <div className="wrap-break-words text-base font-extrabold leading-snug text-amber-600 dark:text-gold-400">
+              <div className="wrap-break-word text-base font-extrabold leading-snug text-amber-600 dark:text-gold-400">
                 {t("appName")}
                 <div className="text-xs font-normal text-chrome-muted">
                   RUET Premier League

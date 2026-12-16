@@ -37,7 +37,11 @@ function HomeContent() {
     <div>
       {/* Hero */}
       <Reveal>
-        <section className="rpl-hero rpl-hero-home px-6 py-10 sm:px-10 sm:py-14 lg:px-12">
+        {/* Light hero background lives HERE (not only globals.css) so this
+            single file carries it; dark: restores the exact navy hero. */}
+        <section
+          className="rpl-hero rpl-hero-home border-[#dbe4ef] px-6 py-10 sm:px-10 sm:py-14 lg:px-12 dark:border-navy-700 bg-[radial-gradient(120%_160%_at_100%_0%,rgb(225_29_72/0.14)_0%,transparent_55%),radial-gradient(90%_140%_at_0%_100%,rgb(250_204_21/0.28)_0%,transparent_50%),radial-gradient(80%_120%_at_85%_110%,rgb(15_37_71/0.1)_0%,transparent_55%),linear-gradient(135deg,#ffffff_0%,#eef3fa_55%,#e3ebf6_100%)] dark:bg-[radial-gradient(120%_160%_at_100%_0%,rgb(225_29_72/0.28)_0%,transparent_55%),radial-gradient(90%_140%_at_0%_100%,rgb(250_204_21/0.14)_0%,transparent_50%),linear-gradient(135deg,#0f2547_0%,#0a1931_70%)]"
+        >
           <div className="rpl-accent-rule absolute inset-x-0 top-0" aria-hidden />
           <div
             aria-hidden

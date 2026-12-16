@@ -38,7 +38,7 @@ export function SectionShell({
               className="h-6 w-1 shrink-0 rounded-full bg-linear-to-b from-crimson-600 to-gold-400"
               aria-hidden
             />
-            <span className="rpl-section-title wrap-break-words">{title}</span>
+            <span className="rpl-section-title wrap-break-word">{title}</span>
           </h2>
           {action}
         </div>

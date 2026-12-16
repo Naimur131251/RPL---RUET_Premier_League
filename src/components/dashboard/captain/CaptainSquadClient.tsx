@@ -65,7 +65,7 @@ function CategoryChip({ value }: { value: string | null | undefined }) {
   const letter = categoryOf(value);
   if (!letter) return null;
   return (
-    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gold-400 text-xs font-black text-navy-950 shadow-[var(--shadow-card)]">
+    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gold-400 text-xs font-black text-navy-950 shadow-(--shadow-card)">
       {letter}
     </span>
   );

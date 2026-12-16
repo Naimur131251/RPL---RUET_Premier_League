@@ -58,7 +58,7 @@ function TournamentDetailsContent({ id }: { id: string }) {
       <Reveal>
         <div className="mt-6 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="rpl-title wrap-break-words">{tournament.name}</h1>
+            <h1 className="rpl-title wrap-break-word">{tournament.name}</h1>
             {tournament.category && (
               <p className="mt-2">
                 <span className="rpl-badge rpl-badge-gold">
@@ -203,7 +203,7 @@ function TournamentDetailsContent({ id }: { id: string }) {
                 href={`/matches/${r.matchId}`}
                 className="rpl-card rpl-card-hover flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5"
               >
-                <span className="min-w-0 font-bold wrap-break-words">
+                <span className="min-w-0 font-bold wrap-break-word">
                   {r.teamA?.name ?? "—"} <span className="font-normal text-muted-foreground">vs</span> {r.teamB?.name ?? "—"}
                 </span>
                 <span className="font-black tabular-nums text-crimson-600 dark:text-gold-400">{scoreText(r.score)}</span>

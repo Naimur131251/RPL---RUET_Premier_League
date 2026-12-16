@@ -244,7 +244,7 @@ export default function ForgotPinPage() {
                 <span className="mt-0.5 shrink-0 text-crimson-500 dark:text-gold-400">
                   <RplIcon name="mail" size={18} />
                 </span>
-                <p className="min-w-0 wrap-break-words text-sm font-medium leading-relaxed">
+                <p className="min-w-0 wrap-break-word text-sm font-medium leading-relaxed">
                   {fill(t("codeWillGoToEmail"), { email: lookupEmail })}
                 </p>
               </div>
@@ -287,7 +287,7 @@ export default function ForgotPinPage() {
               <span className="mt-0.5 shrink-0 text-crimson-500 dark:text-gold-400">
                 <RplIcon name="mail" size={18} />
               </span>
-              <p className="min-w-0 wrap-break-words text-sm font-medium leading-relaxed">
+              <p className="min-w-0 wrap-break-word text-sm font-medium leading-relaxed">
                 {maskedEmail
                   ? fill(t("codeSentToEmail"), { email: maskedEmail })
                   : t("forgotPinCodeSentGeneric")}

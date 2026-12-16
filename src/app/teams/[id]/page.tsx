@@ -53,7 +53,7 @@ function TeamDetailsContent({ id }: { id: string }) {
         )}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="rpl-title wrap-break-words">{team.name}</h1>
+            <h1 className="rpl-title wrap-break-word">{team.name}</h1>
             <StatusBadge status={team.status} />
           </div>
           {team.captainName && (
@@ -106,7 +106,7 @@ function TeamDetailsContent({ id }: { id: string }) {
                   )}
                   <span>
                     <span className="flex flex-wrap items-center gap-2 font-bold">
-                      <span className="min-w-0 wrap-break-words">{player.name}</span>
+                      <span className="min-w-0 wrap-break-word">{player.name}</span>
                       {isCaptain && <CaptainBadge />}
                     </span>
                     {player.position && (
@@ -154,7 +154,7 @@ function TeamDetailsContent({ id }: { id: string }) {
                 href={`/tournaments/${p.tournamentId}`}
                 className="rpl-card rpl-card-hover flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5"
               >
-                <span className="min-w-0 font-bold wrap-break-words">{p.tournamentName ?? "—"}</span>
+                <span className="min-w-0 font-bold wrap-break-word">{p.tournamentName ?? "—"}</span>
                 <StatusBadge status={p.tournamentStatus} />
               </Link>
             ))}

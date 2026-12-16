@@ -312,7 +312,7 @@ export default function RegisterPage() {
                 <span className="mt-0.5 shrink-0 text-crimson-500 dark:text-gold-400">
                   <RplIcon name="mail" size={18} />
                 </span>
-                <p className="min-w-0 wrap-break-words">
+                <p className="min-w-0 wrap-break-word">
                   <span className="font-bold text-foreground">{email}</span>{" "}
                   {t("regCodeSentBody")}
                 </p>
