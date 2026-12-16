@@ -2,8 +2,8 @@ import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { emailOTP } from "better-auth/plugins";
-import { MongoClient } from "mongodb";
-import { dbName } from "./mongodb";
+import type { Collection, CollectionOptions, Db, Document } from "mongodb";
+import { dbName, getOrCreateMongoClient } from "./mongodb";
 import { sendMail } from "./mail";
 import {
   pinResetEmailHtml,
@@ -16,10 +16,12 @@ import {
  *
  * How the approved spec maps onto Better Auth v1.7's real API:
  *
- * - Database: `mongodbAdapter` needs a concrete `Db` instance, so the
- *   MongoClient is constructed synchronously here (it connects lazily on
- *   first use — importing this file never opens a connection). Both this
- *   app and the Express server use the same database (`rpl_db`).
+ * - Database: `mongodbAdapter` needs a concrete `Db` instance, so it
+ *   is built on the shared client from lib/mongodb.ts (constructed
+ *   synchronously, connects lazily on first use — importing this file
+ *   never opens a connection), wrapped in the resilient proxy below
+ *   so a dead client can never poison this instance. Both this app
+ *   and the Express server use the same database (`rpl_db`).
  *   When MONGODB_URI is absent (e.g. production build in CI), the
  *   in-memory adapter is used as a placeholder so the build and the app
  *   shell keep working; data is then ephemeral and live auth testing
@@ -49,8 +51,55 @@ import {
 
 const mongoUri = process.env.MONGODB_URI;
 
-declare global {
-  var _rplAuthMongoClient: MongoClient | undefined;
+/**
+ * A Db that always talks through the CURRENT shared MongoClient.
+ *
+ * The adapter closes over the Db it is given and calls
+ * `db.collection(model)` fresh on every operation (verified in the
+ * installed @better-auth/mongo-adapter source). Handing it a plain
+ * Db would bind it forever to whichever client existed at
+ * construction — and when that client's topology closes (its first
+ * connect landed during an Atlas outage), every session fetch on
+ * this warm instance fails with MongoTopologyClosedError until
+ * Vercel recycles the instance: the 2026-12-16 dashboard outage.
+ *
+ * These proxies re-resolve the collection from
+ * getOrCreateMongoClient() on every method call instead, so once
+ * lib/mongodb.ts evicts a dead client, the very next auth operation
+ * transparently uses a fresh one. The proxy targets are real
+ * Db/Collection objects, so shape checks and property reads behave
+ * normally; cursors returned by find/aggregate are bound to the
+ * client resolved at call time, like any driver call.
+ */
+function resilientCollection(
+  name: string,
+  options?: CollectionOptions,
+): Collection<Document> {
+  const target = getOrCreateMongoClient().db(dbName).collection(name, options);
+  return new Proxy(target, {
+    get(_target, prop) {
+      const collection = getOrCreateMongoClient()
+        .db(dbName)
+        .collection(name, options);
+      const value = Reflect.get(collection, prop, collection);
+      return typeof value === "function" ? value.bind(collection) : value;
+    },
+  });
+}
+
+function resilientDb(): Db {
+  const target = getOrCreateMongoClient().db(dbName);
+  return new Proxy(target, {
+    get(_target, prop) {
+      if (prop === "collection") {
+        return (name: string, options?: CollectionOptions) =>
+          resilientCollection(name, options);
+      }
+      const db = getOrCreateMongoClient().db(dbName);
+      const value = Reflect.get(db, prop, db);
+      return typeof value === "function" ? value.bind(db) : value;
+    },
+  });
 }
 
 function createDatabase() {
@@ -67,30 +116,15 @@ function createDatabase() {
       verification: [],
     });
   }
-  // ONE client per serverless container, cached on globalThis exactly
-  // like lib/mongodb.ts. On Vercel every route bundle evaluates this
-  // module separately, so an uncached client meant a separate
-  // connection pool per function; during a deploy, old and new
-  // instances together could exhaust the Atlas connection cap, and a
-  // refused first connection permanently closes that client's topology
-  // — the recurring MongoTopologyClosedError on session fetches, which
-  // then fails every request that warm instance serves. Sharing one
-  // client per container keeps the fleet's connection count far below
-  // the cap.
-  if (!globalThis._rplAuthMongoClient) {
-    globalThis._rplAuthMongoClient = new MongoClient(mongoUri, {
-      // Same serverless guardrails as lib/mongodb.ts: small pool, idle
-      // sockets close, so many warm Vercel instances cannot exhaust the
-      // Atlas free-tier connection cap.
-      maxPoolSize: 10,
-      maxIdleTimeMS: 60_000,
-      serverSelectionTimeoutMS: 30_000,
-    });
-  }
-  const client = globalThis._rplAuthMongoClient;
-  const db = client.db(dbName);
-  return mongodbAdapter(db, {
-    client,
+  // The resilient proxy over the ONE shared client from
+  // lib/mongodb.ts (see resilientDb above): if that client's
+  // topology ever closes, it is evicted there and the next auth
+  // operation gets a fresh client instead of failing forever.
+  return mongodbAdapter(resilientDb(), {
+    // No `client` option: the adapter only uses it to open
+    // transaction sessions, transactions are off (below), and a
+    // client captured here would go stale when the shared client
+    // is replaced during recovery.
     // Standalone local MongoDB instances do not support transactions;
     // run adapter operations sequentially so dev works everywhere.
     transaction: false,
