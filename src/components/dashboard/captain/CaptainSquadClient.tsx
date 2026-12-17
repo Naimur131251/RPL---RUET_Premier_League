@@ -22,7 +22,7 @@ import {
 } from "@/lib/core-api";
 import PlayerCard, {
   CategoryChip,
-  PlayStyleBadge,
+  PositionBadge,
   PlayerSortControl,
   categoryOf,
   formatTaka,
@@ -324,9 +324,8 @@ function SquadManager({ teamId }: { teamId: string }) {
             <p className="flex flex-wrap items-center gap-2 font-bold leading-snug">
               <span className="truncate">{p.name}</span>
               <CategoryChip value={p.category} />
-              <PlayStyleBadge value={p.playStyle} />
+              <PositionBadge value={p.position} />
             </p>
-            <p className="text-xs text-muted-foreground">{p.position ?? "—"}</p>
           </div>
         </div>
         {rel === "free" &&
@@ -441,7 +440,7 @@ function SquadManager({ teamId }: { teamId: string }) {
                   key={member.id}
                   player={member}
                   isCaptain={isSquadCaptain(member)}
-                  subtitle={`${member.position ?? "—"} · ${member.roles.join(", ")}`}
+                  subtitle={member.roles.join(", ")}
                   amountPaid={
                     typeof member.amountPaid === "number"
                       ? member.amountPaid
@@ -546,7 +545,7 @@ function SquadManager({ teamId }: { teamId: string }) {
                             {request.playerName ?? "—"}
                           </span>
                           <CategoryChip value={request.category} />
-                          <PlayStyleBadge value={request.playStyle} />
+                          <PositionBadge value={request.position} />
                         </p>
                         <p className="text-xs tabular-nums text-muted-foreground">
                           {t("requestedAmount")}:{" "}
@@ -812,10 +811,7 @@ function PendingRequestRow({
           <p className="flex flex-wrap items-center gap-2 font-semibold">
             <span className="truncate">{player?.name ?? "—"}</span>
             <CategoryChip value={player?.category} />
-            <PlayStyleBadge value={player?.playStyle} />
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {player?.position ?? "—"}
+            <PositionBadge value={player?.position} />
           </p>
         </div>
       </div>

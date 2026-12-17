@@ -25,9 +25,38 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://ruet-premier-league.vercel.app"),
   title: "RPL Tournament Management System",
   description:
     "RPL (RUET Premier League) — role-based tournament management system",
+  // Link preview (WhatsApp/Facebook/Messenger/Twitter): pasting the
+  // site link shows the RPL card from public/og.png (1200×630 PNG —
+  // SVG previews do not render on WhatsApp).
+  openGraph: {
+    title: "RUET Premier League — RPL",
+    description:
+      "Tournaments, teams, live scores and the points table — টুর্নামেন্ট, টিম আর লাইভ স্কোর, সব এক জায়গায়।",
+    url: "https://ruet-premier-league.vercel.app",
+    siteName: "RUET Premier League",
+    locale: "bn_BD",
+    alternateLocale: ["en_US"],
+    type: "website",
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 630,
+        alt: "RUET Premier League — RPL",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "RUET Premier League — RPL",
+    description:
+      "Tournaments, teams, live scores and the points table — টুর্নামেন্ট, টিম আর লাইভ স্কোর, সব এক জায়গায়।",
+    images: ["/og.png"],
+  },
   // Phase 11 (PWA): the manifest itself comes from app/manifest.ts
   // (linked automatically by Next); icons + apple touch icon here.
   icons: {

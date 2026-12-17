@@ -89,10 +89,9 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   ALREADY_REQUESTED: "errAlreadyRequested",
   REQUEST_NOT_PENDING: "errRequestNotPending",
   SQUAD_APPROVAL_REQUIRED: "errSquadApprovalRequired",
-  // Pack 19 (playStyle + team payments).
+  // Pack 19 (team payments).
   PAYMENT_REQUEST_PENDING: "errPaymentRequestPending",
   INVALID_AMOUNT: "errInvalidAmount",
-  INVALID_PLAY_STYLE: "errInvalidPlayStyle",
   NOT_IN_TEAM: "errNotInTeam",
   NOT_FOUND: "notFoundText",
   VALIDATION_ERROR: "errValidation",

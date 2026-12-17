@@ -18,8 +18,6 @@ import {
 } from "@/components/language/LanguageProvider";
 import { uploadImage } from "@/lib/upload";
 import { registerStep2Schema } from "@/lib/validations/auth";
-import { updateMyPlayStyle, type PlayStyle } from "@/lib/core-api";
-import { PlayStyleSelect } from "@/components/team/PlayerCard";
 
 const POSITION_OPTIONS = [
   { value: "Batsman", label: "Batsman", bn: "ব্যাটসম্যান" },
@@ -62,7 +60,6 @@ export default function CompleteProfilePage() {
   const [battingStyle, setBattingStyle] = useState("");
   const [bowlingStyle, setBowlingStyle] = useState("");
   const [position, setPosition] = useState("");
-  const [playStyle, setPlayStyle] = useState<PlayStyle | "">("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -140,16 +137,6 @@ export default function CompleteProfilePage() {
       if (!response.ok) {
         setError(body.error ?? t("profileSaveFailed"));
         return false;
-      }
-      // Pack 19 play style: the user is signed in by now (PIN sign-in
-      // precedes this page), so it saves via PATCH /profile.
-      if (playStyle !== "") {
-        try {
-          await updateMyPlayStyle(playStyle);
-        } catch {
-          setError(t("profileSaveFailed"));
-          return false;
-        }
       }
       return true;
     } catch {
@@ -448,10 +435,10 @@ export default function CompleteProfilePage() {
                         return (
                           <label
                             key={opt.value}
-                            className={`flex min-h-18 cursor-pointer items-center rounded-2xl border p-3.5 transition focus-within:ring-4 focus-within:ring-crimson-500/15 ${
+                            className={`group flex min-h-14 cursor-pointer items-center rounded-xl border px-3.5 py-2.5 transition-all duration-200 focus-within:ring-4 focus-within:ring-crimson-500/20 ${
                               isSelected
-                                ? "border-crimson-500 bg-crimson-600/10 ring-1 ring-crimson-500"
-                                : "border-border bg-card hover:border-crimson-500/40"
+                                ? "border-crimson-500 bg-crimson-600/10 shadow-[0_0_0_1px_var(--color-crimson-500),0_10px_24px_-14px_var(--color-crimson-500)]"
+                                : "border-border bg-card hover:border-crimson-500/50 hover:bg-crimson-600/5"
                             }`}
                           >
                             <input
@@ -465,24 +452,25 @@ export default function CompleteProfilePage() {
                               }}
                               className="sr-only"
                             />
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="text-sm font-semibold text-foreground">
+                            <div className="flex w-full items-center justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="truncate text-sm leading-tight font-semibold text-foreground">
                                   {lang === "bn" ? opt.bn : opt.label}
                                 </p>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">
                                   {lang === "bn" ? opt.label : opt.bn}
                                 </p>
                               </div>
                               <span
-                                className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                                aria-hidden="true"
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                                   isSelected
                                     ? "border-crimson-500 bg-crimson-600"
-                                    : "border-muted-foreground/40"
+                                    : "border-muted-foreground/40 group-hover:border-crimson-500/60"
                                 }`}
                               >
                                 {isSelected && (
-                                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                                  <span className="h-2 w-2 rounded-full bg-white" />
                                 )}
                               </span>
                             </div>
@@ -490,18 +478,6 @@ export default function CompleteProfilePage() {
                         );
                       })}
                     </div>
-                  </div>
-
-                  {/* Play Style (Pack 19) */}
-                  <div>
-                    <label htmlFor="cp-play-style" className={labelClass}>
-                      {t("playStyle")}
-                    </label>
-                    <PlayStyleSelect
-                      id="cp-play-style"
-                      value={playStyle}
-                      onChange={setPlayStyle}
-                    />
                   </div>
 
                   {/* Nickname & Jersey Number */}

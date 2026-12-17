@@ -13,9 +13,6 @@
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
-/** Pack 19: a player's public playing style (user.playStyle). */
-export type PlayStyle = "all_rounder" | "batter" | "bowler" | "wicket_keeper";
-
 export interface TeamBrief {
   id: string;
   name: string | null;
@@ -215,8 +212,6 @@ export interface TeamDetails {
     battingStyle?: string | null;
     bowlingStyle?: string | null;
     jerseyNumber?: number | string | null;
-    /** Pack 19: public playing style, null when unset. */
-    playStyle?: PlayStyle | null;
     /** Category letter when the server sends it (public roster may omit). */
     category?: string | null;
   }[];
@@ -350,8 +345,6 @@ export interface PlayerProfileInfo {
   battingStyle: string | null;
   bowlingStyle: string | null;
   jerseyNumber: number | string | null;
-  /** Pack 19: public playing style, null when unset. */
-  playStyle?: PlayStyle | null;
   teamId: string | null;
   teamName: string | null;
   teamLogoUrl: string | null;

@@ -8,7 +8,6 @@ import {
   useLanguage,
   type MessageKey,
 } from "@/components/language/LanguageProvider";
-import type { PlayStyle } from "@/lib/public-api";
 
 /**
  * Pack 19 — the shared team player card + sorting, used on the
@@ -27,32 +26,61 @@ export interface PlayerCardPlayer {
   name?: string | null;
   image?: string | null;
   category?: string | null;
-  playStyle?: PlayStyle | string | null;
   jerseyNumber?: number | string | null;
   position?: string | null;
 }
 
-export const PLAY_STYLE_ORDER: PlayStyle[] = [
+export type PlayerPosition =
+  | "all_rounder"
+  | "batsman"
+  | "bowler"
+  | "wicket_keeper";
+
+export const POSITION_ORDER: PlayerPosition[] = [
   "all_rounder",
-  "batter",
+  "batsman",
   "bowler",
   "wicket_keeper",
 ];
 
-export const PLAY_STYLE_LABEL_KEYS: Record<PlayStyle, MessageKey> = {
-  all_rounder: "playStyleAllRounder",
-  batter: "playStyleBatter",
-  bowler: "playStyleBowler",
-  wicket_keeper: "playStyleWicketKeeper",
+export const POSITION_LABEL_KEYS: Record<PlayerPosition, MessageKey> = {
+  all_rounder: "positionAllRounder",
+  batsman: "positionBatsman",
+  bowler: "positionBowler",
+  wicket_keeper: "positionWicketKeeper",
 };
 
-/** A stored playStyle value → a valid PlayStyle or null. */
-export function normalizePlayStyle(
+/**
+ * The existing Position field is the single source for the card badge
+ * and position sorting. Accept the spellings already used by profile
+ * choices and older/imported records (Batsman/Batter, hyphen/space/
+ * underscore variants); anything else is treated as unset for badge/
+ * sorting, while the stored Position text itself is left untouched.
+ */
+export function normalizePosition(
   value: string | null | undefined,
-): PlayStyle | null {
-  return PLAY_STYLE_ORDER.includes(value as PlayStyle)
-    ? (value as PlayStyle)
-    : null;
+): PlayerPosition | null {
+  const normalized = (value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, " ");
+  switch (normalized) {
+    case "all rounder":
+      return "all_rounder";
+    case "batsman":
+    case "batter":
+    case "batting":
+      return "batsman";
+    case "bowler":
+    case "bowling":
+      return "bowler";
+    case "wicket keeper":
+    case "wicketkeeper":
+    case "keeper":
+      return "wicket_keeper";
+    default:
+      return null;
+  }
 }
 
 const CATEGORY_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
@@ -81,62 +109,26 @@ export function CategoryChip({
   );
 }
 
-/** Play-style badge (All-rounder / Batter / Bowler / Wicket-keeper). */
-export function PlayStyleBadge({
+/** Position badge, derived from the existing Position field. */
+export function PositionBadge({
   value,
 }: {
   value: string | null | undefined;
 }) {
   const { t } = useLanguage();
-  const style = normalizePlayStyle(value);
-  if (!style) return null;
+  const position = normalizePosition(value);
+  if (!position) return null;
   return (
     <span className="inline-flex min-h-6 shrink-0 items-center gap-1 rounded-full border border-crimson-500/40 bg-crimson-600/10 px-2.5 text-[11px] font-bold text-crimson-600 dark:border-gold-400/40 dark:bg-gold-400/10 dark:text-gold-400">
       <RplIcon name="zap" size={12} />
-      {t(PLAY_STYLE_LABEL_KEYS[style])}
+      {t(POSITION_LABEL_KEYS[position])}
     </span>
-  );
-}
-
-/**
- * The play-style select shared by profile edit, complete-profile and
- * the admin player details. Value "" means None (clears server-side).
- */
-export function PlayStyleSelect({
-  id,
-  value,
-  onChange,
-  disabled,
-  className,
-}: {
-  id: string;
-  value: PlayStyle | "";
-  onChange: (value: PlayStyle | "") => void;
-  disabled?: boolean;
-  className?: string;
-}) {
-  const { t } = useLanguage();
-  return (
-    <select
-      id={id}
-      value={value}
-      disabled={disabled}
-      onChange={(e) => onChange(e.target.value as PlayStyle | "")}
-      className={className ?? "rpl-select"}
-    >
-      <option value="">{t("playStyleNone")}</option>
-      {PLAY_STYLE_ORDER.map((style) => (
-        <option key={style} value={style}>
-          {t(PLAY_STYLE_LABEL_KEYS[style])}
-        </option>
-      ))}
-    </select>
   );
 }
 
 // --- sorting ------------------------------------------------------------------
 
-export type PlayerSort = "name" | "playStyle" | "category" | "amountPaid";
+export type PlayerSort = "name" | "position" | "category" | "amountPaid";
 
 interface SortablePlayer extends PlayerCardPlayer {
   amountPaid?: number;
@@ -151,10 +143,10 @@ function comparePlayers(
   b: SortablePlayer,
   sort: PlayerSort,
 ): number {
-  if (sort === "playStyle") {
+  if (sort === "position") {
     const rank = (p: SortablePlayer) => {
-      const style = normalizePlayStyle(p.playStyle);
-      return style ? PLAY_STYLE_ORDER.indexOf(style) : PLAY_STYLE_ORDER.length;
+      const position = normalizePosition(p.position);
+      return position ? POSITION_ORDER.indexOf(position) : POSITION_ORDER.length;
     };
     return rank(a) - rank(b) || byName(a, b);
   }
@@ -225,7 +217,7 @@ export function PlayerSortControl({
         className="rpl-select w-auto min-w-36 font-semibold"
       >
         <option value="name">{t("sortName")}</option>
-        <option value="playStyle">{t("sortPlayStyle")}</option>
+        <option value="position">{t("sortPosition")}</option>
         <option value="category">{t("sortCategory")}</option>
         {showAmountSort && (
           <option value="amountPaid">{t("sortAmountPaid")}</option>
@@ -318,7 +310,7 @@ export default function PlayerCard({
           </p>
         ) : null}
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <PlayStyleBadge value={player.playStyle} />
+          <PositionBadge value={player.position} />
           {jersey && (
             <span className="inline-flex min-h-6 shrink-0 items-center gap-1 rounded-full border border-border bg-muted/60 px-2.5 text-[11px] font-bold tabular-nums text-muted-foreground">
               <RplIcon name="hash" size={12} />

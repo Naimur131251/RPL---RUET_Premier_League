@@ -1,6 +1,5 @@
 import { authFetch } from "./api";
 import type {
-  PlayStyle,
   PublicAnnouncement,
   PublicMatch,
   PublicTournament,
@@ -8,8 +7,6 @@ import type {
   TeamBrief,
   VerifiedResult,
 } from "./public-api";
-
-export type { PlayStyle };
 
 /**
  * Phase 6 core API client — typed helpers for the authenticated
@@ -56,8 +53,6 @@ export interface SquadUser {
   battingStyle?: string | null;
   bowlingStyle?: string | null;
   jerseyNumber?: number | string | null;
-  /** Pack 19: public playing style, null when unset. */
-  playStyle?: PlayStyle | null;
   /** Category Pick letter ("A"–"J") or null when uncategorized. */
   category: string | null;
   roles: string[];
@@ -104,7 +99,7 @@ export interface PaymentRequest {
   playerName: string | null;
   playerImage: string | null;
   category: string | null;
-  playStyle: PlayStyle | null;
+  position: string | null;
   amount: number;
   /** Amount currently recorded for the player (captain/admin views). */
   currentAmountPaid?: number;
@@ -132,8 +127,6 @@ export interface Player {
   battingStyle?: string | null;
   bowlingStyle?: string | null;
   jerseyNumber?: number | string | null;
-  /** Pack 19: public playing style, null when unset. */
-  playStyle?: PlayStyle | null;
   /** Category Pick letter ("A"–"J") or null when uncategorized. */
   category: string | null;
   roles: string[];
@@ -615,26 +608,14 @@ export function getPlayerDashboard(): Promise<PlayerDashboard> {
   return request("/player/dashboard");
 }
 
-// --- Pack 19: playStyle + team payments --------------------------------------
+// --- Pack 19: team payments -------------------------------------------------
 //
-// A player sets their own playStyle through PATCH /profile (NOT
-// Better Auth, which has no such field); an admin sets anyone's via
-// PATCH /admin/users/:id (lib/admin-api). Team payments: the captain
-// records how much each member gave him; a member can ask the
-// captain to record an amount (payment request) and the captain
-// approves/rejects it. Amounts are whole taka, 0..100000, and are
-// visible only to an admin, the team's captain, or the player
-// themself — the server omits amountPaid for everyone else.
-
-/** Set (or clear, with null) your own playStyle. */
-export function updateMyPlayStyle(
-  playStyle: PlayStyle | null,
-): Promise<{ user: { id: string; playStyle: PlayStyle | null } }> {
-  return request("/profile", {
-    method: "PATCH",
-    body: JSON.stringify({ playStyle }),
-  });
-}
+// Team payments: the captain records how much each member gave him;
+// a member can ask the captain to record an amount (payment request)
+// and the captain approves/rejects it. Amounts are whole taka,
+// 0..100000, and are visible only to an admin, the team's captain,
+// or the player themself — the server omits amountPaid for everyone
+// else.
 
 /** Captain/admin: record a member's paid amount. */
 export function setMemberPayment(

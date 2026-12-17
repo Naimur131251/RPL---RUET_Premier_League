@@ -116,11 +116,6 @@ function TeamDetailsContent({ id }: { id: string }) {
                   isCaptain={
                     Boolean(player.id) && player.id === team.captainId
                   }
-                  subtitle={
-                    player.position
-                      ? `${t("position")}: ${player.position}`
-                      : null
-                  }
                   href={player.id ? `/players/${player.id}` : undefined}
                 />
               );

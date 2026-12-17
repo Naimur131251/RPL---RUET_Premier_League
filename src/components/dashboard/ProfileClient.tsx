@@ -2,7 +2,7 @@
 
 import { useState, useRef, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import RplIcon from "@/components/icons/RplIcon";
 import { crossfade } from "@/components/motion/motion";
@@ -13,13 +13,7 @@ import {
   type MessageKey,
 } from "@/components/language/LanguageProvider";
 import { fetchPlayerStats } from "@/lib/public-api";
-import { getTeam, updateMyPlayStyle, type PlayStyle } from "@/lib/core-api";
-import { fetchMe } from "@/lib/api";
-import {
-  PLAY_STYLE_LABEL_KEYS,
-  PlayStyleSelect,
-  normalizePlayStyle,
-} from "@/components/team/PlayerCard";
+import { getTeam } from "@/lib/core-api";
 import {
   PlayerBadges,
   PlayerStatsTables,
@@ -27,7 +21,7 @@ import {
 } from "@/components/public/PlayerStatsSections";
 import { EmptyState } from "@/components/public/EmptyState";
 // import ExpressSessionPanel from "@/components/auth/ExpressSessionPanel";
-import { PageTitle, QueryState, errorMessage } from "./shared";
+import { PageTitle, QueryState } from "./shared";
 
 type SessionUser = {
   id?: string | null;
@@ -40,7 +34,6 @@ type SessionUser = {
   battingStyle?: string | null;
   bowlingStyle?: string | null;
   jerseyNumber?: string | number | null;
-  playStyle?: PlayStyle | null;
   roles?: string[] | null;
   teamId?: string | null;
 };
@@ -88,18 +81,6 @@ export default function ProfileClient({
   const [jerseyNumber, setJerseyNumber] = useState(
     user.jerseyNumber != null ? String(user.jerseyNumber) : "",
   );
-  // Pack 19 playStyle: not a Better Auth field, so the current value
-  // comes from GET /auth/me and saves via PATCH /profile.
-  const queryClient = useQueryClient();
-  const meQuery = useQuery({ queryKey: ["auth-me"], queryFn: fetchMe });
-  const [savedPlayStyle, setSavedPlayStyle] = useState<
-    PlayStyle | null | undefined
-  >(user.playStyle === undefined ? undefined : normalizePlayStyle(user.playStyle));
-  const currentPlayStyle =
-    savedPlayStyle !== undefined
-      ? savedPlayStyle
-      : normalizePlayStyle(meQuery.data?.playStyle);
-  const [playStyle, setPlayStyle] = useState<PlayStyle | "">("");
   const [image, setImage] = useState(user.image ?? "");
   const [imageMode, setImageMode] = useState<"upload" | "url">("upload");
   const [uploading, setUploading] = useState(false);
@@ -125,7 +106,6 @@ export default function ProfileClient({
     setBattingStyle(user.battingStyle ?? "");
     setBowlingStyle(user.bowlingStyle ?? "");
     setJerseyNumber(user.jerseyNumber != null ? String(user.jerseyNumber) : "");
-    setPlayStyle(currentPlayStyle ?? "");
     setImage(user.image ?? "");
     setFeedback(null);
     setIsEditing(true);
@@ -188,19 +168,6 @@ export default function ProfileClient({
           text: error.message ?? t("profileSaveFailed"),
         });
         return false;
-      }
-      // Play style lives outside Better Auth — PATCH /profile, only
-      // when it actually changed.
-      const nextPlayStyle = playStyle === "" ? null : playStyle;
-      if (nextPlayStyle !== currentPlayStyle) {
-        try {
-          await updateMyPlayStyle(nextPlayStyle);
-          setSavedPlayStyle(nextPlayStyle);
-          void queryClient.invalidateQueries({ queryKey: ["auth-me"] });
-        } catch (err) {
-          setFeedback({ kind: "error", text: errorMessage(t, err) });
-          return false;
-        }
       }
       setFeedback({ kind: "ok", text: t("profileSaved") });
       setIsEditing(false);
@@ -431,17 +398,6 @@ export default function ProfileClient({
                     </div>
                     <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm">
                       <span className="inline-flex items-center gap-2 text-muted-foreground">
-                        <span className="shrink-0 text-crimson-500"><RplIcon name="zap" size={18} /></span>
-                        {t("playStyle")}
-                      </span>
-                      <span className="font-semibold text-foreground">
-                        {currentPlayStyle
-                          ? t(PLAY_STYLE_LABEL_KEYS[currentPlayStyle])
-                          : "—"}
-                      </span>
-                    </div>
-                    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm">
-                      <span className="inline-flex items-center gap-2 text-muted-foreground">
                         <span className="shrink-0 text-crimson-500"><RplIcon name="phone" size={18} /></span>
                         {t("phone")}
                       </span>
@@ -617,10 +573,10 @@ export default function ProfileClient({
                         return (
                           <label
                             key={opt.value}
-                            className={`flex min-h-18 cursor-pointer items-center rounded-2xl border p-3.5 transition focus-within:ring-4 focus-within:ring-crimson-500/15 ${
+                            className={`group flex min-h-14 cursor-pointer items-center rounded-xl border px-3.5 py-2.5 transition-all duration-200 focus-within:ring-4 focus-within:ring-crimson-500/20 ${
                               isSelected
-                                ? "border-crimson-500 bg-crimson-600/10 ring-1 ring-crimson-500"
-                                : "border-border bg-card hover:border-crimson-500/40"
+                                ? "border-crimson-500 bg-crimson-600/10 shadow-[0_0_0_1px_var(--color-crimson-500),0_10px_24px_-14px_var(--color-crimson-500)]"
+                                : "border-border bg-card hover:border-crimson-500/50 hover:bg-crimson-600/5"
                             }`}
                           >
                             <input
@@ -634,24 +590,25 @@ export default function ProfileClient({
                               }}
                               className="sr-only"
                             />
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="text-sm font-semibold text-foreground">
+                            <div className="flex w-full items-center justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="truncate text-sm leading-tight font-semibold text-foreground">
                                   {lang === "bn" ? opt.bn : opt.label}
                                 </p>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">
                                   {lang === "bn" ? opt.label : opt.bn}
                                 </p>
                               </div>
                               <span
-                                className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                                aria-hidden="true"
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                                   isSelected
                                     ? "border-crimson-500 bg-crimson-600"
-                                    : "border-muted-foreground/40"
+                                    : "border-muted-foreground/40 group-hover:border-crimson-500/60"
                                 }`}
                               >
                                 {isSelected && (
-                                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                                  <span className="h-2 w-2 rounded-full bg-white" />
                                 )}
                               </span>
                             </div>
@@ -659,18 +616,6 @@ export default function ProfileClient({
                         );
                       })}
                     </div>
-                  </div>
-
-                  {/* Play Style (Pack 19, PATCH /profile) */}
-                  <div>
-                    <label htmlFor="edit-play-style" className={labelClass}>
-                      {t("playStyle")}
-                    </label>
-                    <PlayStyleSelect
-                      id="edit-play-style"
-                      value={playStyle}
-                      onChange={setPlayStyle}
-                    />
                   </div>
 
                   {/* Batting Style Chips */}

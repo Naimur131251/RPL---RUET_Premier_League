@@ -9,16 +9,13 @@ import {
   createPaymentRequest,
   getPlayerDashboard,
   getTeam,
-  type PlayStyle,
 } from "@/lib/core-api";
 import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { PageTitle, QueryState, errorMessage } from "../shared";
 import PlayerCard, {
-  PLAY_STYLE_LABEL_KEYS,
   PlayerSortControl,
-  normalizePlayStyle,
   sortPlayers,
   type PlayerSort,
 } from "@/components/team/PlayerCard";
@@ -34,7 +31,6 @@ type SquadMember = {
   bowlingStyle?: string | null;
   jerseyNumber?: number | string | null;
   category?: string | null;
-  playStyle?: PlayStyle | null;
   phoneNumber?: string | null;
   /** Present only for admin/captain/the member themself (Pack 19). */
   amountPaid?: number;
@@ -149,7 +145,7 @@ export default function PlayerTeamClient() {
         key={member.id}
         player={member}
         isCaptain={isCaptainMember(member)}
-        subtitle={`${member.position ?? "Player"} · ${(member.roles ?? []).join(", ")}`}
+        subtitle={(member.roles ?? []).join(", ")}
         amountPaid={
           typeof member.amountPaid === "number"
             ? member.amountPaid
@@ -569,20 +565,6 @@ export default function PlayerTeamClient() {
                     <span className="rpl-badge rpl-badge-gold">
                       {selectedMember.category ?? "—"}
                     </span>
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-border bg-muted/40 p-3">
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
-                    <span className="text-crimson-500 dark:text-gold-400"><RplIcon name="zap" size={16} /></span>
-                    {t("playStyle")}
-                  </p>
-                  <p className="mt-1 text-xs font-bold text-foreground">
-                    {(() => {
-                      const style = normalizePlayStyle(
-                        selectedMember.playStyle,
-                      );
-                      return style ? t(PLAY_STYLE_LABEL_KEYS[style]) : "—";
-                    })()}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-border bg-muted/40 p-3">

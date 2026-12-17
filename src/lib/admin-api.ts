@@ -35,8 +35,6 @@ export interface AdminUser {
   position: string | null;
   /** Category Pick letter ("A"–"J") or null when uncategorized. */
   category: string | null;
-  /** Pack 19: playing style, null when unset. */
-  playStyle?: "all_rounder" | "batter" | "bowler" | "wicket_keeper" | null;
   roles: string[];
   status: string;
   teamId: string | null;
@@ -238,12 +236,6 @@ export function updateAdminUser(
     position?: string;
     image?: string;
     category?: string | null;
-    playStyle?:
-      | "all_rounder"
-      | "batter"
-      | "bowler"
-      | "wicket_keeper"
-      | null;
   },
 ): Promise<{ user: AdminUser }> {
   return request(`/admin/users/${encodeURIComponent(id)}`, {

@@ -19,12 +19,7 @@ import {
 import { useLanguage } from "@/components/language/LanguageProvider";
 import { ConfirmDialog, QueryState, errorMessage } from "../shared";
 import { roleLabel } from "@/lib/roles";
-import type { PlayStyle } from "@/lib/core-api";
-import {
-  PlayStyleBadge,
-  PlayStyleSelect,
-  normalizePlayStyle,
-} from "@/components/team/PlayerCard";
+import { PositionBadge } from "@/components/team/PlayerCard";
 import RplIcon from "@/components/icons/RplIcon";
 import { OpsHeader, OpsSection } from "./ops-ui";
 import {
@@ -98,18 +93,6 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
 
   // Category Pick: the letter select saves on change, on its own —
   // it is not part of the profile edit form below.
-  // Pack 19: play style select saves on change, like category.
-  const playStyleMutation = useMutation({
-    mutationFn: (playStyle: PlayStyle | null) =>
-      updateAdminUser(id, { playStyle }),
-    onSuccess: () => {
-      setFeedback({ kind: "ok", text: t("playStyleSaved") });
-      invalidate();
-    },
-    onError: (err) =>
-      setFeedback({ kind: "error", text: errorMessage(t, err) }),
-  });
-
   const categoryMutation = useMutation({
     mutationFn: (category: string | null) => updateAdminUser(id, { category }),
     onSuccess: () => {
@@ -168,7 +151,7 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-xl font-extrabold">{user.name}</h2>
                     <StatusBadge status={user.status} />
-                    <PlayStyleBadge value={user.playStyle} />
+                    <PositionBadge value={user.position} />
                   </div>
                   <div className="mt-1.5">
                     <RoleBadges roles={user.roles} />
@@ -295,24 +278,6 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                     ),
                   )}
                 </select>
-              </div>
-              <div className="rpl-card mb-4 flex flex-wrap items-center gap-3 p-4 sm:p-5">
-                <label
-                  htmlFor="player-play-style"
-                  className="text-sm font-semibold"
-                >
-                  {t("playStyle")}
-                </label>
-                <PlayStyleSelect
-                  id="player-play-style"
-                  value={normalizePlayStyle(user.playStyle) ?? ""}
-                  disabled={playStyleMutation.isPending}
-                  onChange={(value) => {
-                    setFeedback(null);
-                    playStyleMutation.mutate(value === "" ? null : value);
-                  }}
-                  className="rpl-select w-auto min-w-44 font-bold"
-                />
               </div>
               <form
                 className="rpl-card rpl-card-pad space-y-4"
