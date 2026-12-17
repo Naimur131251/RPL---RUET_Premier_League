@@ -39,6 +39,14 @@ function TeamDetailsContent({ id }: { id: string }) {
 
   const { team, roster, participation, matchHistory, stats } = result.data;
 
+  // Captain pinning/badge: match by captainId. Older server builds
+  // did not send captainId on the public team response, so fall
+  // back to the captain name only when the id is absent.
+  const isCaptainPlayer = (player: (typeof roster)[number]) =>
+    team.captainId
+      ? Boolean(player.id) && player.id === team.captainId
+      : Boolean(team.captainName) && player.name === team.captainName;
+
   return (
     <>
 <BackLink href="/teams" label={t("backToTeams")} />
@@ -104,31 +112,29 @@ function TeamDetailsContent({ id }: { id: string }) {
       >
         {roster.length > 0 ? (
           <Stagger className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-            {sortPlayers(
-              roster,
-              rosterSort,
-              (player) =>
-                Boolean(player.id) && player.id === team.captainId,
-            ).map((player, i) => {
-              const card = (
-                <PlayerCard
-                  player={player}
-                  isCaptain={
-                    Boolean(player.id) && player.id === team.captainId
-                  }
-                  href={player.id ? `/players/${player.id}` : undefined}
-                />
-              );
-              return i < 12 ? (
-                <StaggerItem key={player.id ?? `${player.name}-${i}`} className="h-full">
-                  {card}
-                </StaggerItem>
-              ) : (
-                <div key={player.id ?? `${player.name}-${i}`} className="h-full">
-                  {card}
-                </div>
-              );
-            })}
+            {sortPlayers(roster, rosterSort, isCaptainPlayer).map(
+              (player, i) => {
+                const card = (
+                  <PlayerCard
+                    player={player}
+                    isCaptain={isCaptainPlayer(player)}
+                    href={player.id ? `/players/${player.id}` : undefined}
+                  />
+                );
+                return i < 12 ? (
+                  <StaggerItem
+                    key={player.id ?? `${player.name}-${i}`}
+                    className="h-full"
+                  >
+                    {card}
+                  </StaggerItem>
+                ) : (
+                  <div key={player.id ?? `${player.name}-${i}`} className="h-full">
+                    {card}
+                  </div>
+                );
+              },
+            )}
           </Stagger>
         ) : (
           <EmptyState message={t("emptyRoster")} />
