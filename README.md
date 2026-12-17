@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/icons/icon-512.png" alt="RPL — RUET Premier League logo" width="124" />
+<img src="public/og.png" alt="RPL — RUET Premier League" width="100%" />
 
 # 🏏 RPL — RUET Premier League
 
@@ -62,6 +62,8 @@ A complete cricket tournament experience — from team management and fixtures t
 - Player statistics and leaderboards
 - Team and captains group chats
 - Announcements and push notifications
+- Player cards with captain-first sorting and private payment tracking
+- Live Google Sheet sync of all key data as an always-on backup
 
 The platform supports four user roles, each with a dedicated dashboard and permissions.
 
@@ -152,6 +154,28 @@ Every account is a **Player by default**. Admin, Captain, and Moderator are addi
 </details>
 
 <details>
+<summary><strong>🪪 Player Cards & Payments</strong></summary>
+
+- Card-based squads on public team, captain squad, and My Team pages
+- Captain always first, with a (C) badge and crown
+- Sort players by name, position, category (A–J), or amount paid
+- Captain records how much each player has paid (৳100–৳500 presets or custom)
+- Players can report a payment and request an update; the captain approves or rejects
+- Amounts are private — visible only to the player, their captain, and admins
+
+</details>
+
+<details>
+<summary><strong>📊 Google Sheet Live Sync</strong></summary>
+
+- Players, Teams, Tournaments, Matches, Payments, and Applications sync live to a Google Sheet (one tab each) via an Apps Script webhook
+- New registrations and every key change update the Sheet automatically
+- Admin Settings includes a one-click **"Sync all to Google Sheet"** backfill button
+- An always-up-to-date backup outside the database — no passwords or PINs are ever synced
+
+</details>
+
+<details>
 <summary><strong>💬 Communication & Notifications</strong></summary>
 
 - Private group chat for each team
@@ -173,6 +197,7 @@ Every account is a **Player by default**. Admin, Captain, and Moderator are addi
 - Maximum two active devices: one web device and one phone
 - Device-swap confirmation when the device limit is reached
 - JWT access and refresh token flow
+- Fixed-admin protection — admins marked `isFixedAdmin` in MongoDB can never be demoted or blocked
 
 </details>
 
@@ -185,6 +210,9 @@ Every account is a **Player by default**. Admin, Captain, and Moderator are addi
 - Installable Progressive Web App (PWA)
 - Animated splash screen
 - Offline support
+- Modern glass UI with mobile bottom navigation and Framer Motion animations
+- Link-preview card (`og.png`) when the site URL is shared
+- Installs to the home screen as **RPL**
 
 </details>
 
@@ -201,10 +229,13 @@ flowchart LR
     C -->|"REST API + Socket.io<br/>JWT access / refresh"| S["Express Server<br/>(rpl-server)"]
     S --> DB
     S -->|"Web Push"| U
+    S -->|"Apps Script webhook"| GS["📊 Google Sheet<br/>(Live backup)"]
 
     classDef client fill:#172554,stroke:#60A5FA,color:#fff
     classDef server fill:#4C0519,stroke:#FB7185,color:#fff
     classDef database fill:#422006,stroke:#FBBF24,color:#fff
+    classDef sheet fill:#052e16,stroke:#4ade80,color:#fff
+    class GS sheet
     class C client
     class S server
     class DB database
@@ -220,6 +251,7 @@ flowchart LR
 | Next.js ↔ Express Socket.io | Realtime chat and live updates |
 | Next.js / Express → MongoDB | Shared application data |
 | Express → User | Web Push notifications |
+| Express → Google Sheet | Live data sync via Apps Script webhook |
 
 **Token lifetime:** Access token — 15 minutes · Refresh token — 7 days.
 
@@ -264,7 +296,8 @@ RPL uses phone + PIN login, with Gmail verification during registration.
 | Forms & Validation | Zod |
 | Charts | Recharts |
 | Animation | Framer Motion |
-| Icons | Lucide |
+| i18n | next-intl (Bangla / English) |
+| Icons | [NIconHub](https://www.npmjs.com/package/niconhub) (developer's own npm package) + Lucide fallback |
 | Image Uploads | ImgBB |
 | Email | Nodemailer with Gmail |
 | Database | MongoDB |
@@ -301,7 +334,7 @@ RPL uses phone + PIN login, with Gmail verification during registration.
 |---|---|
 | `/player/*` | Dashboard, profile, stats, team, tournaments, matches, results, standings, chat, notifications |
 | `/captain/*` | Team creation, squad requests, tournament applications, chat |
-| `/admin/*` | Users and roles, team and squad approvals, applications, tournaments, matches, result verification, reports, activity logs |
+| `/admin/*` | Users and roles, team and squad approvals, applications, tournaments, matches, result verification, reports, activity logs, system settings with Google Sheet sync |
 | `/moderator/*` | Assigned matches, live scoring console, results |
 | `/settings` | Theme, language, chat icon, push notifications, account settings |
 
@@ -386,6 +419,7 @@ Create a `.env.local` file in the project root.
 |---|---|
 | `MONGODB_URI` | MongoDB connection string — shared with the server |
 | `MONGODB_DB` | Database name; defaults to `rpl_db` |
+| `BETTER_AUTH_SECRET` | Secret used by Better Auth to sign sessions |
 | `BETTER_AUTH_URL` | Public base URL of the frontend |
 | `GMAIL_USER` | Gmail address used to send verification emails |
 | `GMAIL_APP_PASSWORD` | Gmail App Password |
@@ -425,11 +459,12 @@ messages/
 └── en.json               # English translations
 
 public/
+├── og.png                # Link-preview image (1200×630)
 ├── ...                   # PWA service worker and static assets
 └── icons/                # Application icons
 ```
 
-**Translation coverage:** `bn.json` and `en.json` contain 810 keys each, with full key parity.
+**Translation coverage:** `bn.json` and `en.json` contain 949 keys each, with full key parity.
 
 ---
 
@@ -456,7 +491,7 @@ The frontend is built for deployment on **[Vercel](https://vercel.com/)**.
 3. Deploy the application.
 4. Confirm that the frontend can communicate with MongoDB and the Express API.
 
-The Express server can also be hosted on Vercel, but an always-on host such as **[Render](https://render.com/)** is recommended to keep Socket.io chat reliably realtime.
+The Express server runs on **[Render](https://render.com/)** (always-on host) so Socket.io chat stays reliably realtime, and it syncs key data live to Google Sheets via an Apps Script webhook (`GOOGLE_SHEET_WEBHOOK_URL` + `GOOGLE_SHEET_SECRET` on the server).
 
 ---
 
