@@ -7,16 +7,29 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   cancelSquadRequest,
   createSquadRequest,
+  decidePaymentRequest,
   getCaptainDashboard,
   getSquadRules,
   getTeam,
   listPlayers,
   listSquadRequests,
   removePlayerFromTeam,
+  setMemberPayment,
   type Player,
   type SquadRequest,
   type SquadUser,
+  type TeamDetails,
 } from "@/lib/core-api";
+import PlayerCard, {
+  CategoryChip,
+  PlayStyleBadge,
+  PlayerSortControl,
+  categoryOf,
+  formatTaka,
+  sortPlayers,
+  type PlayerSort,
+} from "@/components/team/PlayerCard";
+import { AmountForm } from "@/components/team/PaymentControls";
 import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import { TableSkeleton } from "@/components/public/LoadingSkeleton";
@@ -53,23 +66,6 @@ import {
  * the shared error mapping.
  */
 const CATEGORY_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
-
-/** A stored category value → its letter, or null (uncategorized). */
-function categoryOf(value: string | null | undefined): string | null {
-  const c = (value ?? "").trim().toUpperCase();
-  return CATEGORY_LETTERS.includes(c) ? c : null;
-}
-
-/** Small gold letter chip shown next to a categorized player's name. */
-function CategoryChip({ value }: { value: string | null | undefined }) {
-  const letter = categoryOf(value);
-  if (!letter) return null;
-  return (
-    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gold-400 text-xs font-black text-navy-950 shadow-[var(--shadow-card)]">
-      {letter}
-    </span>
-  );
-}
 
 export default function CaptainSquadClient() {
   const { t } = useLanguage();
@@ -119,6 +115,14 @@ function SquadManager({ teamId }: { teamId: string }) {
     text: string;
   } | null>(null);
   const [pendingRemove, setPendingRemove] = useState<SquadUser | null>(null);
+  const [rosterSort, setRosterSort] = useState<PlayerSort>("name");
+  const [editingPaymentId, setEditingPaymentId] = useState<string | null>(
+    null,
+  );
+  const [paymentFeedback, setPaymentFeedback] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
 
   const squadQuery = useQuery({
     queryKey: ["team", teamId],
@@ -181,7 +185,81 @@ function SquadManager({ teamId }: { teamId: string }) {
     },
   });
 
+  const paymentMutation = useMutation({
+    mutationFn: ({
+      playerId,
+      amount,
+    }: {
+      playerId: string;
+      amount: number;
+    }) => setMemberPayment(teamId, playerId, amount),
+    // Optimistic: the card shows the new amount at once; rolled back
+    // on error, then the team query refetches the server truth.
+    onMutate: async ({ playerId, amount }) => {
+      await queryClient.cancelQueries({ queryKey: ["team", teamId] });
+      const previous = queryClient.getQueryData<TeamDetails>([
+        "team",
+        teamId,
+      ]);
+      if (previous) {
+        queryClient.setQueryData<TeamDetails>(["team", teamId], {
+          ...previous,
+          squad: previous.squad.map((m) =>
+            m.id === playerId ? { ...m, amountPaid: amount } : m,
+          ),
+        });
+      }
+      return { previous };
+    },
+    onSuccess: () => {
+      setPaymentFeedback({ kind: "ok", text: t("paymentSaved") });
+      setEditingPaymentId(null);
+    },
+    onError: (err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["team", teamId], context.previous);
+      }
+      setPaymentFeedback({ kind: "error", text: errorMessage(t, err) });
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["team", teamId] });
+    },
+  });
+
+  const paymentDecisionMutation = useMutation({
+    mutationFn: ({
+      requestId,
+      decision,
+    }: {
+      requestId: string;
+      decision: "approve" | "reject";
+    }) => decidePaymentRequest(requestId, decision),
+    onSuccess: (_data, { decision }) => {
+      setPaymentFeedback({
+        kind: "ok",
+        text:
+          decision === "approve"
+            ? t("paymentApprovedMsg")
+            : t("paymentRejectedMsg"),
+      });
+      void queryClient.invalidateQueries({ queryKey: ["team", teamId] });
+    },
+    onError: (err) =>
+      setPaymentFeedback({ kind: "error", text: errorMessage(t, err) }),
+  });
+
   const squad = squadQuery.data?.squad ?? [];
+  const captainId = squadQuery.data?.team.captainId ?? null;
+  const isSquadCaptain = (member: SquadUser) =>
+    captainId !== null && member.id === captainId;
+  // Amounts (and the amount sort) only when the server sent an
+  // amount for every member — i.e. this viewer may see them all.
+  const canSeeAmounts =
+    squad.length > 0 &&
+    squad.every((m) => typeof m.amountPaid === "number");
+  const sortedSquad = sortPlayers(squad, rosterSort, isSquadCaptain);
+  const pendingPaymentRequests =
+    squadQuery.data?.pendingPaymentRequests ?? null;
   const allPlayers = playersQuery.data?.players ?? [];
   const pendingRequests = (requestsQuery.data?.requests ?? []).filter(
     (r) => r.status === "pending",
@@ -243,9 +321,10 @@ function SquadManager({ teamId }: { teamId: string }) {
             {(p.name ?? "?").slice(0, 2).toUpperCase()}
           </span>
           <div className="min-w-0">
-            <p className="flex items-center gap-2 font-bold leading-snug">
+            <p className="flex flex-wrap items-center gap-2 font-bold leading-snug">
               <span className="truncate">{p.name}</span>
               <CategoryChip value={p.category} />
+              <PlayStyleBadge value={p.playStyle} />
             </p>
             <p className="text-xs text-muted-foreground">{p.position ?? "—"}</p>
           </div>
@@ -326,53 +405,207 @@ function SquadManager({ teamId }: { teamId: string }) {
   return (
     <>
       <Section title={`${t("roster")} (${squad.length})`} icon="users">
+        {paymentFeedback && (
+          <p
+            className={`mb-3 flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium leading-relaxed ${
+              paymentFeedback.kind === "ok"
+                ? "border-status-green/40 bg-status-green/10 text-status-green"
+                : "border-status-red/40 bg-status-red/10 text-status-red"
+            }`}
+            role="status"
+          >
+            <span className="mt-0.5 shrink-0">
+              <RplIcon
+                name={paymentFeedback.kind === "ok" ? "check" : "alert"}
+                size={16}
+              />
+            </span>
+            <span className="min-w-0">{paymentFeedback.text}</span>
+          </p>
+        )}
         {squadQuery.isPending ? (
           <TableSkeleton rows={4} />
         ) : squad.length ? (
-          <div className="space-y-2">
-            {squad.map((member) => (
-              <div
-                key={member.id}
-                className="rpl-card flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-5"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  {member.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={member.image}
-                      alt={member.name ?? ""}
-                      className="h-11 w-11 shrink-0 rounded-full border-2 border-border object-cover"
-                    />
-                  ) : (
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy-900 text-xs font-black text-gold-400 ring-1 ring-gold-400/30">
-                      {(member.name ?? "?").slice(0, 2).toUpperCase()}
-                    </span>
-                  )}
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-2 font-semibold">
-                      <span className="truncate">{member.name}</span>
-                      <CategoryChip value={member.category} />
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {member.position ?? "—"} · {member.roles.join(", ")}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPendingRemove(member)}
-                  className="rpl-btn rpl-btn-danger px-4"
-                >
-                  <RplIcon name="trash" size={16} />
-                  {t("remove")}
-                </button>
-              </div>
-            ))}
-          </div>
+          <>
+            <div className="mb-3 flex justify-end">
+              <PlayerSortControl
+                id="captain-roster-sort"
+                value={rosterSort}
+                onChange={setRosterSort}
+                showAmountSort={canSeeAmounts}
+              />
+            </div>
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              {sortedSquad.map((member) => (
+                <PlayerCard
+                  key={member.id}
+                  player={member}
+                  isCaptain={isSquadCaptain(member)}
+                  subtitle={`${member.position ?? "—"} · ${member.roles.join(", ")}`}
+                  amountPaid={
+                    typeof member.amountPaid === "number"
+                      ? member.amountPaid
+                      : undefined
+                  }
+                  actions={
+                    <>
+                      {typeof member.amountPaid === "number" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPaymentFeedback(null);
+                            setEditingPaymentId(
+                              editingPaymentId === member.id
+                                ? null
+                                : member.id,
+                            );
+                          }}
+                          aria-expanded={editingPaymentId === member.id}
+                          className="rpl-btn rpl-btn-outline px-4"
+                        >
+                          <RplIcon name="pencil" size={16} />
+                          {t("editAmount")}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setPendingRemove(member)}
+                        className="rpl-btn rpl-btn-danger px-4"
+                      >
+                        <RplIcon name="trash" size={16} />
+                        {t("remove")}
+                      </button>
+                    </>
+                  }
+                  footer={
+                    editingPaymentId === member.id &&
+                    typeof member.amountPaid === "number" ? (
+                      <div className="rounded-2xl border border-border bg-muted/40 p-4">
+                        <AmountForm
+                          key={member.id}
+                          idPrefix={`payment-${member.id}`}
+                          initialAmount={member.amountPaid}
+                          submitLabel={t("save")}
+                          busy={paymentMutation.isPending}
+                          onSubmit={(amount) => {
+                            setPaymentFeedback(null);
+                            paymentMutation.mutate({
+                              playerId: member.id,
+                              amount,
+                            });
+                          }}
+                          onCancel={() => setEditingPaymentId(null)}
+                        />
+                      </div>
+                    ) : undefined
+                  }
+                />
+              ))}
+            </div>
+          </>
         ) : (
           <EmptyState message={t("emptyRoster")} />
         )}
       </Section>
+
+      {pendingPaymentRequests !== null && (
+        <Section
+          title={`${t("paymentRequestsTitle")} (${pendingPaymentRequests.length})`}
+          icon="inbox"
+        >
+          {pendingPaymentRequests.length ? (
+            <div className="space-y-2">
+              {pendingPaymentRequests.map((request) => {
+                const busy =
+                  paymentDecisionMutation.isPending &&
+                  paymentDecisionMutation.variables?.requestId ===
+                    request.id;
+                return (
+                  <div
+                    key={request.id}
+                    className="rpl-card flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-5"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      {request.playerImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={request.playerImage}
+                          alt={request.playerName ?? ""}
+                          className="h-11 w-11 shrink-0 rounded-full border-2 border-border object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy-900 text-xs font-black text-gold-400 ring-1 ring-gold-400/30">
+                          {(request.playerName ?? "?")
+                            .slice(0, 2)
+                            .toUpperCase()}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="flex flex-wrap items-center gap-2 font-semibold">
+                          <span className="truncate">
+                            {request.playerName ?? "—"}
+                          </span>
+                          <CategoryChip value={request.category} />
+                          <PlayStyleBadge value={request.playStyle} />
+                        </p>
+                        <p className="text-xs tabular-nums text-muted-foreground">
+                          {t("requestedAmount")}:{" "}
+                          <span className="font-bold text-foreground">
+                            {formatTaka(request.amount)}
+                          </span>
+                          {typeof request.currentAmountPaid === "number" && (
+                            <>
+                              {" · "}
+                              {t("currentAmount")}:{" "}
+                              {request.currentAmountPaid > 0
+                                ? formatTaka(request.currentAmountPaid)
+                                : t("amountNotSet")}
+                            </>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          setPaymentFeedback(null);
+                          paymentDecisionMutation.mutate({
+                            requestId: request.id,
+                            decision: "approve",
+                          });
+                        }}
+                        className="rpl-btn rpl-btn-primary px-4"
+                      >
+                        <RplIcon name="check" size={16} />
+                        {t("approve")}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          setPaymentFeedback(null);
+                          paymentDecisionMutation.mutate({
+                            requestId: request.id,
+                            decision: "reject",
+                          });
+                        }}
+                        className="rpl-btn rpl-btn-outline px-4 hover:border-status-red/60 hover:text-status-red"
+                      >
+                        <RplIcon name="close" size={16} />
+                        {t("reject")}
+                      </button>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState message={t("paymentRequestsEmpty")} />
+          )}
+        </Section>
+      )}
 
       <Section
         title={`${t("pendingRequestsTitle")} (${pendingRequests.length})`}
@@ -576,9 +809,10 @@ function PendingRequestRow({
           </span>
         )}
         <div className="min-w-0">
-          <p className="flex items-center gap-2 font-semibold">
+          <p className="flex flex-wrap items-center gap-2 font-semibold">
             <span className="truncate">{player?.name ?? "—"}</span>
             <CategoryChip value={player?.category} />
+            <PlayStyleBadge value={player?.playStyle} />
           </p>
           <p className="text-xs text-muted-foreground">
             {player?.position ?? "—"}

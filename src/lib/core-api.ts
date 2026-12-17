@@ -1,5 +1,6 @@
 import { authFetch } from "./api";
 import type {
+  PlayStyle,
   PublicAnnouncement,
   PublicMatch,
   PublicTournament,
@@ -7,6 +8,8 @@ import type {
   TeamBrief,
   VerifiedResult,
 } from "./public-api";
+
+export type { PlayStyle };
 
 /**
  * Phase 6 core API client — typed helpers for the authenticated
@@ -49,10 +52,22 @@ export interface SquadUser {
   name: string | null;
   image: string | null;
   position: string | null;
+  nickname?: string | null;
+  battingStyle?: string | null;
+  bowlingStyle?: string | null;
+  jerseyNumber?: number | string | null;
+  /** Pack 19: public playing style, null when unset. */
+  playStyle?: PlayStyle | null;
   /** Category Pick letter ("A"–"J") or null when uncategorized. */
   category: string | null;
   roles: string[];
   status: string;
+  /**
+   * Pack 19 — amount given to the captain. Present ONLY when the
+   * viewer is an admin, this team's captain, or the member
+   * themself; omitted entirely otherwise (never render when absent).
+   */
+  amountPaid?: number;
   /** Present only when the requester is an admin. */
   email?: string | null;
   /** Present only when the requester is an admin. */
@@ -64,6 +79,37 @@ export interface TeamDetails {
   squad: SquadUser[];
   captain: SquadUser | null;
   membershipHistoryCount: number;
+  /** Pack 19: the viewer's own payment — team members only. */
+  myPayment?: MyPayment;
+  /** Pack 19: pending payment requests — captain/admin only. */
+  pendingPaymentRequests?: PaymentRequest[];
+  pendingPaymentRequestCount?: number;
+}
+
+/** Pack 19: a member's own payment state on their team. */
+export interface MyPayment {
+  amountPaid: number;
+  pendingRequest: {
+    id: string;
+    amount: number;
+    createdAt: string | null;
+  } | null;
+}
+
+/** Pack 19: a player's "I have paid" request awaiting the captain. */
+export interface PaymentRequest {
+  id: string;
+  teamId: string | null;
+  playerId: string | null;
+  playerName: string | null;
+  playerImage: string | null;
+  category: string | null;
+  playStyle: PlayStyle | null;
+  amount: number;
+  /** Amount currently recorded for the player (captain/admin views). */
+  currentAmountPaid?: number;
+  status: string;
+  createdAt: string | null;
 }
 
 export interface Membership {
@@ -82,6 +128,12 @@ export interface Player {
   name: string | null;
   image: string | null;
   position: string | null;
+  nickname?: string | null;
+  battingStyle?: string | null;
+  bowlingStyle?: string | null;
+  jerseyNumber?: number | string | null;
+  /** Pack 19: public playing style, null when unset. */
+  playStyle?: PlayStyle | null;
   /** Category Pick letter ("A"–"J") or null when uncategorized. */
   category: string | null;
   roles: string[];
@@ -561,4 +613,76 @@ export function getCaptainDashboard(): Promise<CaptainDashboard> {
 
 export function getPlayerDashboard(): Promise<PlayerDashboard> {
   return request("/player/dashboard");
+}
+
+// --- Pack 19: playStyle + team payments --------------------------------------
+//
+// A player sets their own playStyle through PATCH /profile (NOT
+// Better Auth, which has no such field); an admin sets anyone's via
+// PATCH /admin/users/:id (lib/admin-api). Team payments: the captain
+// records how much each member gave him; a member can ask the
+// captain to record an amount (payment request) and the captain
+// approves/rejects it. Amounts are whole taka, 0..100000, and are
+// visible only to an admin, the team's captain, or the player
+// themself — the server omits amountPaid for everyone else.
+
+/** Set (or clear, with null) your own playStyle. */
+export function updateMyPlayStyle(
+  playStyle: PlayStyle | null,
+): Promise<{ user: { id: string; playStyle: PlayStyle | null } }> {
+  return request("/profile", {
+    method: "PATCH",
+    body: JSON.stringify({ playStyle }),
+  });
+}
+
+/** Captain/admin: record a member's paid amount. */
+export function setMemberPayment(
+  teamId: string,
+  playerId: string,
+  amount: number,
+): Promise<{
+  payment: {
+    teamId: string;
+    playerId: string;
+    amountPaid: number;
+    updatedAt: string | null;
+  };
+}> {
+  return request(
+    `/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(playerId)}/payment`,
+    { method: "PATCH", body: JSON.stringify({ amount }) },
+  );
+}
+
+/**
+ * Member: ask the captain to record an amount as paid.
+ * 409 PAYMENT_REQUEST_PENDING when one is already waiting.
+ */
+export function createPaymentRequest(
+  teamId: string,
+  amount: number,
+): Promise<{ request: PaymentRequest }> {
+  return request(`/teams/${encodeURIComponent(teamId)}/payment-requests`, {
+    method: "POST",
+    body: JSON.stringify({ amount }),
+  });
+}
+
+/** Captain/admin: the team's pending payment requests. */
+export function listPaymentRequests(
+  teamId: string,
+): Promise<{ paymentRequests: PaymentRequest[] }> {
+  return request(`/teams/${encodeURIComponent(teamId)}/payment-requests`);
+}
+
+/** Captain/admin: approve (records the amount) or reject a request. */
+export function decidePaymentRequest(
+  requestId: string,
+  decision: "approve" | "reject",
+): Promise<{ request: PaymentRequest; amountPaid: number }> {
+  return request(
+    `/payment-requests/${encodeURIComponent(requestId)}/${decision}`,
+    { method: "POST", body: JSON.stringify({}) },
+  );
 }

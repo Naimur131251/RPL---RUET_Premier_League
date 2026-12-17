@@ -1,15 +1,28 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import RplIcon from "@/components/icons/RplIcon";
 import { overlayFade, popIn } from "@/components/motion/motion";
-import { getPlayerDashboard, getTeam } from "@/lib/core-api";
+import {
+  createPaymentRequest,
+  getPlayerDashboard,
+  getTeam,
+  type PlayStyle,
+} from "@/lib/core-api";
 import { StatusBadge } from "@/components/public/TournamentCard";
 import { EmptyState } from "@/components/public/EmptyState";
 import { useLanguage } from "@/components/language/LanguageProvider";
-import { PageTitle, QueryState } from "../shared";
+import { PageTitle, QueryState, errorMessage } from "../shared";
+import PlayerCard, {
+  PLAY_STYLE_LABEL_KEYS,
+  PlayerSortControl,
+  normalizePlayStyle,
+  sortPlayers,
+  type PlayerSort,
+} from "@/components/team/PlayerCard";
+import { AmountForm } from "@/components/team/PaymentControls";
 
 type SquadMember = {
   id: string;
@@ -21,7 +34,10 @@ type SquadMember = {
   bowlingStyle?: string | null;
   jerseyNumber?: number | string | null;
   category?: string | null;
+  playStyle?: PlayStyle | null;
   phoneNumber?: string | null;
+  /** Present only for admin/captain/the member themself (Pack 19). */
+  amountPaid?: number;
   roles: string[];
 };
 
@@ -33,6 +49,12 @@ export default function PlayerTeamClient() {
   const [selectedMember, setSelectedMember] = useState<SquadMember | null>(
     null,
   );
+  const [rosterSort, setRosterSort] = useState<PlayerSort>("name");
+  const [paymentFeedback, setPaymentFeedback] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+  const queryClient = useQueryClient();
 
   const dashboard = useQuery({
     queryKey: ["player-dashboard"],
@@ -80,21 +102,36 @@ export default function PlayerTeamClient() {
     });
   }, [squad, searchQuery, positionFilter]);
 
-  const captains = useMemo(
-    () =>
-      filteredSquad.filter((m) =>
-        (m.roles ?? []).some((r) => r.toLowerCase() === "captain"),
-      ),
-    [filteredSquad],
+  const isCaptainMember = (m: SquadMember) =>
+    (m.roles ?? []).some((r) => r.toLowerCase() === "captain");
+  // Captain always first; the amount sort is offered only when the
+  // server sent an amount for EVERY member (a normal player only
+  // ever receives their own, so it stays hidden for them).
+  const canSeeAllAmounts =
+    squad.length > 0 &&
+    squad.every((m) => typeof m.amountPaid === "number");
+  const sortedSquad = useMemo(
+    () => sortPlayers(filteredSquad, rosterSort, isCaptainMember),
+    [filteredSquad, rosterSort],
   );
+  const sortedCaptains = sortedSquad.filter(isCaptainMember);
+  const sortedRegular = sortedSquad.filter((m) => !isCaptainMember(m));
 
-  const regularPlayers = useMemo(
-    () =>
-      filteredSquad.filter(
-        (m) => !(m.roles ?? []).some((r) => r.toLowerCase() === "captain"),
-      ),
-    [filteredSquad],
-  );
+  const myPayment = teamQuery.data?.myPayment ?? null;
+  const paymentRequestMutation = useMutation({
+    mutationFn: (amount: number) =>
+      createPaymentRequest(teamId as string, amount),
+    onSuccess: () => {
+      setPaymentFeedback({ kind: "ok", text: t("paymentRequestSent") });
+      void queryClient.invalidateQueries({ queryKey: ["team", teamId] });
+    },
+    onError: (err) => {
+      // A 409 means a request is already pending — refetch so the
+      // pending state (and hidden form) shows instead of an error loop.
+      setPaymentFeedback({ kind: "error", text: errorMessage(t, err) });
+      void queryClient.invalidateQueries({ queryKey: ["team", teamId] });
+    },
+  });
 
   // Modal: Escape closes (same handler as overlay/close button).
   useEffect(() => {
@@ -107,78 +144,19 @@ export default function PlayerTeamClient() {
   }, [selectedMember]);
 
   function renderMemberCard(member: SquadMember) {
-    const isCaptain = (member.roles ?? []).some(
-      (r) => r.toLowerCase() === "captain",
-    );
-
     return (
-      <button
+      <PlayerCard
         key={member.id}
-        type="button"
+        player={member}
+        isCaptain={isCaptainMember(member)}
+        subtitle={`${member.position ?? "Player"} · ${(member.roles ?? []).join(", ")}`}
+        amountPaid={
+          typeof member.amountPaid === "number"
+            ? member.amountPaid
+            : undefined
+        }
         onClick={() => setSelectedMember(member)}
-        className={`rpl-card rpl-card-hover group relative flex min-h-[5.5rem] w-full items-center gap-4 overflow-hidden p-4 text-left ${
-          isCaptain ? "border-gold-400/60 bg-linear-to-r from-gold-400/10 via-card to-card" : ""
-        }`}
-      >
-        {/* Left Vertical Accent Strip */}
-        <span
-          className={`absolute top-0 bottom-0 left-0 w-1 ${
-            isCaptain
-              ? "bg-gold-400"
-              : "bg-crimson-600/70 group-hover:bg-crimson-500"
-          }`}
-        />
-
-        {/* Avatar */}
-        <div className="relative shrink-0 pl-1">
-          {member.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={member.image}
-              alt={member.name ?? ""}
-              className="h-14 w-14 rounded-2xl border-2 border-border object-cover"
-            />
-          ) : (
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-navy-900 text-base font-black text-gold-400 ring-1 ring-gold-400/30">
-              {(member.name ?? "?").slice(0, 2).toUpperCase()}
-            </span>
-          )}
-          {isCaptain && (
-            <span
-              title={t("captain")}
-              className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gold-400 text-navy-950 shadow"
-            >
-              <RplIcon name="crown" size={12} />
-            </span>
-          )}
-        </div>
-
-        {/* Info */}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-base font-bold leading-snug text-foreground transition-colors group-hover:text-crimson-500">
-              {member.name}
-            </p>
-          </div>
-          <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground">
-            {member.position ?? "Player"}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {(member.roles ?? []).map((role) => (
-              <span
-                key={role}
-                className={`rpl-badge ${
-                  role.toLowerCase() === "captain"
-                    ? "bg-gold-400 text-navy-950"
-                    : "rpl-badge-muted"
-                }`}
-              >
-                {role}
-              </span>
-            ))}
-          </div>
-        </div>
-      </button>
+      />
     );
   }
 
@@ -274,6 +252,69 @@ export default function PlayerTeamClient() {
               </div>
             </section>
 
+            {/* My payment (Pack 19): own amount + request form.
+                Rendered only when the server sent myPayment (members). */}
+            {myPayment && (
+              <section className="rpl-card p-5 sm:p-6">
+                <h3 className="flex items-center gap-2 text-base font-extrabold text-foreground">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gold-400/15 text-[#b45309] dark:text-gold-400">
+                    <RplIcon name="checkCheck" size={18} />
+                  </span>
+                  {t("myPaymentTitle")}
+                </h3>
+                <p className="mt-3 text-lg font-black tabular-nums text-foreground">
+                  {t("myPaymentGiven").replace(
+                    "{amount}",
+                    String(myPayment.amountPaid),
+                  )}
+                </p>
+                {paymentFeedback && (
+                  <p
+                    className={`mt-3 flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium leading-relaxed ${
+                      paymentFeedback.kind === "ok"
+                        ? "border-status-green/40 bg-status-green/10 text-status-green"
+                        : "border-status-red/40 bg-status-red/10 text-status-red"
+                    }`}
+                    role="status"
+                  >
+                    <span className="mt-0.5 shrink-0">
+                      <RplIcon
+                        name={
+                          paymentFeedback.kind === "ok" ? "check" : "alert"
+                        }
+                        size={16}
+                      />
+                    </span>
+                    <span className="min-w-0">{paymentFeedback.text}</span>
+                  </p>
+                )}
+                {myPayment.pendingRequest ? (
+                  <p className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-gold-400/50 bg-gold-400/10 px-4 text-sm font-bold tabular-nums text-[#b45309] dark:text-gold-400">
+                    <RplIcon name="timer" size={16} />
+                    {t("myPaymentPending").replace(
+                      "{amount}",
+                      String(myPayment.pendingRequest.amount),
+                    )}
+                  </p>
+                ) : (
+                  <div className="mt-4">
+                    <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
+                      {t("paymentRequestHint")}
+                    </p>
+                    <AmountForm
+                      idPrefix="my-payment"
+                      submitLabel={t("paymentRequestButton")}
+                      busy={paymentRequestMutation.isPending}
+                      onSubmit={(amount) => {
+                        setPaymentFeedback(null);
+                        paymentRequestMutation.mutate(amount);
+                      }}
+                    />
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* Squad Controls & List */}
             <section className="space-y-4">
               {/* Top Toolbar: Search + View Mode Toggle */}
@@ -301,6 +342,15 @@ export default function PlayerTeamClient() {
                   )}
                 </div>
 
+                {squad.length > 1 && (
+                  <PlayerSortControl
+                    id="my-team-sort"
+                    value={rosterSort}
+                    onChange={setRosterSort}
+                    showAmountSort={canSeeAllAmounts}
+                  />
+                )}
+
                 {/* Grid vs Grouped Toggle */}
                 {squad.length > 0 && (
                   <div className="inline-flex self-start rounded-full border border-border bg-muted/60 p-1 text-xs sm:self-auto">
@@ -310,7 +360,7 @@ export default function PlayerTeamClient() {
                       aria-pressed={viewMode === "grid"}
                       className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-semibold transition ${
                         viewMode === "grid"
-                          ? "bg-crimson-600 text-white shadow-[var(--shadow-card)]"
+                          ? "bg-crimson-600 text-white shadow-(--shadow-card)"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -323,7 +373,7 @@ export default function PlayerTeamClient() {
                       aria-pressed={viewMode === "grouped"}
                       className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-semibold transition ${
                         viewMode === "grouped"
-                          ? "bg-crimson-600 text-white shadow-[var(--shadow-card)]"
+                          ? "bg-crimson-600 text-white shadow-(--shadow-card)"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -392,34 +442,34 @@ export default function PlayerTeamClient() {
                 </div>
               ) : viewMode === "grid" ? (
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                  {filteredSquad.map(renderMemberCard)}
+                  {sortedSquad.map(renderMemberCard)}
                 </div>
               ) : (
                 <div className="space-y-6">
-                  {captains.length > 0 && (
+                  {sortedCaptains.length > 0 && (
                     <div className="space-y-3">
                       <h3 className="flex items-center gap-2 text-sm font-bold text-navy-950 dark:text-gold-400">
                         <RplIcon name="crown" size={16} />
                         <span>
-                          {t("captain")} ({captains.length})
+                          {t("captain")} ({sortedCaptains.length})
                         </span>
                       </h3>
                       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                        {captains.map(renderMemberCard)}
+                        {sortedCaptains.map(renderMemberCard)}
                       </div>
                     </div>
                   )}
 
-                  {regularPlayers.length > 0 && (
+                  {sortedRegular.length > 0 && (
                     <div className="space-y-3">
                       <h3 className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
                         <span className="text-crimson-500">
                           <RplIcon name="user" size={18} />
                         </span>
-                        <span>{t("players")} ({regularPlayers.length})</span>
+                        <span>{t("players")} ({sortedRegular.length})</span>
                       </h3>
                       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                        {regularPlayers.map(renderMemberCard)}
+                        {sortedRegular.map(renderMemberCard)}
                       </div>
                     </div>
                   )}
@@ -519,6 +569,20 @@ export default function PlayerTeamClient() {
                     <span className="rpl-badge rpl-badge-gold">
                       {selectedMember.category ?? "—"}
                     </span>
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-border bg-muted/40 p-3">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                    <span className="text-crimson-500 dark:text-gold-400"><RplIcon name="zap" size={16} /></span>
+                    {t("playStyle")}
+                  </p>
+                  <p className="mt-1 text-xs font-bold text-foreground">
+                    {(() => {
+                      const style = normalizePlayStyle(
+                        selectedMember.playStyle,
+                      );
+                      return style ? t(PLAY_STYLE_LABEL_KEYS[style]) : "—";
+                    })()}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-border bg-muted/40 p-3">

@@ -70,6 +70,11 @@ const TYPE_ICONS: Record<string, RplIconName> = {
   team_decision: "shield",
   squad_request_submitted: "users",
   squad_request_decision: "users",
+  // Pack 19 — team payment status.
+  payment_updated: "check",
+  payment_request: "inbox",
+  payment_approved: "checkCheck",
+  payment_rejected: "alert",
 };
 
 const TYPE_TITLE_KEYS: Record<string, MessageKey> = {
@@ -90,6 +95,10 @@ const TYPE_TITLE_KEYS: Record<string, MessageKey> = {
   team_decision: "notifTeamDecisionTitle",
   squad_request_submitted: "notifSquadRequestSubmittedTitle",
   squad_request_decision: "notifSquadRequestDecisionTitle",
+  payment_updated: "notifPaymentUpdatedTitle",
+  payment_request: "notifPaymentRequestTitle",
+  payment_approved: "notifPaymentApprovedTitle",
+  payment_rejected: "notifPaymentRejectedTitle",
 };
 
 const TYPE_BODY_KEYS: Record<string, MessageKey> = {
@@ -110,6 +119,10 @@ const TYPE_BODY_KEYS: Record<string, MessageKey> = {
   team_decision: "notifTeamDecisionBody",
   squad_request_submitted: "notifSquadRequestSubmittedBody",
   squad_request_decision: "notifSquadRequestDecisionBody",
+  payment_updated: "notifPaymentUpdatedBody",
+  payment_request: "notifPaymentRequestBody",
+  payment_approved: "notifPaymentApprovedBody",
+  payment_rejected: "notifPaymentRejectedBody",
 };
 
 /** Enum values that must be localized before template substitution. */
@@ -294,10 +307,10 @@ export default function NotificationList() {
                   delay: Math.min(itemIndex, 8) * 0.03,
                   ease: EASE_OUT,
                 }}
-                className={`flex items-start gap-3 rounded-[20px] border shadow-[var(--shadow-card)] transition-colors ${
+                className={`flex items-start gap-3 rounded-[20px] border shadow-(--shadow-card) transition-colors ${
                   n.isRead
                     ? "border-border bg-card"
-                    : "border-gold-400/60 bg-gold-400/[0.06]"
+                    : "border-gold-400/60 bg-gold-400/6"
                 } ${n.link ? "hover:border-gold-400/70 hover:bg-muted/50" : ""}`}
               >
                 <button
@@ -330,7 +343,7 @@ export default function NotificationList() {
                       />
                     )}
                   </span>
-                  <span className="mt-1 block break-words text-sm leading-relaxed text-muted-foreground">
+                  <span className="mt-1 block wrap-break-word text-sm leading-relaxed text-muted-foreground">
                     {body}
                   </span>
                   <span className="mt-1.5 block text-xs tabular-nums text-muted-foreground">

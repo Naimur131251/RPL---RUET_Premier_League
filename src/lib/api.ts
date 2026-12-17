@@ -21,6 +21,8 @@ export interface ApiUser {
   phoneNumber: string | null;
   roles: string[];
   teamId: string | null;
+  /** Pack 19: own playing style, null when unset. */
+  playStyle?: "all_rounder" | "batter" | "bowler" | "wicket_keeper" | null;
 }
 
 export interface ApiMe extends ApiUser {

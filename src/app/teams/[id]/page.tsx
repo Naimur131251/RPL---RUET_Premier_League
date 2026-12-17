@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, use } from "react";
+import { Suspense, use, useState } from "react";
 import Link from "next/link";
 import RplIcon from "@/components/icons/RplIcon";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
@@ -16,10 +16,16 @@ import {
   SectionShell,
 } from "@/components/public/PublicResultNotice";
 import { fetchTeam } from "@/lib/public-api";
+import PlayerCard, {
+  PlayerSortControl,
+  sortPlayers,
+  type PlayerSort,
+} from "@/components/team/PlayerCard";
 import { useLanguage } from "@/components/language/LanguageProvider";
 
 function TeamDetailsContent({ id }: { id: string }) {
   const { t } = useLanguage();
+  const [rosterSort, setRosterSort] = useState<PlayerSort>("name");
   const { data: result, isPending } = useQuery({
     queryKey: ["public", "team", id],
     queryFn: () => fetchTeam(id),
@@ -53,7 +59,7 @@ function TeamDetailsContent({ id }: { id: string }) {
         )}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="rpl-title break-words">{team.name}</h1>
+            <h1 className="rpl-title wrap-break-word">{team.name}</h1>
             <StatusBadge status={team.status} />
           </div>
           {team.captainName && (
@@ -84,50 +90,39 @@ function TeamDetailsContent({ id }: { id: string }) {
         </div>
       </Reveal>
 
-      <SectionShell title={`${t("roster")} (${roster.length})`}>
+      <SectionShell
+        title={`${t("roster")} (${roster.length})`}
+        action={
+          roster.length > 1 ? (
+            <PlayerSortControl
+              id="public-roster-sort"
+              value={rosterSort}
+              onChange={setRosterSort}
+            />
+          ) : undefined
+        }
+      >
         {roster.length > 0 ? (
           <Stagger className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-            {roster.map((player, i) => {
-              const isCaptain =
-                Boolean(player.id) && player.id === team.captainId;
-              const inner = (
-                <>
-                  {player.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={player.image}
-                      alt={player.name ?? ""}
-                      className="h-11 w-11 shrink-0 rounded-full border border-border object-cover"
-                    />
-                  ) : (
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy-900 text-xs font-extrabold text-gold-400 ring-1 ring-navy-700">
-                      {(player.name ?? "?").slice(0, 2).toUpperCase()}
-                    </span>
-                  )}
-                  <span>
-                    <span className="flex flex-wrap items-center gap-2 font-bold">
-                      <span className="min-w-0 break-words">{player.name}</span>
-                      {isCaptain && <CaptainBadge />}
-                    </span>
-                    {player.position && (
-                      <span className="block text-xs text-muted-foreground">
-                        {t("position")}: {player.position}
-                      </span>
-                    )}
-                  </span>
-                </>
-              );
-              const cardClass =
-                "rpl-card flex h-full min-h-11 items-center gap-3 p-4";
-              const card = player.id ? (
-                <Link
-                  href={`/players/${player.id}`}
-                  className={`${cardClass} rpl-card-hover`}
-                >
-                  {inner}
-                </Link>
-              ) : (
-                <div className={cardClass}>{inner}</div>
+            {sortPlayers(
+              roster,
+              rosterSort,
+              (player) =>
+                Boolean(player.id) && player.id === team.captainId,
+            ).map((player, i) => {
+              const card = (
+                <PlayerCard
+                  player={player}
+                  isCaptain={
+                    Boolean(player.id) && player.id === team.captainId
+                  }
+                  subtitle={
+                    player.position
+                      ? `${t("position")}: ${player.position}`
+                      : null
+                  }
+                  href={player.id ? `/players/${player.id}` : undefined}
+                />
               );
               return i < 12 ? (
                 <StaggerItem key={player.id ?? `${player.name}-${i}`} className="h-full">
@@ -154,7 +149,7 @@ function TeamDetailsContent({ id }: { id: string }) {
                 href={`/tournaments/${p.tournamentId}`}
                 className="rpl-card rpl-card-hover flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5"
               >
-                <span className="min-w-0 font-bold break-words">{p.tournamentName ?? "—"}</span>
+                <span className="min-w-0 font-bold wrap-break-word">{p.tournamentName ?? "—"}</span>
                 <StatusBadge status={p.tournamentStatus} />
               </Link>
             ))}

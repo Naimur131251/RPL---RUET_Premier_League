@@ -172,7 +172,7 @@ export default function PublicHeader() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden rounded-2xl border border-chrome-border bg-chrome text-chrome-foreground shadow-(--shadow-pop)"
+            className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden rounded-2xl border border-chrome-border bg-chrome text-chrome-foreground shadow-[var(--shadow-pop)]"
           >
             {/* ইউজার ইনফো হেডার */}
             <div className="flex items-center gap-3 border-b border-chrome-border px-4 py-3.5">
@@ -272,7 +272,7 @@ export default function PublicHeader() {
       {/* Glass blur is ALSO in Tailwind classes (not only .rpl-glass in
           globals.css): a stale globals.css deploy must not be able to
           kill the header blur again (Pack 18 live check). */}
-      <header className="rpl-glass bg-chrome/90 backdrop-blur-[26px] backdrop-saturate-170 sticky top-0 z-40 border-b border-chrome-border text-chrome-foreground">
+      <header className="rpl-glass bg-chrome/90 backdrop-blur-[26px] backdrop-saturate-[170%] sticky top-0 z-40 border-b border-chrome-border text-chrome-foreground">
         <div className="rpl-accent-rule" aria-hidden />
         <div className="rpl-container flex h-16 items-center gap-2 sm:gap-3">
           <button
@@ -310,12 +310,12 @@ export default function PublicHeader() {
                     <motion.span
                       layoutId="rpl-public-nav-underline"
                       transition={springIndicator}
-                      className="absolute inset-x-2 bottom-1.5 h-0.75 rounded-full bg-linear-to-r from-crimson-600 to-gold-500 dark:to-gold-400 2xl:inset-x-3"
+                      className="absolute inset-x-2 bottom-1.5 h-[3px] rounded-full bg-gradient-to-r from-crimson-600 to-gold-500 dark:to-gold-400 2xl:inset-x-3"
                       aria-hidden
                     />
                   ) : (
                     <span
-                      className="absolute inset-x-2 bottom-1.5 h-0.75 origin-left scale-x-0 rounded-full bg-crimson-600/35 transition-transform duration-200 group-hover:scale-x-100 dark:bg-gold-400/40 2xl:inset-x-3"
+                      className="absolute inset-x-2 bottom-1.5 h-[3px] origin-left scale-x-0 rounded-full bg-crimson-600/35 transition-transform duration-200 group-hover:scale-x-100 dark:bg-gold-400/40 2xl:inset-x-3"
                       aria-hidden
                     />
                   )}
@@ -376,7 +376,7 @@ export default function PublicHeader() {
 
       {/* Mobile / tablet bottom navigation (<1280px) */}
       <nav
-        className="rpl-bottom-nav rpl-glass bg-chrome/90 backdrop-blur-[26px] backdrop-saturate-170 grid grid-cols-5 xl:hidden"
+        className="rpl-bottom-nav rpl-glass bg-chrome/90 backdrop-blur-[26px] backdrop-saturate-[170%] grid grid-cols-5 xl:hidden"
         aria-label="Public"
       >
         {bottomLinks.map((link) => {
@@ -458,7 +458,7 @@ export default function PublicHeader() {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="absolute inset-y-0 left-0 flex w-[86vw] max-w-sm flex-col border-r border-chrome-border bg-chrome text-chrome-foreground shadow-(--shadow-pop)"
+              className="absolute inset-y-0 left-0 flex w-[86vw] max-w-sm flex-col border-r border-chrome-border bg-chrome text-chrome-foreground shadow-[var(--shadow-pop)]"
             >
               <div className="rpl-accent-rule shrink-0" aria-hidden />
               <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">

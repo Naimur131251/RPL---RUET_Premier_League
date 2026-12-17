@@ -18,6 +18,8 @@ import {
 } from "@/components/language/LanguageProvider";
 import { uploadImage } from "@/lib/upload";
 import { registerStep2Schema } from "@/lib/validations/auth";
+import { updateMyPlayStyle, type PlayStyle } from "@/lib/core-api";
+import { PlayStyleSelect } from "@/components/team/PlayerCard";
 
 const POSITION_OPTIONS = [
   { value: "Batsman", label: "Batsman", bn: "ব্যাটসম্যান" },
@@ -60,6 +62,7 @@ export default function CompleteProfilePage() {
   const [battingStyle, setBattingStyle] = useState("");
   const [bowlingStyle, setBowlingStyle] = useState("");
   const [position, setPosition] = useState("");
+  const [playStyle, setPlayStyle] = useState<PlayStyle | "">("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -137,6 +140,16 @@ export default function CompleteProfilePage() {
       if (!response.ok) {
         setError(body.error ?? t("profileSaveFailed"));
         return false;
+      }
+      // Pack 19 play style: the user is signed in by now (PIN sign-in
+      // precedes this page), so it saves via PATCH /profile.
+      if (playStyle !== "") {
+        try {
+          await updateMyPlayStyle(playStyle);
+        } catch {
+          setError(t("profileSaveFailed"));
+          return false;
+        }
       }
       return true;
     } catch {
@@ -363,7 +376,7 @@ export default function CompleteProfilePage() {
                             <img
                               src={image}
                               alt="Profile preview"
-                              className="h-16 w-16 shrink-0 rounded-2xl border-2 border-gold-400/40 object-cover shadow-[var(--shadow-card)]"
+                              className="h-16 w-16 shrink-0 rounded-2xl border-2 border-gold-400/40 object-cover shadow-(--shadow-card)"
                             />
                             <div className="min-w-0 flex-1">
                               <p className="flex items-center gap-1.5 truncate text-xs font-medium text-status-green">
@@ -435,7 +448,7 @@ export default function CompleteProfilePage() {
                         return (
                           <label
                             key={opt.value}
-                            className={`flex min-h-[4.5rem] cursor-pointer items-center rounded-2xl border p-3.5 transition focus-within:ring-4 focus-within:ring-crimson-500/15 ${
+                            className={`flex min-h-18 cursor-pointer items-center rounded-2xl border p-3.5 transition focus-within:ring-4 focus-within:ring-crimson-500/15 ${
                               isSelected
                                 ? "border-crimson-500 bg-crimson-600/10 ring-1 ring-crimson-500"
                                 : "border-border bg-card hover:border-crimson-500/40"
@@ -477,6 +490,18 @@ export default function CompleteProfilePage() {
                         );
                       })}
                     </div>
+                  </div>
+
+                  {/* Play Style (Pack 19) */}
+                  <div>
+                    <label htmlFor="cp-play-style" className={labelClass}>
+                      {t("playStyle")}
+                    </label>
+                    <PlayStyleSelect
+                      id="cp-play-style"
+                      value={playStyle}
+                      onChange={setPlayStyle}
+                    />
                   </div>
 
                   {/* Nickname & Jersey Number */}

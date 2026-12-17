@@ -89,6 +89,11 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   ALREADY_REQUESTED: "errAlreadyRequested",
   REQUEST_NOT_PENDING: "errRequestNotPending",
   SQUAD_APPROVAL_REQUIRED: "errSquadApprovalRequired",
+  // Pack 19 (playStyle + team payments).
+  PAYMENT_REQUEST_PENDING: "errPaymentRequestPending",
+  INVALID_AMOUNT: "errInvalidAmount",
+  INVALID_PLAY_STYLE: "errInvalidPlayStyle",
+  NOT_IN_TEAM: "errNotInTeam",
   NOT_FOUND: "notFoundText",
   VALIDATION_ERROR: "errValidation",
   FORBIDDEN: "errForbidden",
@@ -207,7 +212,7 @@ export function StatCard({
     >
       <span
         aria-hidden
-        className="absolute inset-x-0 top-0 h-[3px] bg-linear-to-r from-crimson-600 via-crimson-500 to-gold-400"
+        className="absolute inset-x-0 top-0 h-0.75 bg-linear-to-r from-crimson-600 via-crimson-500 to-gold-400"
       />
       <div className="flex items-start justify-between gap-2">
         <p className="rpl-stat-label min-w-0">{label}</p>
