@@ -56,6 +56,7 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   TEAM_REQUIRED: "errNoTeam",
   // Phase 8 (admin) codes.
   LAST_ADMIN: "errLastAdmin",
+  FIXED_ADMIN_PROTECTED: "errFixedAdminProtected",
   CANNOT_MODIFY_SELF: "errCannotModifySelf",
   ALREADY_DECIDED: "errAlreadyDecided",
   TOURNAMENT_IN_USE: "errTournamentInUse",

@@ -107,10 +107,18 @@ export function ChangeRoleDialog({
       setFeedback({ kind: "error", text: errorMessage(t, err) }),
   });
 
-  const toggle = (role: ExtraRole) =>
+  const toggle = (role: ExtraRole) => {
+    // A fixed admin (isFixedAdmin set in MongoDB) can never lose the
+    // admin role — warn immediately instead of letting it through.
+    if (role === "admin" && user.isFixedAdmin && selected.includes(role)) {
+      setFeedback({ kind: "error", text: t("errFixedAdminProtected") });
+      return;
+    }
+    setFeedback(null);
     setSelected((prev) =>
       prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]
     );
+  };
 
   const finalRoles = ["player", ...EXTRA_ROLES.filter((r) => selected.includes(r))];
 
@@ -127,7 +135,7 @@ export function ChangeRoleDialog({
         {step === "edit" ? (
           <div className="mt-4 space-y-2">
             <label className="flex min-h-11 items-center gap-3 rounded-2xl border border-transparent bg-muted px-4 py-3 text-sm">
-              <input type="checkbox" checked disabled className="h-5 w-5 shrink-0 accent-[#d91e2a]" />
+              <input type="checkbox" checked disabled className="h-5 w-5 shrink-0 accent-crimson-600" />
               <span className="font-semibold">
                 {roleLabel("player", lang)}
               </span>
@@ -148,11 +156,12 @@ export function ChangeRoleDialog({
                   type="checkbox"
                   checked={selected.includes(role)}
                   onChange={() => toggle(role)}
-                  className="h-5 w-5 shrink-0 accent-[#d91e2a]"
+                  className="h-5 w-5 shrink-0 accent-crimson-600"
                 />
                 <span className="font-semibold">{roleLabel(role, lang)}</span>
               </label>
             ))}
+            <FeedbackBanner feedback={feedback} />
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"

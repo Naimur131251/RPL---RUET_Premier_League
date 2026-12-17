@@ -36,6 +36,8 @@ export interface AdminUser {
   /** Category Pick letter ("A"–"J") or null when uncategorized. */
   category: string | null;
   roles: string[];
+  /** True when Coder set isFixedAdmin in MongoDB — protected admin. */
+  isFixedAdmin?: boolean;
   status: string;
   teamId: string | null;
   teamName: string | null;

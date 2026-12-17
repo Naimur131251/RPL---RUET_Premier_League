@@ -122,6 +122,7 @@
   "errForbidden": "You do not have permission to do this.",
   "errInvalidTransition": "This status transition is not allowed.",
   "errLastAdmin": "The last active admin cannot lose the admin role or be deactivated.",
+  "errFixedAdminProtected": "⚠️ Careful! Try to remove the Developer and you might get removed yourself 😏",
   "errNoTeam": "You are not the captain of any team yet, so you cannot register.",
   "errPlayerInOtherTeam": "This player is in another team — only an admin can switch them to your team.",
   "errPlayerNotActive": "This player's account is not active.",

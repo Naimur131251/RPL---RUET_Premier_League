@@ -82,6 +82,10 @@ export default function AdminPlayersClient() {
   });
 
   const askStatus = (user: AdminUser, next: UserStatus) => {
+    if (next !== "active" && user.isFixedAdmin) {
+      setFeedback({ kind: "error", text: t("errFixedAdminProtected") });
+      return;
+    }
     setFeedback(null);
     setStatusAction({
       user,

@@ -63,6 +63,15 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
     void queryClient.invalidateQueries({ queryKey: ["admin-users"] });
   };
 
+  const askStatus = (status: UserStatus, message: string) => {
+    if (status !== "active" && user?.isFixedAdmin) {
+      setFeedback({ kind: "error", text: t("errFixedAdminProtected") });
+      return;
+    }
+    setFeedback(null);
+    setStatusAction({ status, message });
+  };
+
   const statusMutation = useMutation({
     mutationFn: (status: UserStatus) => changeUserStatus(id, status),
     onSuccess: () => {
@@ -200,12 +209,7 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                   <>
                     <button
                       type="button"
-                      onClick={() =>
-                        setStatusAction({
-                          status: "blocked",
-                          message: t("blockConfirm"),
-                        })
-                      }
+                      onClick={() => askStatus("blocked", t("blockConfirm"))}
                       className="rpl-btn border border-status-red/50 px-4 text-status-red hover:bg-status-red hover:text-white dark:text-[#fb7185] dark:hover:text-white"
                     >
                       {t("block")}
@@ -213,10 +217,7 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                     <button
                       type="button"
                       onClick={() =>
-                        setStatusAction({
-                          status: "suspended",
-                          message: t("suspendConfirm"),
-                        })
+                        askStatus("suspended", t("suspendConfirm"))
                       }
                       className="rpl-btn border border-status-amber/60 px-4 text-[#b45309] hover:bg-status-amber hover:text-white dark:text-[#fbbf24] dark:hover:text-white"
                     >
@@ -227,10 +228,10 @@ export default function AdminPlayerDetailsClient({ id }: { id: string }) {
                   <button
                     type="button"
                     onClick={() =>
-                      setStatusAction({
-                        status: "active",
-                        message: `${t("activate")}: ${user.name ?? ""}?`,
-                      })
+                      askStatus(
+                        "active",
+                        `${t("activate")}: ${user.name ?? ""}?`,
+                      )
                     }
                     className="rpl-btn border border-status-green/50 px-4 text-[#15803d] hover:bg-status-green hover:text-white dark:text-[#4ade80] dark:hover:text-white"
                   >
