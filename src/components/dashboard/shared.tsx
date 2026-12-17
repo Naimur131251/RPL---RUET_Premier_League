@@ -57,6 +57,8 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   // Phase 8 (admin) codes.
   LAST_ADMIN: "errLastAdmin",
   FIXED_ADMIN_PROTECTED: "errFixedAdminProtected",
+  SHEET_NOT_CONFIGURED: "errSheetNotConfigured",
+  SHEET_SYNC_FAILED: "errSheetSyncFailed",
   CANNOT_MODIFY_SELF: "errCannotModifySelf",
   ALREADY_DECIDED: "errAlreadyDecided",
   TOURNAMENT_IN_USE: "errTournamentInUse",

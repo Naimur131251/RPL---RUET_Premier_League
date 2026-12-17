@@ -940,5 +940,12 @@
   "activity_team_payment_updated": "দলের টাকা হালনাগাদ",
   "activity_payment_request_created": "টাকার অনুরোধ পাঠানো",
   "activity_payment_request_approved": "টাকার অনুরোধ অনুমোদিত",
-  "activity_payment_request_rejected": "টাকার অনুরোধ প্রত্যাখ্যাত"
+  "activity_payment_request_rejected": "টাকার অনুরোধ প্রত্যাখ্যাত",
+  "googleSheetSync": "গুগল শিট সিঙ্ক",
+  "googleSheetSyncNote": "Player, team, tournament, match, payment আর application নিজে থেকেই Google Sheet-এ যাচ্ছে। সবকিছু আবার পাঠাতে (backfill / ঠিক করতে) এই button চাপুন।",
+  "googleSheetSyncNow": "সব Google Sheet-এ পাঠান",
+  "googleSheetSyncing": "পাঠানো হচ্ছে…",
+  "googleSheetSyncDone": "Google Sheet update হয়ে গেছে।",
+  "errSheetNotConfigured": "Google Sheet sync এখনো setup করা হয়নি (server-এ webhook env বসানো নেই)।",
+  "errSheetSyncFailed": "Google Sheet-এ পৌঁছানো যায়নি। Apps Script deployment ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।"
 }

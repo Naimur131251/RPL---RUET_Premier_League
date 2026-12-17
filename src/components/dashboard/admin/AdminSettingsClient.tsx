@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getAdminSettings,
   patchAdminSettings,
+  syncGoogleSheet,
   type AdminSettings,
 } from "@/lib/admin-api";
 import SettingsPanel from "@/components/settings/SettingsPanel";
@@ -47,6 +48,8 @@ export default function AdminSettingsClient() {
       <QueryState isPending={isPending} error={error}>
         {data && <SettingsForm initial={data.settings} />}
       </QueryState>
+
+      <GoogleSheetSyncSection />
 
       <OpsSection title={t("personalSettings")} icon="user">
         <SettingsPanel />
@@ -211,6 +214,52 @@ function SettingsForm({ initial }: { initial: AdminSettings }) {
   );
 }
 
+/** Google Sheet backup mirror: manual full re-sync (backfill / repair). */
+function GoogleSheetSyncSection() {
+  const { t } = useLanguage();
+  const [feedback, setFeedback] = useState<Feedback>(null);
+  const mutation = useMutation({
+    mutationFn: syncGoogleSheet,
+    onSuccess: () =>
+      setFeedback({ kind: "ok", text: t("googleSheetSyncDone") }),
+    onError: (err) =>
+      setFeedback({ kind: "error", text: errorMessage(t, err) }),
+  });
+  return (
+    <section className="rpl-card rpl-card-pad mt-6">
+      <h2 className="flex items-center gap-2.5 text-lg font-bold">
+        <span
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-crimson-600 dark:text-gold-400"
+          aria-hidden
+        >
+          <RplIcon name="clipboard" size={18} />
+        </span>
+        {t("googleSheetSync")}
+      </h2>
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+        {t("googleSheetSyncNote")}
+      </p>
+      <div className="mt-4">
+        <FeedbackBanner feedback={feedback} />
+      </div>
+      <button
+        type="button"
+        disabled={mutation.isPending}
+        onClick={() => {
+          setFeedback(null);
+          mutation.mutate();
+        }}
+        className="rpl-btn rpl-btn-primary mt-2"
+      >
+        <RplIcon name="save" size={18} />
+        {mutation.isPending
+          ? t("googleSheetSyncing")
+          : t("googleSheetSyncNow")}
+      </button>
+    </section>
+  );
+}
+
 function str(value: unknown): string {
   return value == null ? "" : String(value);
 }
@@ -285,7 +334,7 @@ function CheckField({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-5 w-5 shrink-0 accent-[#d91e2a]"
+        className="h-5 w-5 shrink-0 accent-crimson-600"
       />
       <span className="font-semibold">{label}</span>
     </label>

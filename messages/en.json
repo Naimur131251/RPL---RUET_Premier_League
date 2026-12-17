@@ -940,5 +940,12 @@
   "activity_team_payment_updated": "Team payment updated",
   "activity_payment_request_created": "Payment request sent",
   "activity_payment_request_approved": "Payment request approved",
-  "activity_payment_request_rejected": "Payment request rejected"
+  "activity_payment_request_rejected": "Payment request rejected",
+  "googleSheetSync": "Google Sheet Sync",
+  "googleSheetSyncNote": "Players, teams, tournaments, matches, payments and applications are mirrored to the Google Sheet automatically. Use this button to push everything again (backfill / repair).",
+  "googleSheetSyncNow": "Sync all to Google Sheet",
+  "googleSheetSyncing": "Syncing…",
+  "googleSheetSyncDone": "Google Sheet updated.",
+  "errSheetNotConfigured": "Google Sheet sync is not set up yet (webhook env missing on the server).",
+  "errSheetSyncFailed": "Could not reach the Google Sheet. Check the Apps Script deployment and try again."
 }

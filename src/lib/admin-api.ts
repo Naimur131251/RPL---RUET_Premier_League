@@ -426,5 +426,13 @@ export function patchAdminSettings(
   });
 }
 
+// --- Google Sheet sync -----------------------------------------------------------
+
+export function syncGoogleSheet(): Promise<{
+  counts: Record<string, number>;
+}> {
+  return request("/admin/sheet-sync-all", { method: "POST" });
+}
+
 // Re-exported for admin components that also need core team reads.
 export type { Team };
