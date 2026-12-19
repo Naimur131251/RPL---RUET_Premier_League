@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, use, useEffect } from "react";
+import { Suspense, use, useEffect, useState } from "react";
 import Link from "next/link";
 import RplIcon from "@/components/icons/RplIcon";
 import { Reveal } from "@/components/motion/Reveal";
@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import PublicShell from "@/components/public/PublicShell";
 import ScorecardView from "@/components/public/ScorecardView";
 import MatchChat from "@/components/public/MatchChat";
+import MatchLiveVideo from "@/components/public/MatchLiveVideo";
 import { SectionShell } from "@/components/public/PublicResultNotice";
 import { StatusBadge } from "@/components/public/TournamentCard";
 import { NotFoundState } from "@/components/public/EmptyState";
@@ -27,6 +28,7 @@ function MatchDetailsContent({ id }: { id: string }) {
   // Key added with the scorecard feature; pending merge into messages/*.json.
   const tx = (key: string) => t(key as MessageKey);
   const queryClient = useQueryClient();
+  const [streamsTick, setStreamsTick] = useState(0);
   const { data: result, isPending } = useQuery({
     queryKey: ["public", "match", id],
     queryFn: () => fetchMatch(id),
@@ -48,6 +50,7 @@ function MatchDetailsContent({ id }: { id: string }) {
       onScoreUpdated: invalidate,
       onMatchUpdated: invalidate,
       onStandingsUpdated: invalidate,
+      onMatchStreams: () => setStreamsTick((tick) => tick + 1),
     });
     return cleanup;
   }, [id, queryClient]);
@@ -75,7 +78,7 @@ function MatchDetailsContent({ id }: { id: string }) {
         <div className="rpl-hero mt-2 p-5 sm:p-8 lg:p-10">
         <div className="rpl-accent-rule absolute inset-x-0 top-0" aria-hidden />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="min-w-0 text-sm font-bold break-words text-white/75">
+          <p className="min-w-0 text-sm font-bold wrap-break-word text-white/75">
             {match.tournamentName ?? ""}
             {match.round ? ` · ${roundLabel(t, match.round)}` : ""}
             {match.format ? ` · ${match.format}` : ""}
@@ -107,7 +110,7 @@ function MatchDetailsContent({ id }: { id: string }) {
                     {(team?.name ?? "?").slice(0, 2).toUpperCase()}
                   </span>
                 )}
-                <span className="max-w-44 text-lg leading-snug font-extrabold break-words text-white sm:text-xl">
+                <span className="max-w-44 text-lg leading-snug font-extrabold wrap-break-word text-white sm:text-xl">
                   {team?.name ?? "—"}
                 </span>
               </Link>
@@ -202,7 +205,7 @@ function MatchDetailsContent({ id }: { id: string }) {
             <span className="shrink-0 text-gold-400"><RplIcon name="mapPin" size={18} /></span>
             <span>
               <span className="block text-xs font-bold text-white/65">{t("venue")}</span>
-              <span className="font-semibold break-words text-white">{match.venue ?? "—"}</span>
+              <span className="font-semibold wrap-break-word text-white">{match.venue ?? "—"}</span>
             </span>
           </div>
         </dl>
@@ -211,7 +214,7 @@ function MatchDetailsContent({ id }: { id: string }) {
           <p className="relative mt-8 text-center">
             <Link
               href={`/tournaments/${match.tournamentId}`}
-              className="inline-flex min-h-11 max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-white/30 px-5 py-2 text-sm font-bold break-words text-white transition-colors hover:border-gold-400 hover:bg-white/10"
+              className="inline-flex min-h-11 max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-white/30 px-5 py-2 text-sm font-bold wrapbreak-word text-white transition-colors hover:border-gold-400 hover:bg-white/10"
             >
               {t("tournament")}: {match.tournamentName}
               <RplIcon name="arrowRight" size={16} />
@@ -220,6 +223,10 @@ function MatchDetailsContent({ id }: { id: string }) {
         )}
         </div>
       </Reveal>
+
+      {match.status === "live" && (
+        <MatchLiveVideo match={match} refreshKey={streamsTick} />
+      )}
 
       <SectionShell title={tx("scorecard")}>
         <ScorecardView

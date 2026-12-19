@@ -1,5 +1,6 @@
 import { io, type Socket } from "socket.io-client";
 import type { MatchMessage, PublicMatch } from "./public-api";
+import type { MatchStream } from "./stream-api";
 
 /**
  * Live-match Socket.io helper (Phase 9).
@@ -21,6 +22,8 @@ export interface LiveMatchHandlers {
   onStandingsUpdated?: (payload: { tournamentId: string }) => void;
   /** A new chat message posted in this match's room. */
   onChatMessage?: (message: MatchMessage) => void;
+  /** Live-video streamers changed (someone went live / stopped). */
+  onMatchStreams?: (payload: { streams: MatchStream[] }) => void;
 }
 
 export function joinMatch(
@@ -44,6 +47,9 @@ export function joinMatch(
   }
   if (handlers.onChatMessage) {
     socket.on("match-chat", handlers.onChatMessage);
+  }
+  if (handlers.onMatchStreams) {
+    socket.on("match-streams", handlers.onMatchStreams);
   }
   return () => {
     socket?.emit("leave-match", { matchId });
