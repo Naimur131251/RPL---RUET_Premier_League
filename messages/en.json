@@ -392,6 +392,8 @@
   "noBallBtn": "No Ball",
   "undo": "Undo",
   "endInnings": "End Innings",
+  "endInningsConfirmTitle": "Really end the innings?",
+  "endInningsConfirmBody": "This score will be the final innings score, then the second innings will start. If this was a mistake, Undo can take you back.",
   "runsNeeded": "runs needed",
   "saveNote": "Save note",
   "submitResult": "Submit Result",

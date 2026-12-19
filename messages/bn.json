@@ -392,6 +392,8 @@
   "noBallBtn": "নো বল",
   "undo": "আগের অবস্থায় ফিরুন",
   "endInnings": "ইনিংস শেষ করুন",
+  "endInningsConfirmTitle": "সত্যিই innings শেষ করবেন?",
+  "endInningsConfirmBody": "এই score-টাই innings-এর final score হবে, তারপর দ্বিতীয় innings শুরু হবে। ভুল হয়ে গেলে Undo দিয়ে আগের অবস্থায় ফেরা যাবে।",
   "runsNeeded": "আরও রান দরকার",
   "saveNote": "নোট সংরক্ষণ করুন",
   "submitResult": "ফলাফল জমা দিন",

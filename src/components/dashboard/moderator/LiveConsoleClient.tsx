@@ -256,6 +256,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
   // Player-picker popup (striker / non-striker / bowler / new batsman /
   // next bowler / innings setup) and the auto-result winner popup.
   const [picker, setPicker] = useState<PickerKind | null>(null);
+  const [confirmEndInnings, setConfirmEndInnings] = useState(false);
   const [winner, setWinner] = useState<MatchOutcome | null>(null);
   const [resultState, setResultState] = useState<
     "idle" | "sending" | "sent" | "error"
@@ -898,6 +899,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
   };
 
   const handleEndInnings = () => {
+    setConfirmEndInnings(false);
     if (!score || !match || score.currentInnings !== 1) return;
     const otherId =
       battingKey === "teamA" ? match.teamB?.id : match.teamA?.id;
@@ -929,6 +931,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
     !card.awaitingBowler &&
     !dismissal &&
     !picker &&
+    !confirmEndInnings &&
     !winner;
   const displayScore: LiveScore =
     score ??
@@ -1588,7 +1591,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                   <button
                     type="button"
                     disabled={!canScore || displayScore.currentInnings !== 1}
-                    onClick={handleEndInnings}
+                    onClick={() => setConfirmEndInnings(true)}
                     className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-border bg-card px-3 text-sm font-semibold transition hover:border-gold-500 active:scale-95 disabled:opacity-40 dark:hover:border-gold-400"
                   >
                     <RplIcon name="flag" size={16} />
@@ -1673,6 +1676,51 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                   ) : null}
                 </button>
               ))}
+            </div>
+          </OpsModal>
+        )}
+
+        {/* End Innings confirm popup (guards against accidental taps) */}
+        {confirmEndInnings && match && (
+          <OpsModal labelledBy="end-innings-title">
+            <OpsModalHead
+              titleId="end-innings-title"
+              title={tx("endInningsConfirmTitle")}
+              onClose={() => setConfirmEndInnings(false)}
+              closeLabel={t("cancel")}
+            />
+            <div className="mt-4 rounded-2xl bg-muted px-4 py-3 text-center">
+              <p className="truncate text-sm font-semibold">
+                {(battingKey === "teamA" ? match.teamA : match.teamB)?.name ??
+                  "—"}
+              </p>
+              <p className="text-2xl font-black tabular-nums text-crimson-600 dark:text-gold-400">
+                {displayScore[battingKey].runs}/{displayScore[battingKey].wickets}
+                <span className="text-sm font-semibold text-muted-foreground">
+                  {" "}
+                  ({displayScore[battingKey].overs.toFixed(1)})
+                </span>
+              </p>
+            </div>
+            <p className="mt-4 text-sm font-medium text-muted-foreground">
+              {tx("endInningsConfirmBody")}
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmEndInnings(false)}
+                className="rpl-btn rpl-btn-outline min-h-12 px-4"
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={handleEndInnings}
+                className="rpl-btn rpl-btn-primary min-h-12 px-4"
+              >
+                <RplIcon name="flag" size={16} />
+                {t("endInnings")}
+              </button>
             </div>
           </OpsModal>
         )}
