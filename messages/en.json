@@ -822,6 +822,7 @@
   "squadRules": "Squad Rules",
   "categoryPickLimitLabel": "Max players a captain may take from one category",
   "categorySaved": "Category saved.",
+  "changeCategory": "Change category",
   "errCategoryLimitReached": "The limit for this category has been reached.",
   "deletedTeam": "Deleted team",
   "deletedUser": "Deleted user",

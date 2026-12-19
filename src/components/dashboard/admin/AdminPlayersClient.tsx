@@ -20,6 +20,7 @@ import { ConfirmDialog, QueryState, errorMessage } from "../shared";
 import RplIcon from "@/components/icons/RplIcon";
 import { OpsHeader, OpsPagination } from "./ops-ui";
 import {
+  CategoryDialog,
   ChangeRoleDialog,
   FeedbackBanner,
   RoleBadges,
@@ -49,6 +50,7 @@ export default function AdminPlayersClient() {
   const [page, setPage] = useState(1);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [roleUser, setRoleUser] = useState<AdminUser | null>(null);
+  const [categoryUser, setCategoryUser] = useState<AdminUser | null>(null);
   const [teamUser, setTeamUser] = useState<AdminUser | null>(null);
   const [statusAction, setStatusAction] = useState<StatusAction | null>(null);
 
@@ -98,6 +100,49 @@ export default function AdminPlayersClient() {
             : `${t("activate")}: ${user.name ?? ""}?`,
     });
   };
+
+  /**
+   * Gold category badge as a button — tapping it opens the
+   * category quick-edit dialog. Players without a category get a
+   * dashed "+ Category" chip so it can be set the first time.
+   * The button itself is a ≥44px touch target; the visible badge
+   * keeps its original size.
+   */
+  const categoryButton = (user: AdminUser, size: "md" | "sm") =>
+    user.category ? (
+      <button
+        type="button"
+        onClick={() => {
+          setFeedback(null);
+          setCategoryUser(user);
+        }}
+        aria-label={`${t("changeCategory")}: ${user.name ?? ""} (${user.category})`}
+        title={t("changeCategory")}
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+      >
+        <span
+          className={`inline-flex items-center justify-center rounded-full bg-gold-400 font-black text-navy-950 ring-2 ring-gold-500/40 ${
+            size === "md" ? "h-8 w-8 text-sm" : "h-7 w-7 text-xs"
+          }`}
+        >
+          {user.category}
+        </span>
+      </button>
+    ) : (
+      <button
+        type="button"
+        onClick={() => {
+          setFeedback(null);
+          setCategoryUser(user);
+        }}
+        aria-label={`${t("changeCategory")}: ${user.name ?? ""}`}
+        title={t("changeCategory")}
+        className="inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed border-gold-500/60 px-3 text-xs font-bold text-muted-foreground transition hover:bg-gold-400/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+      >
+        <span aria-hidden className="text-sm leading-none">+</span>
+        {t("category")}
+      </button>
+    );
 
   const actionButtons = (user: AdminUser) => (
     <div className="flex flex-wrap gap-2">
@@ -262,15 +307,7 @@ export default function AdminPlayersClient() {
                       <td>
                         <RoleBadges roles={user.roles} />
                       </td>
-                      <td>
-                        {user.category ? (
-                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gold-400 text-sm font-black text-navy-950 ring-2 ring-gold-500/40">
-                            {user.category}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
+                      <td>{categoryButton(user, "md")}</td>
                       <td>
                         <StatusBadge status={user.status} />
                       </td>
@@ -303,11 +340,7 @@ export default function AdminPlayersClient() {
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <RoleBadges roles={user.roles} />
-                    {user.category && (
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gold-400 text-xs font-black text-navy-950 ring-2 ring-gold-500/40">
-                        {user.category}
-                      </span>
-                    )}
+                    {categoryButton(user, "sm")}
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {t("team")}: {user.teamName ?? "—"} · {t("joinedDate")}:{" "}
@@ -337,6 +370,16 @@ export default function AdminPlayersClient() {
         )}
       </QueryState>
 
+      {categoryUser && (
+        <CategoryDialog
+          key={categoryUser.id}
+          user={categoryUser}
+          onClose={() => setCategoryUser(null)}
+          onSaved={() =>
+            setFeedback({ kind: "ok", text: t("categorySaved") })
+          }
+        />
+      )}
       {roleUser && (
         <ChangeRoleDialog
           key={roleUser.id}

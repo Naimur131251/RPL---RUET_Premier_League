@@ -6,6 +6,7 @@ import { listTeams } from "@/lib/core-api";
 import {
   changeUserRoles,
   setUserTeam,
+  updateAdminUser,
   type AdminUser,
   type ExtraRole,
 } from "@/lib/admin-api";
@@ -313,6 +314,122 @@ export function TeamAssignDialog({
             </button>
           </div>
         </div>
+    </OpsModal>
+  );
+}
+
+const CATEGORIES = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+
+/**
+ * Category quick-edit dialog: opened by tapping the gold category
+ * badge in the admin players list. Pick A–J (or None to clear),
+ * then Save — reuses the existing admin category PATCH
+ * (updateAdminUser). Callers render it only while a user is
+ * selected, keyed by the user id.
+ */
+export function CategoryDialog({
+  user,
+  onClose,
+  onSaved,
+}: {
+  user: AdminUser;
+  onClose: () => void;
+  onSaved?: () => void;
+}) {
+  const { t } = useLanguage();
+  const queryClient = useQueryClient();
+  const [selected, setSelected] = useState<string | null>(user.category);
+  const [feedback, setFeedback] = useState<Feedback>(null);
+
+  const mutation = useMutation({
+    mutationFn: () => updateAdminUser(user.id, { category: selected }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-user"] });
+      onSaved?.();
+      onClose();
+    },
+    onError: (err) =>
+      setFeedback({ kind: "error", text: errorMessage(t, err) }),
+  });
+
+  return (
+    <OpsModal labelledBy="change-category-title">
+      <OpsModalHead
+        titleId="change-category-title"
+        title={t("changeCategory")}
+        subtitle={
+          <>
+            {user.name ?? "—"} · {t("category")}: {user.category ?? "—"}
+          </>
+        }
+        onClose={onClose}
+        closeLabel={t("cancel")}
+      />
+
+      <div className="mt-4 space-y-3">
+        <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label={t("category")}>
+          {CATEGORIES.map((letter) => {
+            const active = selected === letter;
+            return (
+              <button
+                key={letter}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                disabled={mutation.isPending}
+                onClick={() => {
+                  setFeedback(null);
+                  setSelected(letter);
+                }}
+                className={`flex min-h-11 items-center justify-center rounded-2xl border text-base font-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 ${
+                  active
+                    ? "border-gold-500 bg-gold-400 text-navy-950 ring-2 ring-gold-500/40"
+                    : "border-transparent bg-muted hover:border-gold-500/50 hover:bg-gold-400/10"
+                }`}
+              >
+                {letter}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={selected === null}
+          disabled={mutation.isPending}
+          onClick={() => {
+            setFeedback(null);
+            setSelected(null);
+          }}
+          className={`flex min-h-11 w-full items-center justify-center rounded-2xl border px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 ${
+            selected === null
+              ? "border-gold-500 bg-gold-400/15 ring-2 ring-gold-500/40"
+              : "border-transparent bg-muted text-muted-foreground hover:border-border"
+          }`}
+        >
+          {t("none")}
+        </button>
+        <FeedbackBanner feedback={feedback} />
+        <div className="flex justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={mutation.isPending}
+            className="rpl-btn rpl-btn-outline px-4"
+          >
+            {t("cancel")}
+          </button>
+          <button
+            type="button"
+            onClick={() => mutation.mutate()}
+            disabled={mutation.isPending || selected === user.category}
+            className="rpl-btn rpl-btn-primary"
+          >
+            {t("save")}
+          </button>
+        </div>
+      </div>
     </OpsModal>
   );
 }

@@ -822,6 +822,7 @@
   "squadRules": "স্কোয়াড নিয়ম",
   "categoryPickLimitLabel": "একটি ক্যাটাগরি থেকে একজন ক্যাপ্টেন সর্বোচ্চ যতজন খেলোয়াড় নিতে পারবে",
   "categorySaved": "ক্যাটাগরি সংরক্ষণ হয়েছে।",
+  "changeCategory": "ক্যাটাগরি বদলান",
   "errCategoryLimitReached": "এই ক্যাটাগরির সীমা পূর্ণ হয়ে গেছে।",
   "deletedTeam": "মুছে ফেলা টিম",
   "deletedUser": "মুছে ফেলা ব্যবহারকারী",
