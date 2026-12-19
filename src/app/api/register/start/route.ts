@@ -18,7 +18,15 @@ import { registerStartSchema } from "@/lib/validations/auth";
  *      schema.
  *   2. Rejects duplicate email or phone numbers (best-effort direct
  *      Mongo check; the unique indexes from `npm run create-indexes`
- *      are the hard guarantee).
+ *      are the hard guarantee). EXCEPTION — abandoned registration:
+ *      if the email belongs to an account whose email is NOT yet
+ *      verified, this is treated as RESUMING that registration: the
+ *      name/phone/PIN are updated to the newly submitted values and
+ *      a fresh code is sent, instead of a dead-end "already exists"
+ *      error. The account stays unusable until the code proves
+ *      email ownership (login rejects unverified emails), so resuming
+ *      cannot hijack a verified account. A phone number belonging
+ *      to a DIFFERENT account (verified or not) still errors.
  *   3. Creates the account via `auth.api.signUpEmail` with a random
  *      INTERNAL credential, then immediately replaces that credential
  *      with the user's chosen 4-digit PIN (step 3b below). Additional
@@ -53,22 +61,39 @@ export async function POST(request: Request) {
   }
   const { name, phoneNumber, email, pin } = parsed.data;
 
-  // Best-effort duplicate check (skipped when MongoDB is not configured,
-  // e.g. the in-memory placeholder adapter is in use).
+  // Duplicate check + abandoned-registration resume (skipped when
+  // MongoDB is not configured, e.g. the in-memory placeholder
+  // adapter is in use — then signUpEmail below still rejects a
+  // duplicate email through the adapter).
+  let resumeUserId: string | undefined;
   try {
     const db = await getDb();
-    const existing = await db
-      .collection("user")
-      .findOne({ $or: [{ email }, { phoneNumber }] });
-    if (existing) {
+    const byEmail = await db.collection("user").findOne({ email });
+    const byPhone = await db.collection("user").findOne({ phoneNumber });
+
+    if (byEmail?.emailVerified) {
       return NextResponse.json(
-        {
-          error:
-            existing.email === email
-              ? "এই Gmail ঠিকানা দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট আছে"
-              : "এই ফোন নম্বর দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট আছে",
-        },
+        { error: "এই Gmail ঠিকানা দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট আছে" },
         { status: 409 }
+      );
+    }
+    if (
+      byPhone &&
+      (!byEmail || String(byPhone._id) !== String(byEmail._id))
+    ) {
+      return NextResponse.json(
+        { error: "এই ফোন নম্বর দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট আছে" },
+        { status: 409 }
+      );
+    }
+    if (byEmail && !byEmail.emailVerified) {
+      // Resume: refresh the submitted details on the unverified
+      // account (roles/team/category assigned by an admin are kept),
+      // then fall through to PIN + fresh code below.
+      resumeUserId = String(byEmail._id);
+      await db.collection("user").updateOne(
+        { _id: byEmail._id },
+        { $set: { name, phoneNumber, updatedAt: new Date() } }
       );
     }
   } catch {
@@ -76,8 +101,9 @@ export async function POST(request: Request) {
     // reject a duplicate email through the adapter.
   }
 
-  let createdUserId: string | undefined;
-  try {
+  let createdUserId: string | undefined = resumeUserId;
+  if (!resumeUserId) {
+    try {
     // Creates the account with a random internal credential (see
     // src/lib/create-account.ts). Additional fields get their
     // defaults there: roles ["player"], teamId null, status "active".
@@ -103,6 +129,7 @@ export async function POST(request: Request) {
       { error: "অ্যাকাউন্ট তৈরি করা যায়নি, আবার চেষ্টা করুন" },
       { status: 500 }
     );
+    }
   }
 
   // Step 3b — make the user's PIN the account credential.
@@ -167,5 +194,5 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true, resumed: Boolean(resumeUserId) });
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
 import RplIcon from "@/components/icons/RplIcon";
 import { Reveal } from "@/components/motion/Reveal";
@@ -64,6 +64,8 @@ export default function AccountSettings() {
   const [emailCode, setEmailCode] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
   const [emailBusy, setEmailBusy] = useState(false);
+  // Guards auto-verify so a complete code submits exactly once.
+  const emailVerifyingRef = useRef(false);
 
   // Change phone
   const [newPhone, setNewPhone] = useState("");
@@ -179,12 +181,20 @@ export default function AccountSettings() {
 
   async function handleEmailConfirm(event: FormEvent) {
     event.preventDefault();
+    await confirmEmailCode(emailCode);
+  }
+
+  // Runs on the button AND automatically the moment the 6th digit is
+  // typed/pasted — no button press needed (Coder, 2026-12-19).
+  async function confirmEmailCode(codeValue: string) {
+    if (emailVerifyingRef.current) return;
     setEmailError(null);
-    const parsed = otpCodeSchema.safeParse(emailCode);
+    const parsed = otpCodeSchema.safeParse(codeValue);
     if (!parsed.success) {
       setEmailError(parsed.error.issues[0]?.message ?? t("accountError"));
       return;
     }
+    emailVerifyingRef.current = true;
     setEmailBusy(true);
     try {
       const { response, data } = await postJson("/api/account/change-email", {
@@ -199,6 +209,9 @@ export default function AccountSettings() {
               ? t("accountWrongCode")
               : (data.error ?? t("accountError")),
         );
+        // Wrong code: clear the boxes so it can be retyped straight away.
+        setEmailCode("");
+        document.getElementById("acct-code-0")?.focus();
         return;
       }
       setMe((current) => (current ? { ...current, email: newEmail } : current));
@@ -210,6 +223,7 @@ export default function AccountSettings() {
     } catch {
       setEmailError(t("accountError"));
     } finally {
+      emailVerifyingRef.current = false;
       setEmailBusy(false);
     }
   }
@@ -374,7 +388,7 @@ export default function AccountSettings() {
                     <span className="mt-0.5 shrink-0 text-gold-500 dark:text-gold-400">
                       <RplIcon name="mail" size={18} />
                     </span>
-                    <p className="min-w-0 break-words text-sm font-medium leading-relaxed text-foreground">
+                    <p className="min-w-0 wrap-break-word text-sm font-medium leading-relaxed text-foreground">
                       {fill(t("codeSentToEmail"), { email: newEmail })}
                     </p>
                   </div>
@@ -386,7 +400,12 @@ export default function AccountSettings() {
                       idPrefix="acct-code"
                       label={t("forgotPinCodeLabel")}
                       value={emailCode}
-                      onChange={setEmailCode}
+                      onChange={(next) => {
+                        setEmailCode(next);
+                        if (/^\d{6}$/.test(next)) {
+                          void confirmEmailCode(next);
+                        }
+                      }}
                     />
                   </div>
                   {emailError && (

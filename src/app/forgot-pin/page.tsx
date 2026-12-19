@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import RplIcon from "@/components/icons/RplIcon";
@@ -83,6 +83,8 @@ export default function ForgotPinPage() {
   const [confirmPin, setConfirmPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Guards auto-submit so a complete code + PIN submits exactly once.
+  const resettingRef = useRef(false);
 
   async function handleRequest(event: FormEvent) {
     event.preventDefault();
@@ -118,16 +120,24 @@ export default function ForgotPinPage() {
 
   async function handleReset(event: FormEvent) {
     event.preventDefault();
+    await resetPin(code, newPin, confirmPin);
+  }
+
+  // Runs on the button AND automatically once the 6-digit code and a
+  // matching new PIN are both complete (Coder, 2026-12-19).
+  async function resetPin(codeValue: string, pinValue: string, confirmValue: string) {
+    if (resettingRef.current) return;
     setError(null);
-    const parsed = forgotPinResetSchema.safeParse({ phone, otp: code, newPin });
+    const parsed = forgotPinResetSchema.safeParse({ phone, otp: codeValue, newPin: pinValue });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? t("forgotPinResetFailed"));
       return;
     }
-    if (newPin !== confirmPin) {
+    if (pinValue !== confirmValue) {
       setError(t("forgotPinPinMismatch"));
       return;
     }
+    resettingRef.current = true;
     setLoading(true);
     try {
       const response = await fetch("/api/forgot-pin/reset", {
@@ -140,13 +150,28 @@ export default function ForgotPinPage() {
       };
       if (!response.ok) {
         setError(data.error ?? t("forgotPinResetFailed"));
+        // Wrong code: clear only the code boxes, keep the PINs.
+        setCode("");
+        document.getElementById("reset-code-0")?.focus();
         return;
       }
       setStep("done");
     } catch {
       setError(t("forgotPinResetFailed"));
     } finally {
+      resettingRef.current = false;
       setLoading(false);
+    }
+  }
+
+  // Auto-submit check shared by code + PIN inputs.
+  function maybeAutoReset(codeValue: string, pinValue: string, confirmValue: string) {
+    if (
+      /^\d{6}$/.test(codeValue) &&
+      /^\d{4}$/.test(pinValue) &&
+      pinValue === confirmValue
+    ) {
+      void resetPin(codeValue, pinValue, confirmValue);
     }
   }
 
@@ -310,6 +335,7 @@ export default function ForgotPinPage() {
                     setCode(pasted);
                     const focusIdx = Math.min(pasted.length, 5);
                     document.getElementById(`reset-code-${focusIdx}`)?.focus();
+                    maybeAutoReset(pasted, newPin, confirmPin);
                   }
                 }}
               >
@@ -329,7 +355,9 @@ export default function ForgotPinPage() {
                         const val = e.target.value.replace(/\D/g, "").slice(-1);
                         const chars = code.padEnd(6, " ").split("");
                         chars[idx] = val || " ";
-                        setCode(chars.join("").trimEnd());
+                        const nextCode = chars.join("").trimEnd();
+                        setCode(nextCode);
+                        maybeAutoReset(nextCode, newPin, confirmPin);
                         if (val && idx < 5) {
                           document
                             .getElementById(`reset-code-${idx + 1}`)
@@ -406,7 +434,10 @@ export default function ForgotPinPage() {
                   placeholder={t("pinPlaceholder")}
                   maxLength={4}
                   value={confirmPin}
-                  onChange={(event) => setConfirmPin(event.target.value)}
+                  onChange={(event) => {
+                    setConfirmPin(event.target.value);
+                    maybeAutoReset(code, newPin, event.target.value);
+                  }}
                   className={inputClass}
                 />
               </div>
