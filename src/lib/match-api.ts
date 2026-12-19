@@ -7,6 +7,7 @@ import type {
   CurrentBatters,
   Dismissal,
   DismissalHow,
+  Delivery,
   ScorecardInnings,
 } from "./public-api";
 
@@ -16,6 +17,7 @@ export type {
   CurrentBatters,
   Dismissal,
   DismissalHow,
+  Delivery,
   ScorecardInnings,
 };
 

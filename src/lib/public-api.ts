@@ -85,6 +85,36 @@ export interface BowlingEntry {
   maidens: number;
 }
 
+/** One delivery, recorded by the live console for ball-by-ball history
+ *  (Google Sheet BallByBall tab). Names are snapshotted so the record
+ *  survives account deletion. Older scorecards have no deliveries. */
+export interface Delivery {
+  seq: number;
+  /** Completed overs before this ball (cricket notation: over.ball). */
+  over: number;
+  /** Legal-ball number within the over this delivery belongs to (1-6). */
+  ball: number;
+  legal: boolean;
+  bowlerId: string | null;
+  bowlerName: string;
+  strikerId: string | null;
+  strikerName: string;
+  nonStrikerId: string | null;
+  nonStrikerName: string;
+  /** Runs off the bat. */
+  runs: number;
+  extra: "wide" | "noBall" | null;
+  extraRuns: number;
+  wicket: boolean;
+  dismissedId: string | null;
+  dismissedName: string;
+  dismissalHow: DismissalHow | null;
+  fielderId: string | null;
+  fielderName: string;
+  /** Team score after this ball, e.g. "123/4". */
+  scoreAfter: string;
+}
+
 export interface ScorecardInnings {
   inningsNo: number;
   battingTeamId: string;
@@ -92,6 +122,7 @@ export interface ScorecardInnings {
   batting: BattingEntry[];
   bowling: BowlingEntry[];
   extras: { wides: number; noBalls: number; byes: number; legByes: number };
+  deliveries?: Delivery[];
 }
 
 export interface CurrentBatters {

@@ -2,13 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CoreApiError } from "@/lib/core-api";
-import { getTeam } from "@/lib/core-api";
+import { getTeam, type SquadUser } from "@/lib/core-api";
 import { fetchMe } from "@/lib/api";
 import {
   claimScorer,
@@ -21,6 +17,7 @@ import {
   updateScore,
   type AuthMatch,
   type DismissalHow,
+  type Delivery,
   type LiveScore,
   type ScoreUpdatePayload,
   type ScorecardInnings,
@@ -36,8 +33,8 @@ import {
 import { QueryState, errorMessage } from "../shared";
 import { roleLabel } from "@/lib/roles";
 import RplIcon from "@/components/icons/RplIcon";
-import { OpsHeader } from "../admin/ops-ui";
-import { FeedbackBanner, inputClass, type Feedback } from "../admin/dialogs";
+import { OpsHeader, OpsModal, OpsModalHead } from "../admin/ops-ui";
+import { FeedbackBanner, type Feedback } from "../admin/dialogs";
 
 /**
  * The Live Scoring Console (Phase 9) — /moderator/live/[matchId].
@@ -164,6 +161,80 @@ const DISMISSAL_KEYS: Record<DismissalHow, string> = {
   retired: "dismissalRetired",
 };
 
+type PickerKind =
+  | "setupStriker"
+  | "setupNonStriker"
+  | "setupBowler"
+  | "striker"
+  | "nonStriker"
+  | "bowler"
+  | "newBatsman"
+  | "nextBowler";
+
+interface MatchOutcome {
+  winnerId: string | null;
+  winnerName: string;
+  marginType: "runs" | "wickets" | "tie";
+  margin: number;
+  summary: string;
+}
+
+function initialsOf(name: string | null | undefined): string {
+  return (name ?? "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("") || "?";
+}
+
+/** Overs notation from a ball count: 15 balls -> "2.3". */
+function oversText(balls: number): string {
+  return `${Math.floor(balls / 6)}.${balls % 6}`;
+}
+
+function PlayerAvatar({
+  player,
+  size = "md",
+  badge,
+}: {
+  player: SquadUser | null | undefined;
+  size?: "sm" | "md" | "lg";
+  /** Corner badge over the photo, e.g. overs bowled "2.3 ov". */
+  badge?: string;
+}) {
+  const dims =
+    size === "lg"
+      ? "h-16 w-16 text-xl"
+      : size === "sm"
+        ? "h-10 w-10 text-xs"
+        : "h-12 w-12 text-sm";
+  return (
+    <span className="relative shrink-0">
+      {player?.image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={player.image}
+          alt=""
+          className={`${dims} rounded-2xl object-cover ring-1 ring-border`}
+        />
+      ) : (
+        <span
+          className={`${dims} flex items-center justify-center rounded-2xl bg-navy-900 font-black text-gold-400 ring-1 ring-navy-700 dark:bg-card-elevated`}
+          aria-hidden
+        >
+          {initialsOf(player?.name)}
+        </span>
+      )}
+      {badge ? (
+        <span className="absolute -right-1.5 -top-1.5 rounded-full bg-gold-400 px-1.5 py-0.5 text-[10px] font-black tabular-nums leading-none text-navy-950 shadow">
+          {badge}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export default function LiveConsoleClient({ matchId }: { matchId: string }) {
   const { t, lang } = useLanguage();
   // Keys added with the scorecard feature; pending merge into messages/*.json.
@@ -182,14 +253,15 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
     fielderId: string;
     outSlot: "striker" | "nonStriker";
   } | null>(null);
-  const [newBatsmanId, setNewBatsmanId] = useState("");
-  const [nextBowlerId, setNextBowlerId] = useState("");
-
-  // Result form state.
-  const [showResultForm, setShowResultForm] = useState(false);
-  const [winnerId, setWinnerId] = useState("");
-  const [summary, setSummary] = useState("");
-  const [motm, setMotm] = useState("");
+  // Player-picker popup (striker / non-striker / bowler / new batsman /
+  // next bowler / innings setup) and the auto-result winner popup.
+  const [picker, setPicker] = useState<PickerKind | null>(null);
+  const [winner, setWinner] = useState<MatchOutcome | null>(null);
+  const [resultState, setResultState] = useState<
+    "idle" | "sending" | "sent" | "error"
+  >("idle");
+  const autoSubmitRef = useRef(false);
+  const autoOpenRef = useRef<string | null>(null);
 
   const { data: me } = useQuery({ queryKey: ["auth-me"], queryFn: fetchMe });
   const matchQuery = useQuery({
@@ -308,15 +380,125 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
     }
   };
 
-  /** Push a new full snapshot (records history for Undo). */
+  /** Match-end detection on a snapshot (second innings only):
+   *  target reached -> chasing team wins by wickets left; innings
+   *  ends short (all out / overs done) -> defending team wins by
+   *  runs; level scores -> tie. */
+  const detectOutcome = (nextScore: LiveScore): MatchOutcome | null => {
+    if (!match || nextScore.currentInnings !== 2) return null;
+    const bk: "teamA" | "teamB" =
+      nextScore.battingTeamId === match.teamB?.id ? "teamB" : "teamA";
+    const bat = nextScore[bk];
+    const first = nextScore[bk === "teamA" ? "teamB" : "teamA"].runs;
+    const batTeam = bk === "teamA" ? match.teamA : match.teamB;
+    const otherTeam = bk === "teamA" ? match.teamB : match.teamA;
+    if (bat.runs > first) {
+      const margin = Math.max(0, 10 - bat.wickets);
+      return {
+        winnerId: batTeam?.id ?? null,
+        winnerName: batTeam?.name ?? "—",
+        marginType: "wickets",
+        margin,
+        summary: `${batTeam?.name ?? "Team"} won by ${margin} wicket${margin === 1 ? "" : "s"}`,
+      };
+    }
+    if (bat.wickets >= 10 || totalBalls(bat.overs) >= maxOvers * 6) {
+      if (bat.runs < first) {
+        const margin = first - bat.runs;
+        return {
+          winnerId: otherTeam?.id ?? null,
+          winnerName: otherTeam?.name ?? "—",
+          marginType: "runs",
+          margin,
+          summary: `${otherTeam?.name ?? "Team"} won by ${margin} run${margin === 1 ? "" : "s"}`,
+        };
+      }
+      return {
+        winnerId: null,
+        winnerName: "",
+        marginType: "tie",
+        margin: 0,
+        summary: "Match tied",
+      };
+    }
+    return null;
+  };
+
+  /** Winner popup + auto-submit the result for admin verification
+   *  (existing pending-verification flow; standings update on verify). */
+  const submitOutcome = (nextScore: LiveScore, outcome: MatchOutcome) => {
+    setWinner(outcome);
+    if (autoSubmitRef.current) return;
+    if (
+      match?.resultStatus === "pending" ||
+      match?.resultStatus === "verified"
+    ) {
+      setResultState("sent");
+      return;
+    }
+    autoSubmitRef.current = true;
+    setResultState("sending");
+    submitResult({
+      matchId,
+      teamAScore: nextScore.teamA,
+      teamBScore: nextScore.teamB,
+      winnerTeamId: outcome.winnerId,
+      resultSummary: outcome.summary,
+    })
+      .then(() => {
+        setResultState("sent");
+        invalidateAll();
+      })
+      .catch((err) => {
+        autoSubmitRef.current = false;
+        setResultState("error");
+        setFeedback({ kind: "error", text: errorMessage(t, err) });
+      });
+  };
+
+  /** Push a new full snapshot (records history for Undo). A finished
+   *  first innings rolls into the second automatically; a finished
+   *  match shows the winner popup and auto-submits the result once
+   *  the score snapshot is saved (so the copied scorecard is final).
+   *  Every push is a score PATCH, which the server mirrors to the
+   *  Google Sheet — Undo included, so an undone ball leaves the sheet. */
   const pushState = (next: Snapshot, recordHistory = true) => {
+    let snap = next;
+    if (snap.score.currentInnings === 1 && snap.card.current && match) {
+      const bk: "teamA" | "teamB" =
+        snap.score.battingTeamId === match.teamB?.id ? "teamB" : "teamA";
+      const ts = snap.score[bk];
+      if (ts.wickets >= 10 || totalBalls(ts.overs) >= maxOvers * 6) {
+        const otherId = bk === "teamA" ? match.teamB?.id : match.teamA?.id;
+        if (otherId) {
+          const c = clone(snap.card);
+          c.completed = [...c.completed, c.current as ScorecardInnings];
+          c.current = null;
+          c.strikerId = null;
+          c.nonStrikerId = null;
+          c.bowlerId = null;
+          c.bowlerOverRuns = 0;
+          c.prevBowlerId = null;
+          c.awaitingBowler = false;
+          c.awaitingBatsman = null;
+          snap = {
+            score: { ...snap.score, currentInnings: 2, battingTeamId: otherId },
+            card: c,
+          };
+        }
+      }
+    }
     if (score && recordHistory) {
       setHistory((h) => [...h.slice(-49), { score, card }]);
     }
-    setScore(next.score);
-    setCard(next.card);
-    updateScore(matchId, payloadOf(next))
-      .then((saved) => setScore(saved.liveScore))
+    setScore(snap.score);
+    setCard(snap.card);
+    const outcome = detectOutcome(snap.score);
+    return updateScore(matchId, payloadOf(snap))
+      .then((saved) => {
+        setScore(saved.liveScore);
+        if (outcome) submitOutcome(snap.score, outcome);
+      })
       .catch((err) => {
         setFeedback({ kind: "error", text: errorMessage(t, err) });
         if (err instanceof CoreApiError && err.code === "LOCK_EXPIRED") {
@@ -330,6 +512,10 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
     if (!prev) return;
     setHistory((h) => h.slice(0, -1));
     setDismissal(null);
+    setPicker(null);
+    setWinner(null);
+    setResultState("idle");
+    autoSubmitRef.current = false;
     setScore(prev.score);
     setCard(prev.card);
     updateScore(matchId, payloadOf(prev))
@@ -432,6 +618,43 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
     overs: oversFromBalls(totalBalls(ts.overs) + 1),
   });
 
+  /** Append one delivery to the innings ball-by-ball log (synced to
+   *  the Google Sheet BallByBall tab). Reads the PRE-delivery crease
+   *  state from `card`/`score`; Undo restores it via the snapshot. */
+  const recordDelivery = (
+    nextCard: CardState,
+    nextScore: LiveScore,
+    partial: Partial<Delivery> & { legal: boolean }
+  ) => {
+    const inn = nextCard.current as ScorecardInnings;
+    if (!inn || !score) return;
+    const legalBefore = totalBalls(score[battingKey].overs);
+    const deliveries = inn.deliveries ?? [];
+    deliveries.push({
+      seq: deliveries.length + 1,
+      over: Math.floor(legalBefore / 6),
+      ball: (legalBefore % 6) + 1,
+      legal: partial.legal,
+      bowlerId: card.bowlerId,
+      bowlerName: nameOf(card.bowlerId),
+      strikerId: card.strikerId,
+      strikerName: nameOf(card.strikerId),
+      nonStrikerId: card.nonStrikerId,
+      nonStrikerName: nameOf(card.nonStrikerId),
+      runs: partial.runs ?? 0,
+      extra: partial.extra ?? null,
+      extraRuns: partial.extraRuns ?? 0,
+      wicket: partial.wicket ?? false,
+      dismissedId: partial.dismissedId ?? null,
+      dismissedName: partial.dismissedName ?? "",
+      dismissalHow: partial.dismissalHow ?? null,
+      fielderId: partial.fielderId ?? null,
+      fielderName: partial.fielderName ?? "",
+      scoreAfter: `${nextScore[battingKey].runs}/${nextScore[battingKey].wickets}`,
+    });
+    inn.deliveries = deliveries;
+  };
+
   // --- deliveries ---------------------------------------------------------------
 
   const applyRuns = (n: number) => {
@@ -456,6 +679,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
       nextCard.strikerId = nextCard.nonStrikerId;
       nextCard.nonStrikerId = strikerId;
     }
+    recordDelivery(nextCard, nextScore, { legal: true, runs: n });
     afterLegalBall(nextScore, nextCard);
     pushState({ score: nextScore, card: nextCard });
   };
@@ -472,6 +696,11 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
     const bowler = ensureBowl(inn, nextCard.bowlerId as string);
     bowler.runs += 1;
     nextCard.bowlerOverRuns += 1;
+    recordDelivery(nextCard, nextScore, {
+      legal: false,
+      extra: "wide",
+      extraRuns: 1,
+    });
     pushState({ score: nextScore, card: nextCard });
   };
 
@@ -489,6 +718,11 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
     const bowler = ensureBowl(inn, nextCard.bowlerId as string);
     bowler.runs += 1;
     nextCard.bowlerOverRuns += 1;
+    recordDelivery(nextCard, nextScore, {
+      legal: false,
+      extra: "noBall",
+      extraRuns: 1,
+    });
     pushState({ score: nextScore, card: nextCard });
   };
 
@@ -561,9 +795,17 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
     else nextCard.nonStrikerId = null;
     const allOut = nextScore[battingKey].wickets >= 10;
     if (!allOut) nextCard.awaitingBatsman = outSlot;
+    recordDelivery(nextCard, nextScore, {
+      legal: true,
+      wicket: countsAsWicket,
+      dismissedId: outId,
+      dismissedName: nameOf(outId),
+      dismissalHow: how,
+      fielderId: fielderCredited,
+      fielderName: fielderCredited ? nameOf(fielderCredited) : "",
+    });
     afterLegalBall(nextScore, nextCard);
     setDismissal(null);
-    setNewBatsmanId("");
     pushState({ score: nextScore, card: nextCard });
   };
 
@@ -580,6 +822,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
       batting: [],
       bowling: [],
       extras: { wides: 0, noBalls: 0, byes: 0, legByes: 0 },
+      deliveries: [],
     };
     nextCard.current = inn;
     ensureBat(inn, setup.striker);
@@ -596,31 +839,62 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
     pushState({ score, card: nextCard });
   };
 
-  const confirmNewBatsman = () => {
-    if (!score || !card.awaitingBatsman || !newBatsmanId) return;
+  const confirmNewBatsman = (playerId: string) => {
+    if (!score || !card.awaitingBatsman || !playerId) return;
     const nextCard = clone(card);
     const inn = nextCard.current as ScorecardInnings;
-    ensureBat(inn, newBatsmanId);
+    ensureBat(inn, playerId);
     if (nextCard.awaitingBatsman === "striker") {
-      nextCard.strikerId = newBatsmanId;
+      nextCard.strikerId = playerId;
     } else {
-      nextCard.nonStrikerId = newBatsmanId;
+      nextCard.nonStrikerId = playerId;
     }
     nextCard.awaitingBatsman = null;
-    setNewBatsmanId("");
     pushState({ score, card: nextCard });
   };
 
-  const confirmNextBowler = () => {
-    if (!score || !nextBowlerId) return;
+  const confirmNextBowler = (playerId: string) => {
+    if (!score || !playerId) return;
     const nextCard = clone(card);
     const inn = nextCard.current as ScorecardInnings;
-    ensureBowl(inn, nextBowlerId);
-    nextCard.bowlerId = nextBowlerId;
+    ensureBowl(inn, playerId);
+    nextCard.bowlerId = playerId;
     nextCard.bowlerOverRuns = 0;
     nextCard.awaitingBowler = false;
-    setNextBowlerId("");
     pushState({ score, card: nextCard });
+  };
+
+  /** Popup selection: setup slots, crease/bowler correction, new
+   *  batsman after a wicket, next bowler after an over. */
+  const selectFromPicker = (playerId: string) => {
+    if (!picker) return;
+    const kind = picker;
+    setPicker(null);
+    if (kind === "setupStriker") {
+      setSetup((st) => ({ ...st, striker: playerId }));
+    } else if (kind === "setupNonStriker") {
+      setSetup((st) => ({ ...st, nonStriker: playerId }));
+    } else if (kind === "setupBowler") {
+      setSetup((st) => ({ ...st, bowler: playerId }));
+    } else if (kind === "newBatsman") {
+      confirmNewBatsman(playerId);
+    } else if (kind === "nextBowler") {
+      confirmNextBowler(playerId);
+    } else if (score && card.current) {
+      const nextCard = clone(card);
+      const inn = nextCard.current as ScorecardInnings;
+      if (kind === "striker") {
+        ensureBat(inn, playerId);
+        nextCard.strikerId = playerId;
+      } else if (kind === "nonStriker") {
+        ensureBat(inn, playerId);
+        nextCard.nonStrikerId = playerId;
+      } else {
+        ensureBowl(inn, playerId);
+        nextCard.bowlerId = playerId;
+      }
+      pushState({ score, card: nextCard });
+    }
   };
 
   const handleEndInnings = () => {
@@ -647,49 +921,15 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
     });
   };
 
-  const resultMutation = useMutation({
-    mutationFn: () => {
-      const source = score ?? match?.liveScore;
-      if (!source) throw new Error("No live score yet.");
-      return submitResult({
-        matchId,
-        teamAScore: source.teamA,
-        teamBScore: source.teamB,
-        winnerTeamId: winnerId || null,
-        resultSummary: summary.trim(),
-        manOfTheMatch: motm.trim() || undefined,
-      });
-    },
-    onSuccess: () => {
-      setShowResultForm(false);
-      setFeedback({ kind: "ok", text: t("resultSubmittedPending") });
-      invalidateAll();
-    },
-    onError: (err) =>
-      setFeedback({ kind: "error", text: errorMessage(t, err) }),
-  });
-
-  const openResultForm = () => {
-    const source = score ?? match?.liveScore;
-    if (source && match) {
-      setWinnerId(
-        source.teamA.runs > source.teamB.runs
-          ? (match.teamA?.id ?? "")
-          : source.teamB.runs > source.teamA.runs
-            ? (match.teamB?.id ?? "")
-            : ""
-      );
-    }
-    setShowResultForm(true);
-  };
-
   const canScore = isMine && match?.status === "live" && Boolean(score);
   const controlsReady =
     canScore &&
     Boolean(card.current) &&
     !card.awaitingBatsman &&
     !card.awaitingBowler &&
-    !dismissal;
+    !dismissal &&
+    !picker &&
+    !winner;
   const displayScore: LiveScore =
     score ??
     (match
@@ -717,19 +957,186 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
   const runsNeeded =
     target != null ? target - displayScore[battingKey].runs : null;
 
-  // Players who can still come in to bat.
-  const yetToBat = battingSquad.filter((player) => {
-    if (!card.current) return true;
-    if (
-      player.id === card.strikerId ||
-      player.id === card.nonStrikerId
-    ) {
-      return false;
-    }
-    return !card.current.batting.some((b) => b.playerId === player.id);
-  });
 
-  const pickerSelectClass = inputClass;
+  // --- player picker popup ---------------------------------------------------
+  const squadPlayer = (id: string | null | undefined): SquadUser | null =>
+    [...squadA, ...squadB].find((pl) => pl.id === id) ?? null;
+  const batEntry = (id: string | null | undefined) =>
+    card.current?.batting.find((b) => b.playerId === id) ?? null;
+  const bowlEntry = (id: string | null | undefined) =>
+    card.current?.bowling.find((b) => b.playerId === id) ?? null;
+  const batSub = (id: string | null | undefined): string => {
+    const e = batEntry(id);
+    return e ? `${e.runs} (${e.balls})` : "";
+  };
+  const bowlSub = (id: string | null | undefined): string => {
+    const e = bowlEntry(id);
+    return e
+      ? `${oversText(e.balls)}-${e.maidens}-${e.runs}-${e.wickets}`
+      : "";
+  };
+
+  // Over finished / wicket fell: the next-bowler / new-batsman popup
+  // opens by itself (once per state; closing it does not reopen).
+  useEffect(() => {
+    if (!canScore || dismissal || winner) return;
+    const key = card.awaitingBatsman
+      ? `bat-${card.awaitingBatsman}-${displayScore[battingKey].wickets}`
+      : card.awaitingBowler
+        ? `bowl-${displayScore[battingKey].overs}`
+        : null;
+    if (!key) {
+      autoOpenRef.current = null;
+      return;
+    }
+    if (autoOpenRef.current === key) return;
+    autoOpenRef.current = key;
+    const kind = card.awaitingBatsman ? "newBatsman" : "nextBowler";
+    const timer = setTimeout(() => setPicker(kind), 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canScore, card.awaitingBatsman, card.awaitingBowler, dismissal, winner]);
+
+  // Resuming a console whose match already ended (e.g. page reload
+  // after the winning ball): show the winner popup + auto-submit.
+  useEffect(() => {
+    if (!isMine || !score || winner || autoSubmitRef.current) return;
+    if (match?.resultStatus === "pending" || match?.resultStatus === "verified")
+      return;
+    const outcome = detectOutcome(score);
+    if (!outcome) return;
+    const timer = setTimeout(() => submitOutcome(score, outcome), 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMine, score, match?.resultStatus]);
+
+  const pickerTitle = (kind: PickerKind): string =>
+    kind === "setupStriker" || kind === "striker"
+      ? tx("selectStriker")
+      : kind === "setupNonStriker" || kind === "nonStriker"
+        ? tx("selectNonStriker")
+        : kind === "newBatsman"
+          ? tx("selectNewBatsman")
+          : kind === "nextBowler"
+            ? tx("selectNextBowler")
+            : tx("selectBowler");
+
+  interface PickerOption {
+    player: SquadUser;
+    disabled: boolean;
+    reason: string;
+    sub: string;
+    badge?: string;
+    selected: boolean;
+  }
+
+  const pickerOptions = (kind: PickerKind): PickerOption[] => {
+    const bowlerKind =
+      kind === "setupBowler" || kind === "bowler" || kind === "nextBowler";
+    const squad = bowlerKind ? fieldingSquad : battingSquad;
+    const partnerId =
+      kind === "setupStriker"
+        ? setup.nonStriker
+        : kind === "setupNonStriker"
+          ? setup.striker
+          : kind === "striker"
+            ? card.nonStrikerId
+            : kind === "nonStriker"
+              ? card.strikerId
+              : kind === "newBatsman"
+                ? card.awaitingBatsman === "striker"
+                  ? card.nonStrikerId
+                  : card.strikerId
+                : null;
+    const selectedId =
+      kind === "setupStriker"
+        ? setup.striker
+        : kind === "setupNonStriker"
+          ? setup.nonStriker
+          : kind === "setupBowler"
+            ? setup.bowler
+            : kind === "striker"
+              ? card.strikerId
+              : kind === "nonStriker"
+                ? card.nonStrikerId
+                : kind === "bowler"
+                  ? card.bowlerId
+                  : null;
+    return squad.map((player) => {
+      const bat = batEntry(player.id);
+      const bowl = bowlEntry(player.id);
+      let disabled = false;
+      let reason = "";
+      if (bowlerKind) {
+        if (kind === "nextBowler" && player.id === card.prevBowlerId) {
+          disabled = true;
+          reason = tx("bowledPreviousOver");
+        }
+      } else if (bat?.dismissal && bat.dismissal.how !== "retired") {
+        disabled = true;
+        reason = `${tx("playerOut")} · ${tx(DISMISSAL_KEYS[bat.dismissal.how])}`;
+      } else if (partnerId && player.id === partnerId) {
+        disabled = true;
+        reason = tx("battingNow");
+      }
+      const sub = bowlerKind
+        ? bowl
+          ? `${bowl.wickets} ${t("wickets")} · ${bowl.runs} ${t("runs")}`
+          : [player.position, player.category].filter(Boolean).join(" · ")
+        : bat?.dismissal
+          ? bat.dismissal.text
+          : bat
+            ? `${bat.runs} (${bat.balls})`
+            : [player.position, player.category].filter(Boolean).join(" · ");
+      return {
+        player,
+        disabled,
+        reason,
+        sub,
+        badge: bowlerKind
+          ? `${oversText(bowl?.balls ?? 0)} ${t("overs")}`
+          : undefined,
+        selected: Boolean(selectedId && player.id === selectedId),
+      };
+    });
+  };
+
+  /** Tappable crease/setup row: photo, label, name, stats, select chevron. */
+  const playerRow = (
+    kind: PickerKind,
+    label: string,
+    playerId: string | null | undefined,
+    sub: string,
+    badge?: string
+  ) => {
+    const player = squadPlayer(playerId);
+    return (
+      <button
+        type="button"
+        disabled={!canScore || Boolean(winner)}
+        onClick={() => setPicker(kind)}
+        className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2 text-left transition hover:border-gold-500 active:scale-[0.99] disabled:opacity-60 dark:hover:border-gold-400"
+      >
+        <PlayerAvatar player={player} badge={badge} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {label}
+          </span>
+          <span className="block truncate font-bold">
+            {player?.name ?? nameOf(playerId)}
+            {kind === "striker" && playerId ? " *" : ""}
+          </span>
+          <span className="block truncate text-xs tabular-nums text-muted-foreground">
+            {sub || (playerId ? "" : tx("tapToSelect"))}
+          </span>
+        </span>
+        <span className="shrink-0 text-muted-foreground" aria-hidden>
+          <RplIcon name="chevronDown" size={18} />
+        </span>
+      </button>
+    );
+  };
+
 
   return (
     <>
@@ -793,7 +1200,7 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
 
             {/* Lock panel */}
             <div
-              className={`rounded-[var(--radius-card)] border p-5 shadow-[var(--shadow-card)] ${
+              className={`rounded-(--radius-card) border p-5 shadow-(--shadow-card) ${
                 lockedByOther
                   ? "border-status-amber/60 bg-status-amber/10"
                   : isMine
@@ -904,28 +1311,26 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                 );
               })}
               {match.status === "live" && card.current && (
-                <div className="mt-3 space-y-1 border-t border-border pt-3 text-sm">
-                  <p className="flex flex-wrap items-center gap-x-1.5">
-                    <span className="text-crimson-600 dark:text-gold-400" aria-hidden><RplIcon name="target" size={16} /></span>
-                    <span className="text-muted-foreground">{tx("striker")}: </span>
-                    <span className="font-semibold">
-                      {nameOf(card.strikerId)} *
-                    </span>
-                  </p>
-                  <p className="flex flex-wrap items-center gap-x-1.5">
-                    <span className="text-muted-foreground" aria-hidden><RplIcon name="user" size={16} /></span>
-                    <span className="text-muted-foreground">
-                      {tx("nonStriker")}:{" "}
-                    </span>
-                    <span className="font-semibold">
-                      {nameOf(card.nonStrikerId)}
-                    </span>
-                  </p>
-                  <p className="flex flex-wrap items-center gap-x-1.5">
-                    <span className="text-muted-foreground" aria-hidden><RplIcon name="zap" size={16} /></span>
-                    <span className="text-muted-foreground">{tx("bowler")}: </span>
-                    <span className="font-semibold">{nameOf(card.bowlerId)}</span>
-                  </p>
+                <div className="mt-3 space-y-2 border-t border-border pt-3">
+                  {playerRow(
+                    "striker",
+                    tx("striker"),
+                    card.strikerId,
+                    batSub(card.strikerId)
+                  )}
+                  {playerRow(
+                    "nonStriker",
+                    tx("nonStriker"),
+                    card.nonStrikerId,
+                    batSub(card.nonStrikerId)
+                  )}
+                  {playerRow(
+                    "bowler",
+                    tx("bowler"),
+                    card.bowlerId,
+                    bowlSub(card.bowlerId),
+                    `${oversText(bowlEntry(card.bowlerId)?.balls ?? 0)} ${t("overs")}`
+                  )}
                 </div>
               )}
               {chasing && target != null && (
@@ -948,60 +1353,10 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
             {canScore && !card.current && (
               <div className="rpl-card rpl-card-pad border-gold-400/60">
                 <h2 className="text-lg font-bold">{tx("inningsSetupTitle")}</h2>
-                <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                    {tx("striker")}
-                    <select
-                      value={setup.striker}
-                      onChange={(e) =>
-                        setSetup((s) => ({ ...s, striker: e.target.value }))
-                      }
-                      className={pickerSelectClass}
-                    >
-                      <option value="">{tx("selectPlayer")}</option>
-                      {battingSquad.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                    {tx("nonStriker")}
-                    <select
-                      value={setup.nonStriker}
-                      onChange={(e) =>
-                        setSetup((s) => ({ ...s, nonStriker: e.target.value }))
-                      }
-                      className={pickerSelectClass}
-                    >
-                      <option value="">{tx("selectPlayer")}</option>
-                      {battingSquad
-                        .filter((p) => p.id !== setup.striker)
-                        .map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                    {tx("bowler")}
-                    <select
-                      value={setup.bowler}
-                      onChange={(e) =>
-                        setSetup((s) => ({ ...s, bowler: e.target.value }))
-                      }
-                      className={pickerSelectClass}
-                    >
-                      <option value="">{tx("selectPlayer")}</option>
-                      {fieldingSquad.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                <div className="mt-4 space-y-2">
+                  {playerRow("setupStriker", tx("striker"), setup.striker || null, "")}
+                  {playerRow("setupNonStriker", tx("nonStriker"), setup.nonStriker || null, "")}
+                  {playerRow("setupBowler", tx("bowler"), setup.bowler || null, "")}
                 </div>
                 <button
                   type="button"
@@ -1019,151 +1374,144 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
               </div>
             )}
 
-            {/* New batsman picker */}
-            {canScore && card.awaitingBatsman && (
+            {/* New batsman / next bowler prompts (popup auto-opens) */}
+            {canScore && card.awaitingBatsman && !picker && (
               <div className="rpl-card rpl-card-pad border-gold-400/60">
                 <h2 className="text-lg font-bold">{tx("selectNewBatsman")}</h2>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <select
-                    value={newBatsmanId}
-                    onChange={(e) => setNewBatsmanId(e.target.value)}
-                    className={`${pickerSelectClass} min-w-0 flex-1 basis-52`}
-                    aria-label={tx("selectNewBatsman")}
-                  >
-                    <option value="">{tx("selectPlayer")}</option>
-                    {yetToBat.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    disabled={!newBatsmanId}
-                    onClick={confirmNewBatsman}
-                    className="rpl-btn rpl-btn-primary"
-                  >
-                    {t("confirm")}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setPicker("newBatsman")}
+                  className="mt-3 rpl-btn rpl-btn-primary"
+                >
+                  {tx("selectPlayer")}
+                </button>
               </div>
             )}
-
-            {/* Next-over bowler picker */}
-            {canScore && !card.awaitingBatsman && card.awaitingBowler && (
+            {canScore && !card.awaitingBatsman && card.awaitingBowler && !picker && (
               <div className="rpl-card rpl-card-pad border-gold-400/60">
                 <h2 className="text-lg font-bold">{tx("selectNextBowler")}</h2>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <select
-                    value={nextBowlerId}
-                    onChange={(e) => setNextBowlerId(e.target.value)}
-                    className={`${pickerSelectClass} min-w-0 flex-1 basis-52`}
-                    aria-label={tx("selectNextBowler")}
-                  >
-                    <option value="">{tx("selectPlayer")}</option>
-                    {fieldingSquad.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    disabled={!nextBowlerId}
-                    onClick={confirmNextBowler}
-                    className="rpl-btn rpl-btn-primary"
-                  >
-                    {t("confirm")}
-                  </button>
-                </div>
-                {nextBowlerId && nextBowlerId === card.prevBowlerId && (
-                  <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-[#b45309] dark:text-[#fbbf24]" role="status"><RplIcon name="alert" size={16} />
-                    {tx("sameBowlerWarning")}
-                  </p>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setPicker("nextBowler")}
+                  className="mt-3 rpl-btn rpl-btn-primary"
+                >
+                  {tx("selectPlayer")}
+                </button>
               </div>
             )}
 
-            {/* Dismissal picker */}
+            {/* Dismissal popup: type grid + fielder + who is out */}
             {canScore && dismissal && (
-              <div className="rpl-card rpl-card-pad border-crimson-600/60">
-                <h2 className="text-lg font-bold">{tx("wicketDetails")}</h2>
-                <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                    {tx("dismissalHow")}
-                    <select
-                      value={dismissal.how}
-                      onChange={(e) =>
-                        setDismissal((d) =>
-                          d
-                            ? { ...d, how: e.target.value as DismissalHow }
-                            : d
-                        )
-                      }
-                      className={pickerSelectClass}
-                    >
-                      {(Object.keys(DISMISSAL_KEYS) as DismissalHow[]).map(
-                        (how) => (
-                          <option key={how} value={how}>
-                            {tx(DISMISSAL_KEYS[how])}
-                          </option>
-                        )
-                      )}
-                    </select>
-                  </label>
-                  {(dismissal.how === "caught" ||
-                    dismissal.how === "run_out" ||
-                    dismissal.how === "stumped") && (
-                    <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                      {tx("fielder")}
-                      <select
-                        value={dismissal.fielderId}
-                        onChange={(e) =>
-                          setDismissal((d) =>
-                            d ? { ...d, fielderId: e.target.value } : d
-                          )
+              <OpsModal labelledBy="dismissal-title" wide>
+                <OpsModalHead
+                  titleId="dismissal-title"
+                  title={tx("wicketDetails")}
+                  subtitle={`${nameOf(dismissal.outSlot === "striker" ? card.strikerId : card.nonStrikerId)} · ${tx("dismissalHow")}`}
+                  onClose={() => setDismissal(null)}
+                  closeLabel={t("cancel")}
+                />
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label={tx("dismissalHow")}>
+                  {(Object.keys(DISMISSAL_KEYS) as DismissalHow[]).map((how) => {
+                    const active = dismissal.how === how;
+                    return (
+                      <button
+                        key={how}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() =>
+                          setDismissal((d) => (d ? { ...d, how } : d))
                         }
-                        className={pickerSelectClass}
+                        className={`flex min-h-12 items-center justify-center rounded-2xl border px-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 ${
+                          active
+                            ? "border-crimson-600 bg-crimson-600 text-white"
+                            : "border-transparent bg-muted hover:border-crimson-600/50"
+                        }`}
                       >
-                        <option value="">{tx("selectPlayer")}</option>
-                        {fieldingSquad.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  {dismissal.how === "run_out" && (
-                    <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                      {tx("whoIsOut")}
-                      <select
-                        value={dismissal.outSlot}
-                        onChange={(e) =>
-                          setDismissal((d) =>
-                            d
-                              ? {
-                                  ...d,
-                                  outSlot: e.target.value as
-                                    | "striker"
-                                    | "nonStriker",
-                                }
-                              : d
-                          )
-                        }
-                        className={pickerSelectClass}
-                      >
-                        <option value="striker">
-                          {nameOf(card.strikerId)} ({tx("striker")})
-                        </option>
-                        <option value="nonStriker">
-                          {nameOf(card.nonStrikerId)} ({tx("nonStriker")})
-                        </option>
-                      </select>
-                    </label>
-                  )}
+                        {tx(DISMISSAL_KEYS[how])}
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="mt-4 flex gap-2">
+                {dismissal.how === "run_out" && (
+                  <div className="mt-4">
+                    <p className="text-sm font-semibold">{tx("whoIsOut")}</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {(["striker", "nonStriker"] as const).map((slot) => {
+                        const pid =
+                          slot === "striker" ? card.strikerId : card.nonStrikerId;
+                        const active = dismissal.outSlot === slot;
+                        return (
+                          <button
+                            key={slot}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() =>
+                              setDismissal((d) =>
+                                d ? { ...d, outSlot: slot } : d
+                              )
+                            }
+                            className={`flex min-h-12 items-center gap-2 rounded-2xl border px-3 text-left text-sm font-bold transition ${
+                              active
+                                ? "border-gold-500 bg-gold-400/15 ring-2 ring-gold-500/40"
+                                : "border-transparent bg-muted"
+                            }`}
+                          >
+                            <PlayerAvatar player={squadPlayer(pid)} size="sm" />
+                            <span className="min-w-0 truncate">
+                              {nameOf(pid)}
+                              <span className="block text-xs font-medium text-muted-foreground">
+                                {tx(slot)}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                {(dismissal.how === "caught" ||
+                  dismissal.how === "run_out" ||
+                  dismissal.how === "stumped") && (
+                  <div className="mt-4">
+                    <p className="text-sm font-semibold">{tx("fielder")}</p>
+                    <div className="mt-2 grid max-h-56 grid-cols-2 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-3">
+                      {fieldingSquad.map((player) => {
+                        const active = dismissal.fielderId === player.id;
+                        return (
+                          <button
+                            key={player.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() =>
+                              setDismissal((d) =>
+                                d ? { ...d, fielderId: player.id } : d
+                              )
+                            }
+                            className={`flex min-h-12 items-center gap-2 rounded-2xl border px-2.5 text-left text-sm font-semibold transition ${
+                              active
+                                ? "border-gold-500 bg-gold-400/15 ring-2 ring-gold-500/40"
+                                : "border-transparent bg-muted"
+                            }`}
+                          >
+                            <PlayerAvatar player={player} size="sm" />
+                            <span className="min-w-0 truncate">
+                              {player.name ?? "—"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                <div className="mt-5 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDismissal(null)}
+                    className="rpl-btn rpl-btn-outline px-4"
+                  >
+                    {t("cancel")}
+                  </button>
                   <button
                     type="button"
                     onClick={confirmDismissal}
@@ -1171,15 +1519,8 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                   >
                     {t("confirm")}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setDismissal(null)}
-                    className="rpl-btn rpl-btn-outline"
-                  >
-                    {t("cancel")}
-                  </button>
                 </div>
-              </div>
+              </OpsModal>
             )}
 
             {/* Scoring controls */}
@@ -1254,153 +1595,166 @@ export default function LiveConsoleClient({ matchId }: { matchId: string }) {
                     {t("endInnings")}
                   </button>
                 </div>
-                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                  <input
-                    type="text"
-                    value={score?.note ?? ""}
-                    disabled={!canScore}
-                    onChange={(e) =>
-                      score && setScore({ ...score, note: e.target.value })
-                    }
-                    placeholder={t("note")}
-                    aria-label={t("note")}
-                    className={inputClass}
-                  />
-                  <button
-                    type="button"
-                    disabled={!canScore || !score}
-                    onClick={() => score && pushState({ score, card }, false)}
-                    className="rpl-btn rpl-btn-outline shrink-0 px-4"
-                  >
-                    {t("saveNote")}
-                  </button>
-                </div>
               </div>
             )}
 
-            {/* Result submission */}
-            {match.status === "live" &&
-              (match.resultStatus === "pending" ? (
-                <div
-                  className="rounded-[var(--radius-card)] border border-status-amber/60 bg-status-amber/10 p-5"
-                  role="status"
-                >
-                  <p className="flex items-center gap-2.5 font-semibold">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-status-amber/20 text-[#b45309] dark:text-[#fbbf24]" aria-hidden>
-                      <RplIcon name="timer" size={18} />
-                    </span>
-                    {t("resultPendingNote")}
-                  </p>
-                </div>
-              ) : match.resultStatus === "verified" ? (
-                <div
-                  className="rounded-[var(--radius-card)] border border-status-green/60 bg-status-green/10 p-5"
-                  role="status"
-                >
-                  <p className="flex items-center gap-2.5 font-semibold">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-status-green/15 text-[#15803d] dark:text-[#4ade80]" aria-hidden>
-                      <RplIcon name="check" size={18} />
-                    </span>
-                    {t("resultVerifiedNote")}
-                  </p>
-                </div>
-              ) : (
-                (isMine || isAdmin) && (
-                  <div className="rpl-card rpl-card-pad">
-                    {!showResultForm ? (
-                      <button
-                        type="button"
-                        onClick={openResultForm}
-                        className="rpl-btn rpl-btn-gold"
-                      >
-                        <RplIcon name="trophy" size={18} />
-                        {t("submitResult")}
-                      </button>
-                    ) : (
-                      <form
-                        className="space-y-4"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          if (summary.trim()) resultMutation.mutate();
-                        }}
-                      >
-                        <h2 className="text-lg font-bold">
-                          {t("submitResult")}
-                        </h2>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          <div className="rounded-2xl bg-muted px-4 py-3.5">
-                            <p className="text-sm font-semibold">
-                              {match.teamA?.name ?? "—"}
-                            </p>
-                            <p className="text-xl font-black tabular-nums text-crimson-600 dark:text-gold-400">
-                              {displayScore.teamA.runs}/
-                              {displayScore.teamA.wickets} (
-                              {displayScore.teamA.overs.toFixed(1)})
-                            </p>
-                          </div>
-                          <div className="rounded-2xl bg-muted px-4 py-3.5">
-                            <p className="text-sm font-semibold">
-                              {match.teamB?.name ?? "—"}
-                            </p>
-                            <p className="text-xl font-black tabular-nums text-crimson-600 dark:text-gold-400">
-                              {displayScore.teamB.runs}/
-                              {displayScore.teamB.wickets} (
-                              {displayScore.teamB.overs.toFixed(1)})
-                            </p>
-                          </div>
-                        </div>
-                        <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                          {t("winnerTeam")}
-                          <select
-                            value={winnerId}
-                            onChange={(e) => setWinnerId(e.target.value)}
-                            className={inputClass}
-                          >
-                            <option value="">{t("tieNoResult")}</option>
-                            {match.teamA && (
-                              <option value={match.teamA.id}>
-                                {match.teamA.name}
-                              </option>
-                            )}
-                            {match.teamB && (
-                              <option value={match.teamB.id}>
-                                {match.teamB.name}
-                              </option>
-                            )}
-                          </select>
-                        </label>
-                        <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                          {t("resultSummary")}
-                          <textarea
-                            required
-                            value={summary}
-                            onChange={(e) => setSummary(e.target.value)}
-                            rows={3}
-                            className="rpl-textarea"
-                          />
-                        </label>
-                        <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                          {t("manOfTheMatch")}
-                          <input
-                            type="text"
-                            value={motm}
-                            onChange={(e) => setMotm(e.target.value)}
-                            className={inputClass}
-                          />
-                        </label>
-                        <button
-                          type="submit"
-                          disabled={resultMutation.isPending || !summary.trim()}
-                          className="rpl-btn rpl-btn-primary"
-                        >
-                          {t("submitResult")}
-                        </button>
-                      </form>
-                    )}
-                  </div>
-                )
-              ))}
+            {/* Result status (auto-submitted at match end) */}
+            {match.status === "live" && match.resultStatus === "pending" && (
+              <div
+                className="rounded-(--radius-card) border border-status-amber/60 bg-status-amber/10 p-5"
+                role="status"
+              >
+                <p className="flex items-center gap-2.5 font-semibold">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-status-amber/20 text-[#b45309] dark:text-[#fbbf24]" aria-hidden>
+                    <RplIcon name="timer" size={18} />
+                  </span>
+                  {t("resultPendingNote")}
+                </p>
+              </div>
+            )}
+            {match.status === "live" && match.resultStatus === "verified" && (
+              <div
+                className="rounded-(--radius-card) border border-status-green/60 bg-status-green/10 p-5"
+                role="status"
+              >
+                <p className="flex items-center gap-2.5 font-semibold">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-status-green/15 text-[#15803d] dark:text-[#4ade80]" aria-hidden>
+                    <RplIcon name="check" size={18} />
+                  </span>
+                  {t("resultVerifiedNote")}
+                </p>
+              </div>
+            )}
           </div>
+        )}
+
+        {/* Player picker popup */}
+        {picker && match && (
+          <OpsModal labelledBy="player-picker-title" wide>
+            <OpsModalHead
+              titleId="player-picker-title"
+              title={pickerTitle(picker)}
+              subtitle={
+                picker === "setupBowler" ||
+                picker === "bowler" ||
+                picker === "nextBowler"
+                  ? (battingKey === "teamA" ? match.teamB?.name : match.teamA?.name) ?? ""
+                  : (battingKey === "teamA" ? match.teamA?.name : match.teamB?.name) ?? ""
+              }
+              onClose={() => setPicker(null)}
+              closeLabel={t("cancel")}
+            />
+            <div className="mt-4 grid max-h-[62dvh] grid-cols-2 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-3">
+              {pickerOptions(picker).map((opt) => (
+                <button
+                  key={opt.player.id}
+                  type="button"
+                  disabled={opt.disabled}
+                  onClick={() => selectFromPicker(opt.player.id)}
+                  className={`flex min-h-24 flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 ${
+                    opt.selected
+                      ? "border-gold-500 bg-gold-400/15 ring-2 ring-gold-500/40"
+                      : "border-transparent bg-muted hover:border-gold-500/50"
+                  } ${opt.disabled ? "cursor-not-allowed opacity-55 grayscale" : "active:scale-[0.98]"}`}
+                >
+                  <PlayerAvatar player={opt.player} size="lg" badge={opt.badge} />
+                  <span className="w-full truncate text-sm font-bold leading-tight">
+                    {opt.player.name ?? "—"}
+                  </span>
+                  {opt.reason ? (
+                    <span className="rounded-full bg-crimson-600/15 px-2 py-0.5 text-[11px] font-bold leading-tight text-crimson-600 dark:text-crimson-500">
+                      {opt.reason}
+                    </span>
+                  ) : null}
+                  {opt.sub ? (
+                    <span className="w-full truncate text-xs tabular-nums text-muted-foreground">
+                      {opt.sub}
+                    </span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+          </OpsModal>
+        )}
+
+        {/* Winner popup (auto result) */}
+        {winner && match && (
+          <OpsModal labelledBy="winner-title">
+            <div className="flex flex-col items-center text-center">
+              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gold-400 text-navy-950 shadow-[0_12px_32px_rgb(250_204_21/0.35)]" aria-hidden>
+                <RplIcon name="trophy" size={40} />
+              </span>
+              <h2 id="winner-title" className="mt-4 text-2xl font-black leading-tight">
+                {winner.marginType === "tie"
+                  ? tx("matchTiedTitle")
+                  : tx(winner.marginType === "runs" ? "wonByRuns" : "wonByWickets")
+                      .replace("{team}", winner.winnerName)
+                      .replace("{n}", String(winner.margin))}
+              </h2>
+              <div className="mt-4 grid w-full grid-cols-2 gap-2">
+                {(["teamA", "teamB"] as const).map((key) => {
+                  const team = key === "teamA" ? match.teamA : match.teamB;
+                  const ts = displayScore[key];
+                  return (
+                    <div
+                      key={key}
+                      className={`rounded-2xl px-3 py-3 ${
+                        winner.winnerId && team?.id === winner.winnerId
+                          ? "bg-gold-400/15 ring-2 ring-gold-500/50"
+                          : "bg-muted"
+                      }`}
+                    >
+                      <p className="truncate text-sm font-semibold">{team?.name ?? "—"}</p>
+                      <p className="text-xl font-black tabular-nums text-crimson-600 dark:text-gold-400">
+                        {ts.runs}/{ts.wickets}
+                        <span className="text-xs font-semibold text-muted-foreground">
+                          {" "}({ts.overs.toFixed(1)})
+                        </span>
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-4 text-sm font-medium text-muted-foreground" role="status">
+                {resultState === "sending"
+                  ? tx("resultSending")
+                  : resultState === "sent"
+                    ? tx("resultAutoSent")
+                    : resultState === "error"
+                      ? tx("resultSendFailed")
+                      : ""}
+              </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                {resultState === "error" && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={history.length === 0}
+                      onClick={handleUndo}
+                      className="rpl-btn rpl-btn-outline px-4"
+                    >
+                      <RplIcon name="history" size={16} />
+                      {t("undo")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => score && submitOutcome(score, winner)}
+                      className="rpl-btn rpl-btn-primary"
+                    >
+                      {tx("retry")}
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setWinner(null)}
+                  className="rpl-btn rpl-btn-gold px-6"
+                >
+                  {t("close")}
+                </button>
+              </div>
+            </div>
+          </OpsModal>
         )}
       </QueryState>
     </>
